@@ -111,3 +111,28 @@ export const wordCardsOnStore = (() => {
 
 /** The one word card open: its sentence and word index, or null. */
 export const openWordStore = store<{ sentenceId: number; index: number } | null>(null);
+
+const AUTO_VI_KEY = 'noda.autoTranslate';
+
+/** Auto VI: each sentence opens in Vietnamese as it plays (in Dictation once typed right). Per device. */
+export const autoTranslateStore = (() => {
+  let initial = false;
+  try {
+    initial = typeof localStorage !== 'undefined' && localStorage.getItem(AUTO_VI_KEY) === 'on';
+  } catch {
+    // private mode
+  }
+  const s = store<boolean>(initial);
+  return {
+    get: s.get,
+    set(on: boolean) {
+      s.set(on);
+      try {
+        localStorage.setItem(AUTO_VI_KEY, on ? 'on' : 'off');
+      } catch {
+        // private mode: the choice lasts this visit only
+      }
+    },
+    subscribe: s.subscribe,
+  };
+})();

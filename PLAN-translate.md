@@ -12,6 +12,7 @@ cần dịch khoảng 100 câu.
 
 - Dùng ở cả 3 tab: Listen, Shadowing, Dictation (chung một dòng câu).
 - **Chủ động chọn**: không bật/tắt, không tự động hiện. Bấm thì dịch đúng một câu.
+- **Cập nhật 2026-11-29**: owner muốn có thêm dịch tự động. Công tắc "Auto VI" trong menu ⋯ của player (mặc định tắt, nhớ theo máy). Bật thì câu nào phát tới sẽ tự mở tiếng Việt và giữ lại. Dictation vẫn chỉ hiện sau khi gõ đúng. Cách gọi AI giữ nguyên (lô 20 câu, có cache).
 - Không dùng hover (iPad/phone không có hover, và trái quy tắc "show, don't hide").
 - Dictation: chỉ xem được bản dịch **sau khi câu đó đã gõ đúng**.
 - Ngôn ngữ: **tiếng Việt, dịch tự nhiên**. Bản đầu chỉ có tiếng Việt.
@@ -87,4 +88,10 @@ cần dịch khoảng 100 câu.
 
 - [x] Trang Guide (`src/app/guide/page.tsx`).
 - [x] Test (vitest, lint, build).
-- [ ] Deploy function + rules, push (chờ owner đồng ý).
+- [x] Deploy function + rules, push (2026-11-28).
+
+### T4 - Auto VI (2026-11-29)
+
+- [x] `autoTranslateStore` (localStorage) + công tắc trong menu ⋯.
+- [x] Hook tự mở câu đang phát (Dictation: sau khi gõ đúng), lỗi không tự thử lại.
+- [x] Guide, test.

@@ -265,7 +265,7 @@ export function Player({
               setShowRepeatPopover(false);
             }}
             className={`${toolBtn} relative ${showMore ? 'bg-gray-800 text-white' : ''}`}
-            aria-label="More: speed, video, captions, words, music"
+            aria-label="More: speed, video, captions, words, Auto VI, music"
             aria-expanded={showMore}
             title={`More (speed ${playbackRate.toFixed(1)}×)`}
           >

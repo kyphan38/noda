@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   TRANSLATION_VERSION,
+  autoOpenId,
   canTranslate,
   pickTargetIndex,
   pickTranslateBatch,
@@ -97,5 +98,18 @@ describe('resolveTargetIndex', () => {
   it('falls back to the time when nothing was chosen', () => {
     expect(resolveTargetIndex(t, 1.7, null)).toBe(0);
     expect(resolveTargetIndex(t, 1.7, 99)).toBe(0);
+  });
+});
+
+describe('autoOpenId', () => {
+  const s = lines(1)[0];
+  it('opens the target line when Auto VI is on and the line is allowed', () => {
+    expect(autoOpenId(true, true, s, true)).toBe(1);
+  });
+  it('opens nothing when off, unavailable, not allowed yet or with no line', () => {
+    expect(autoOpenId(false, true, s, true)).toBeNull();
+    expect(autoOpenId(true, false, s, true)).toBeNull();
+    expect(autoOpenId(true, true, s, false)).toBeNull();
+    expect(autoOpenId(true, true, undefined, true)).toBeNull();
   });
 });

@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { listLessonTranslations, translateSentences } from '@/lib/db';
 import {
+  autoOpenId,
   canTranslate,
   resolveTargetIndex,
   pickTranslateBatch,
@@ -11,6 +12,7 @@ import {
   usableTranslations,
   type TranslationLine,
 } from '@/lib/translate';
+import { autoTranslateStore } from '@/lib/lesson-session';
 import { takesTyping } from '@/lib/shortcut-target';
 import type { AppMode, CompletedSentences, Sentence } from '@/types';
 
@@ -102,6 +104,40 @@ export function useSentenceTranslations({
   const target = targetIndex >= 0 ? transcript[targetIndex] : undefined;
   const targetAllowed = !!target && canTranslate(mode, !!completedSentences[target.id]);
 
+  const inFlight = useRef(new Set<number>());
+
+  /** Asks for the sentence at `index` and the next untranslated ones, unless already known or on the way. */
+  const fetchFrom = useCallback(
+    (index: number, id: number) => {
+      if (!lessonId) return;
+      const busy = new Set([...pending, ...inFlight.current]);
+      const batch = pickTranslateBatch(transcript, index, new Set(known.keys()), busy);
+      if (!batch) return;
+      const ids = batch.items.map((i) => i.id);
+      // The ref blocks a second request at once; the state (for the loading look) follows a tick later,
+      // so Auto VI can call this from an effect.
+      ids.forEach((x) => inFlight.current.add(x));
+      Promise.resolve()
+        .then(() => {
+          setPending((p) => new Set([...p, ...ids]));
+          return translateSentences({ lessonId, title, ...batch });
+        })
+        .then((items) => remember(items.map((t) => [t.id, t.vi] as [number, string])))
+        .catch((e: { code?: string }) => {
+          const message =
+            e?.code === 'functions/resource-exhausted'
+              ? 'AI credit used up, or the daily limit is reached.'
+              : 'Could not translate. Try again.';
+          setErrors((prev) => new Map(prev).set(id, message));
+        })
+        .finally(() => {
+          ids.forEach((x) => inFlight.current.delete(x));
+          setPending((p) => new Set([...p].filter((x) => !ids.includes(x))));
+        });
+    },
+    [lessonId, title, transcript, known, pending, remember]
+  );
+
   const onViClick = useCallback(() => {
     if (!lessonId || !target || !targetAllowed) return;
     const id = target.id;
@@ -115,21 +151,23 @@ export function useSentenceTranslations({
       next.delete(id);
       return next;
     });
-    const batch = pickTranslateBatch(transcript, targetIndex, new Set(known.keys()), pending);
-    if (!batch) return;
-    const ids = batch.items.map((i) => i.id);
-    setPending((p) => new Set([...p, ...ids]));
-    translateSentences({ lessonId, title, ...batch })
-      .then((items) => remember(items.map((t) => [t.id, t.vi] as [number, string])))
-      .catch((e: { code?: string }) => {
-        const message =
-          e?.code === 'functions/resource-exhausted'
-            ? 'AI credit used up, or the daily limit is reached.'
-            : 'Could not translate. Try again.';
-        setErrors((prev) => new Map(prev).set(id, message));
-      })
-      .finally(() => setPending((p) => new Set([...p].filter((x) => !ids.includes(x)))));
-  }, [lessonId, title, target, targetAllowed, targetIndex, transcript, open, known, pending, remember]);
+    fetchFrom(targetIndex, id);
+  }, [lessonId, target, targetAllowed, targetIndex, open, fetchFrom]);
+
+  // Auto VI: open each sentence as it becomes the target (in Dictation, once typed right).
+  // Only on a change, so closing a line with VI keeps it closed.
+  const autoOn = useSyncExternalStore(autoTranslateStore.subscribe, autoTranslateStore.get, () => false);
+  const autoKey = autoOpenId(autoOn, available, target, targetAllowed);
+  const [prevAutoKey, setPrevAutoKey] = useState<number | null>(null);
+  if (autoKey !== prevAutoKey) {
+    setPrevAutoKey(autoKey);
+    if (autoKey != null && !open.has(autoKey)) setOpen((o) => new Set(o).add(autoKey));
+  }
+  // The fetch for an auto-opened line. Errors stay until VI is pressed, so a failure is not retried in a loop.
+  useEffect(() => {
+    if (autoKey == null || known.has(autoKey) || pending.has(autoKey) || errors.has(autoKey)) return;
+    fetchFrom(targetIndex, autoKey);
+  }, [autoKey, known, pending, errors, fetchFrom, targetIndex]);
 
   // "T" works like the VI button.
   useEffect(() => {

@@ -117,3 +117,8 @@ export function translationLines(
   }
   return out;
 }
+
+/** Auto VI: the line to open by itself, or null. Same gate as the VI button. */
+export function autoOpenId(autoOn: boolean, available: boolean, target: Sentence | undefined, allowed: boolean): number | null {
+  return autoOn && available && target && allowed ? target.id : null;
+}

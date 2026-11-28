@@ -1,10 +1,10 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { BookA, Hourglass, Music } from 'lucide-react';
+import { BookA, Hourglass, Languages, Music } from 'lucide-react';
 
 import { bgMusicPrefsStore } from '@/lib/bgMusic/prefs';
-import { currentLessonStore, listenPausesStore, wordCardsOnStore } from '@/lib/lesson-session';
+import { autoTranslateStore, currentLessonStore, listenPausesStore, wordCardsOnStore } from '@/lib/lesson-session';
 import type { AppMode } from '@/types';
 
 /** Word cards (N3), pauses (N10, Listen on an uploaded file) and background music (every lesson tab). */
@@ -38,10 +38,20 @@ export function LessonOptionRows({ mode }: { mode: AppMode }) {
           <Hourglass className={icon} aria-hidden />
         </Switch>
       )}
+      <AutoViSwitch />
       <Switch label="Music" title="Background music behind the lesson" on={music} onChange={(v) => bgMusicPrefsStore.set({ enabled: v })}>
         <Music className={icon} aria-hidden />
       </Switch>
     </div>
+  );
+}
+
+function AutoViSwitch() {
+  const on = useSyncExternalStore(autoTranslateStore.subscribe, autoTranslateStore.get, () => false);
+  return (
+    <Switch label="Auto VI" title="Show each sentence in Vietnamese as it plays" on={on} onChange={(v) => autoTranslateStore.set(v)}>
+      <Languages className={icon} aria-hidden />
+    </Switch>
   );
 }
 
