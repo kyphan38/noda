@@ -216,7 +216,7 @@ export function LessonView({
     onShadowingPanelOpenChange,
   });
 
-  const { translationLines, viButton, followSentence } = useSentenceTranslations({
+  const { translationLines, viButton, followSentence, viSentence } = useSentenceTranslations({
     lessonId,
     title: lesson.name,
     transcript,
@@ -224,6 +224,8 @@ export function LessonView({
     currentTime,
     completedSentences,
   });
+
+  const focusSentence = viSentence ?? activeSentence;
 
   const handleSentenceClick = useCallback(
     (sentence: Sentence) => {
@@ -385,10 +387,12 @@ export function LessonView({
       )}
 
       {focusActive ? (
+        // Same sentence as VI: between lines it keeps the one just heard, so its
+        // Vietnamese line shows with it instead of a beat later.
         <FocusCaption
-          sentence={activeSentence}
+          sentence={focusSentence}
           hideCaptions={hideCaptions}
-          translation={activeSentence ? translationLines.get(activeSentence.id) : undefined}
+          translation={focusSentence ? translationLines.get(focusSentence.id) : undefined}
         />
       ) : (
         <div

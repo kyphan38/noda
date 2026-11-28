@@ -209,5 +209,6 @@ export function useSentenceTranslations({
     [available, onViClick, targetId, open, pending, targetAllowed]
   );
 
-  return { translationLines: lines, viButton, followSentence };
+  // The sentence VI acts on, so focus mode can show the same one in its caption.
+  return { translationLines: lines, viButton, followSentence, viSentence: target };
 }
