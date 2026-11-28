@@ -1,5 +1,6 @@
-import { useEffect, type MutableRefObject, type RefObject } from 'react';
-import type { AppMode, Sentence } from '@/types';
+import { useEffect, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type RefObject } from 'react';
+import type { AppMode, CompletedSentences, Sentence } from '@/types';
+import { enterAction } from '@/lib/enter-key';
 import { ARROW_SKIP_SECONDS, LESSON_MODES, SENTENCE_PRE_ROLL_SECONDS } from '@/constants';
 
 type ModeChange = (mode: AppMode) => void | Promise<void>;
@@ -18,7 +19,9 @@ export function useGlobalPlaybackShortcuts(
   replayOnceRef: MutableRefObject<{ sentenceId: number; end: number } | null>,
   onShadowingNext: () => void,
   transcriptRef: MutableRefObject<Sentence[]>,
-  userSeekTargetRef: MutableRefObject<number | null>
+  userSeekTargetRef: MutableRefObject<number | null>,
+  completedSentencesRef: MutableRefObject<CompletedSentences>,
+  onDictationKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>, sentence: Sentence) => void
 ) {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -77,13 +80,24 @@ export function useGlobalPlaybackShortcuts(
       } else if (e.code === 'KeyL' || e.code === 'KeyR') {
         e.preventDefault();
         cycleRepeatCount();
-      } else if (e.key === 'Enter' && appMode === 'shadowing') {
+      } else if (e.key === 'Enter' && selectedItemType === 'lesson') {
+        const active = activeSentenceRef.current;
+        const action = enterAction(appMode, !!active, !!active && !!completedSentencesRef.current[active.id]);
+        if (!action) return;
+        // Also stops a focused button (Play, VI) from being clicked by Enter.
         e.preventDefault();
-        if (loopTimeoutRef.current) {
-          clearTimeout(loopTimeoutRef.current);
-          isLoopDelayingRef.current = false;
+        if (action === 'shadowing-next') {
+          if (loopTimeoutRef.current) {
+            clearTimeout(loopTimeoutRef.current);
+            isLoopDelayingRef.current = false;
+          }
+          onShadowingNext();
+        } else if (action === 'dictation-next' && active) {
+          const enter = { key: 'Enter', preventDefault: () => {}, stopPropagation: () => {} };
+          onDictationKeyDown(enter as unknown as ReactKeyboardEvent<HTMLInputElement>, active);
+        } else {
+          document.querySelector<HTMLElement>('[data-index][data-active] textarea, [data-index][data-active] [data-dictation-input]')?.focus();
         }
-        onShadowingNext();
       } else if (e.key === 'Control') {
         e.preventDefault();
         if (loopTimeoutRef.current) {
@@ -128,5 +142,7 @@ export function useGlobalPlaybackShortcuts(
     onShadowingNext,
     transcriptRef,
     userSeekTargetRef,
+    completedSentencesRef,
+    onDictationKeyDown,
   ]);
 }

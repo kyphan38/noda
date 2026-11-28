@@ -533,23 +533,6 @@ export default function NodaApp() {
     isLoopDelayingRef,
   });
 
-  useGlobalPlaybackShortcuts(
-    selectedItem?.type,
-    appMode,
-    selectedItem?.type === 'lesson' ? () => setHideCaptions((v) => !v) : undefined,
-    handleModeChange,
-    togglePlayPauseLesson,
-    cycleRepeatCount,
-    loopTimeoutRef,
-    isLoopDelayingRef,
-    mediaRef,
-    activeSentenceRef,
-    dictationReplayOnceRef,
-    handleShadowingNext,
-    transcriptRef,
-    userSeekTargetRef
-  );
-
   useLessonPlaybackLoop(
     isPlaying,
     transcript,
@@ -629,6 +612,25 @@ export default function NodaApp() {
     transcriptRef,
     userSeekTargetRef,
   });
+
+  useGlobalPlaybackShortcuts(
+    selectedItem?.type,
+    appMode,
+    selectedItem?.type === 'lesson' ? () => setHideCaptions((v) => !v) : undefined,
+    handleModeChange,
+    togglePlayPauseLesson,
+    cycleRepeatCount,
+    loopTimeoutRef,
+    isLoopDelayingRef,
+    mediaRef,
+    activeSentenceRef,
+    dictationReplayOnceRef,
+    handleShadowingNext,
+    transcriptRef,
+    userSeekTargetRef,
+    completedSentencesRef,
+    handleDictationKeyDown
+  );
 
   const handleResetProgress = () => {
     const lessonId = selectedItemRef.current?.id;
