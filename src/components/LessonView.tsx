@@ -9,6 +9,7 @@ import { YouTubeStage } from './YouTubeStage';
 import { ShadowingDockArea } from './ShadowingDockArea';
 import { SpeakingCheckModal } from './SpeakingCheckModal';
 import { ResumePrompt } from './ResumePrompt';
+import { FocusCaption } from './FocusCaption';
 import type { ResumeTarget } from '@/lib/progress';
 import type { PlaybackClock } from '@/lib/playbackClock';
 import {
@@ -220,7 +221,6 @@ export function LessonView({
     title: lesson.name,
     transcript,
     mode,
-    focusActive,
     currentTime,
     completedSentences,
   });
@@ -385,18 +385,11 @@ export function LessonView({
       )}
 
       {focusActive ? (
-        <div
-          className="shrink-0 rounded-2xl border border-gray-800 bg-gray-900 px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-center min-h-[64px] text-center transition-all duration-200"
-          aria-live="polite"
-        >
-          <p
-            className={`font-sans text-base sm:text-lg leading-relaxed ${
-              hideCaptions ? 'invisible select-none' : 'text-gray-50 font-medium'
-            }`}
-          >
-            {activeSentence ? activeSentence.text : ''}
-          </p>
-        </div>
+        <FocusCaption
+          sentence={activeSentence}
+          hideCaptions={hideCaptions}
+          translation={activeSentence ? translationLines.get(activeSentence.id) : undefined}
+        />
       ) : (
         <div
           className={cn(

@@ -49,6 +49,7 @@ const BLOCKS: Block[] = [
       'Works in Listen, Shadowing and Dictation. In Dictation, only after you type the line right.',
       'One AI call translates that line and up to 19 lines after it, but only the line you asked shows. The next VI on those lines is instant and free.',
       'Auto VI in More on the player opens each line in Vietnamese as it plays. It is off at first.',
+      'In focus mode, the Vietnamese line shows under the caption.',
     ],
   },
   {

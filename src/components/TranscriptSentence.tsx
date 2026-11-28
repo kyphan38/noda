@@ -212,7 +212,7 @@ export function TranscriptSentence({
   );
 }
 
-function TranslationText({ line }: { line: TranslationLine }) {
+export function TranslationText({ line }: { line: TranslationLine }) {
   if (line.status === 'loading') {
     return <p className="breathe text-sm text-gray-500">Translating…</p>;
   }

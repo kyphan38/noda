@@ -33,7 +33,7 @@ cần dịch khoảng 100 câu.
 - Dictation: câu chưa gõ đúng thì nút VI mờ (disabled).
 - Đang tải: dòng "Translating…" dưới câu, chữ VI nhấp nháy.
 - Lỗi (hết giới hạn ngày, timeout): một dòng ngắn dưới câu, như word card.
-- Focus mode: không có nút VI. Paragraph dictation: bản dịch không hiện (chưa làm).
+- Focus mode (zoom): có VI từ 2026-11-29, dòng tiếng Việt hiện dưới câu trong khung chữ. Khung AI, mic và nghĩa từ vẫn ẩn khi zoom (chủ ý). Paragraph dictation: bản dịch không hiện (chưa làm).
 
 ### Dữ liệu
 
@@ -95,3 +95,7 @@ cần dịch khoảng 100 câu.
 - [x] `autoTranslateStore` (localStorage) + công tắc trong menu ⋯.
 - [x] Hook tự mở câu đang phát (Dictation: sau khi gõ đúng), lỗi không tự thử lại.
 - [x] Guide, test.
+
+### T5 - VI khi zoom (2026-11-29)
+
+- [x] `FocusCaption` hiện dòng tiếng Việt dưới câu; bỏ điều kiện `focusActive` trong hook.

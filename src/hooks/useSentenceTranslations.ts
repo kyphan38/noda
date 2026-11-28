@@ -30,7 +30,6 @@ type Options = {
   title: string;
   transcript: Sentence[];
   mode: AppMode;
-  focusActive: boolean;
   currentTime: number;
   /** Dictation: lines typed correctly. */
   completedSentences: CompletedSentences;
@@ -51,7 +50,6 @@ export function useSentenceTranslations({
   title,
   transcript,
   mode,
-  focusActive,
   currentTime,
   completedSentences,
 }: Options) {
@@ -99,7 +97,7 @@ export function useSentenceTranslations({
   }
   const followSentence = useCallback((id: number) => setFollowedId(id), []);
 
-  const available = !!lessonId && !focusActive && transcript.length > 0;
+  const available = !!lessonId && transcript.length > 0;
   const targetIndex = resolveTargetIndex(transcript, currentTime, followedId);
   const target = targetIndex >= 0 ? transcript[targetIndex] : undefined;
   const targetAllowed = !!target && canTranslate(mode, !!completedSentences[target.id]);
