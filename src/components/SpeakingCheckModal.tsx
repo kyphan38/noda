@@ -350,7 +350,7 @@ function HighlightedText({ text, attempt }: { text: string; attempt?: SpeakingAt
                 className={cn(
                   issue.kind === 'missing'
                     ? 'text-gray-500 line-through'
-                    : 'underline decoration-gray-300 decoration-wavy underline-offset-4'
+                    : 'rounded-[3px] bg-gray-800 px-1 text-gray-100'
                 )}
               >
                 {w}

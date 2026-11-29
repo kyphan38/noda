@@ -46,9 +46,9 @@ function Chunk({ chunk }: { chunk: ShadowingChunk }) {
       {chunk.tokens.map((token, i) => (
         <span key={i} className={LEVEL_CLASS[token.level]}>
           {i > 0 ? ' ' : ''}
-          {/* Underline only the word, not the space before it. */}
+          {/* Mark only the word, not the space before it. */}
           {token.linked ? (
-            <span className="underline decoration-gray-500 decoration-dotted underline-offset-4">{token.display}</span>
+            <span className="rounded-[3px] bg-foreground/10 px-0.5">{token.display}</span>
           ) : (
             token.display
           )}

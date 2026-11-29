@@ -105,7 +105,7 @@ export function TalkLearn({ topic, setIndex, progress, onProgress, onExit }: Pro
       {loaded && resume && step !== 'done' && step !== 'cards' && (
         <p className="text-xs text-gray-500">
           Picked up where you left off: {stateLabel(resume, matchingRounds(phrases).length)}.{' '}
-          <button type="button" onClick={startOver} className="underline-offset-2 hover:text-gray-100 hover:underline">
+          <button type="button" onClick={startOver} className="font-medium text-gray-400 hover:text-gray-100 active:text-gray-100">
             Start over
           </button>
         </p>

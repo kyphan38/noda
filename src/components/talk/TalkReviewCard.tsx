@@ -50,7 +50,7 @@ export function TalkReviewCard({ turn, selfRepair, onChange, level, onLevel, sho
             s.fix === undefined ? (
               <span key={i}>{s.text}</span>
             ) : (
-              <mark key={i} className="bg-transparent text-gray-100 underline decoration-gray-500 decoration-wavy underline-offset-4">
+              <mark key={i} className="rounded-[3px] bg-gray-800 px-1 text-gray-100">
                 {s.text}
               </mark>
             ),
@@ -60,7 +60,7 @@ export function TalkReviewCard({ turn, selfRepair, onChange, level, onLevel, sho
         {!shown && (
           <p className="mt-2 text-sm text-gray-400">
             Fix the marked parts in your head, then{' '}
-            <button type="button" onClick={() => setShown(true)} className="text-gray-100 underline underline-offset-2">
+            <button type="button" onClick={() => setShown(true)} className="font-medium text-gray-200 hover:text-white active:text-white">
               Show answer
             </button>
             .

@@ -90,7 +90,7 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
             <button
               type="button"
               onClick={() => void getTalkStore().forgetMemory(topic.id).then(() => onChange({ ...topic, memory: [] }))}
-              className="underline-offset-2 hover:text-gray-100 hover:underline"
+              className="font-medium text-gray-400 hover:text-gray-100 active:text-gray-100"
             >
               Forget
             </button>

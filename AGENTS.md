@@ -16,3 +16,9 @@ Commit only. Do not push unless explicitly asked.
 
 ## UI copy: as little as possible
 - In-app guide pages are the exception to minimal UI copy (`src/app/guide/page.tsx`, linked at the bottom of the sidebar). Update it with every feature change.
+
+## Map
+- Constants & DB id: `src/constants/index.tsx`, `src/lib/firebase-db-id.ts` (parity-tested against `functions/src/` in `src/lib/functions-parity.test.ts`).
+- Data & Talk modules: `src/lib/db/`, `src/lib/talk/`, hooks in `src/hooks/`.
+- Screens: `src/app/{page,talk,speaking,mistakes,review,guide}/page.tsx`.
+- Cloud Functions (shadowing, speaking check, talk, word card, translate): `functions/src/` and pure helpers in `functions/src/lib/`.

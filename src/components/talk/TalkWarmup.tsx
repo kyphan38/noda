@@ -62,7 +62,7 @@ export function TalkWarmup({ onDone, title = 'Warm-up', doneLabel = 'Start the t
       <div className="space-y-3 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
         <p className="text-xs text-gray-500">{patternLabel(item.pattern)}</p>
         <p className="text-base text-gray-100">
-          Fix it: <span className="rounded-sm bg-gray-800 px-1 underline decoration-gray-500 decoration-wavy underline-offset-4">{item.wrong}</span>
+          Fix it: <span className="rounded-sm bg-gray-800 px-1 font-medium text-gray-100">{item.wrong}</span>
         </p>
         {right === null ? (
           <TalkSayCheck key={i} placeholder="Say or type the right words" onAnswer={answer} />

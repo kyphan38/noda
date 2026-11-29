@@ -425,7 +425,7 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
       {goalReached && phase !== 'checking' && (
         <p className="text-xs text-gray-400">
           Goal reached. Keep going or{' '}
-          <button type="button" onClick={endTalk} className="text-gray-100 underline underline-offset-2">
+          <button type="button" onClick={endTalk} className="font-medium text-gray-200 hover:text-white active:text-white">
             End now
           </button>
           .

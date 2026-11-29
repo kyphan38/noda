@@ -52,7 +52,7 @@ export function TalkAnswerBar({ recording, busy, checking, seconds, timeUp, erro
       )}
       {error && <p className="text-center text-xs text-red-400">{error}</p>}
       {onResend && !recording && !checking && (
-        <button type="button" onClick={onResend} className="text-xs text-gray-100 underline underline-offset-2">
+        <button type="button" onClick={onResend} className="text-xs font-medium text-gray-300 hover:text-gray-100 active:text-gray-100">
           Send again
         </button>
       )}
