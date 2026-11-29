@@ -17,17 +17,25 @@ function pickMimeType(): string | undefined {
  * Microphone recording with MediaRecorder. `start()` asks for the mic; `stop()`
  * resolves with the recording. The mic is released after every take so the
  * browser's recording indicator goes away between takes.
+ *
+ * At the time limit the mic stops but the take is kept: status stays 'recording'
+ * (with `limitReached`), so the screen's own Stop sends it and Cancel drops it.
  */
 export function useVoiceRecorder() {
   const [status, setStatus] = useState<RecorderStatus>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const resolveRef = useRef<((blob: Blob | null) => void) | null>(null);
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const limitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A take stopped by the time limit, waiting for stop() (send) or cancel().
+  const heldRef = useRef<Blob | null>(null);
+  // Bumped by cancel(): a start() still waiting for the mic sees it and gives up.
+  const attemptRef = useRef(0);
 
   const release = useCallback(() => {
     if (tickRef.current) clearInterval(tickRef.current);
@@ -40,6 +48,13 @@ export function useVoiceRecorder() {
   }, []);
 
   const stop = useCallback((): Promise<Blob | null> => {
+    const held = heldRef.current;
+    if (held) {
+      heldRef.current = null;
+      setLimitReached(false);
+      setStatus('idle');
+      return Promise.resolve(held);
+    }
     const recorder = recorderRef.current;
     if (!recorder || recorder.state === 'inactive') return Promise.resolve(null);
     return new Promise((resolve) => {
@@ -49,8 +64,10 @@ export function useVoiceRecorder() {
   }, []);
 
   const start = useCallback(async (): Promise<boolean> => {
-    if (recorderRef.current) return false;
+    if (recorderRef.current || heldRef.current) return false;
+    const attempt = ++attemptRef.current;
     setError(null);
+    setLimitReached(false);
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('Recording is not supported in this browser.');
       return false;
@@ -60,6 +77,11 @@ export function useVoiceRecorder() {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
       });
+      if (attempt !== attemptRef.current) {
+        // Cancelled while the browser was asking for the mic.
+        stream.getTracks().forEach((t) => t.stop());
+        return false;
+      }
       streamRef.current = stream;
       const mimeType = pickMimeType();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -72,20 +94,30 @@ export function useVoiceRecorder() {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || mimeType || 'audio/webm' });
         chunksRef.current = [];
         release();
-        setStatus('idle');
-        resolveRef.current?.(blob.size > 0 ? blob : null);
+        const resolve = resolveRef.current;
         resolveRef.current = null;
+        if (resolve) {
+          setStatus('idle');
+          resolve(blob.size > 0 ? blob : null);
+        } else if (heldRef.current === null && attempt === attemptRef.current && blob.size > 0) {
+          // Stopped by the time limit: keep the take until stop() or cancel().
+          heldRef.current = blob;
+          setLimitReached(true);
+        } else {
+          setStatus('idle');
+        }
       };
       recorder.start();
       const startedAt = performance.now();
       setElapsedMs(0);
       tickRef.current = setInterval(() => setElapsedMs(performance.now() - startedAt), 200);
       limitRef.current = setTimeout(() => {
-        void stop();
+        if (recorder.state !== 'inactive') recorder.stop();
       }, SPEAKING_MAX_RECORDING_MS);
       setStatus('recording');
       return true;
     } catch (e) {
+      if (attempt !== attemptRef.current) return false;
       release();
       setStatus('idle');
       const name = e instanceof DOMException ? e.name : '';
@@ -98,11 +130,14 @@ export function useVoiceRecorder() {
       );
       return false;
     }
-  }, [release, stop]);
+  }, [release]);
 
   /** Drops the current take without returning it. */
   const cancel = useCallback(() => {
     const recorder = recorderRef.current;
+    attemptRef.current++;
+    heldRef.current = null;
+    setLimitReached(false);
     resolveRef.current = null;
     if (recorder && recorder.state !== 'inactive') recorder.stop();
     else release();
@@ -111,5 +146,5 @@ export function useVoiceRecorder() {
 
   useEffect(() => cancel, [cancel]);
 
-  return { status, elapsedMs, error, start, stop, cancel };
+  return { status, elapsedMs, error, limitReached, start, stop, cancel };
 }
