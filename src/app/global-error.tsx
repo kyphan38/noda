@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { reportError } from '@/shared/errors/reportErrors';
 
 export default function GlobalError({
   error,
@@ -14,6 +15,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error('[noda] root error:', error.message, error.digest ?? '');
+    reportError('noda', error);
   }, [error]);
 
   return (

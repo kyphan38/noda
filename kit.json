@@ -7,6 +7,7 @@
       "files": [
         "allowed-user.ts"
       ]
-    }
+    },
+    "errors"
   ]
 }

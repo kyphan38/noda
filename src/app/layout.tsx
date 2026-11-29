@@ -2,6 +2,7 @@ import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
+import { ErrorReporter } from '@/shared/errors/reportErrors';
 import { BG_DARK, BG_LIGHT, THEME_SCRIPT } from '@/lib/theme';
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
         style={{backgroundColor: 'var(--background)', color: 'var(--foreground)'}}
         suppressHydrationWarning
       >
+        <ErrorReporter app="noda" />
         <ServiceWorkerRegistrar />
         <ErrorBoundary>{children}</ErrorBoundary>
       </body>
