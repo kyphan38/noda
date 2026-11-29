@@ -26,7 +26,7 @@ test('ai-cost: month is in Vietnam time', () => {
 });
 
 
-test('ai-cost: the functions copy equals the app copy', async () => {
+test('ai-cost: the functions copy equals the shared copy', async () => {
   const { readFileSync } = await import('node:fs');
-  assert.equal(readFileSync('functions/src/lib/aiCost.ts', 'utf8'), readFileSync('src/lib/ai-cost.ts', 'utf8'));
+  assert.equal(readFileSync('functions/src/lib/aiCost.ts', 'utf8'), readFileSync('src/shared/ai/ai-cost.ts', 'utf8').replace(/^\/\/ Generated from[^\n]*\n/, ''));
 });
