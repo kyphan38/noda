@@ -21,9 +21,19 @@ export function useGlobalPlaybackShortcuts(
   transcriptRef: MutableRefObject<Sentence[]>,
   userSeekTargetRef: MutableRefObject<number | null>,
   completedSentencesRef: MutableRefObject<CompletedSentences>,
-  onDictationKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>, sentence: Sentence) => void
+  onDictationKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>, sentence: Sentence) => void,
+  onSeek: (time: number) => void,
+  setCurrentTime: (time: number) => void,
+  sentencePlayCountRef: MutableRefObject<number>
 ) {
   useEffect(() => {
+    const resolveActiveSentence = (): Sentence | null => {
+      if (activeSentenceRef.current) return activeSentenceRef.current;
+      const media = audioRef.current;
+      if (!media || !Number.isFinite(media.currentTime)) return null;
+      return transcriptRef.current.find((s) => media.currentTime >= s.start && media.currentTime < s.end) ?? null;
+    };
+
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       const t = e.target;
       if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) {
@@ -75,22 +85,18 @@ export function useGlobalPlaybackShortcuts(
         if (media && Number.isFinite(media.currentTime)) {
           const delta = e.code === 'ArrowLeft' ? -ARROW_SKIP_SECONDS : ARROW_SKIP_SECONDS;
           const maxTime = Number.isFinite(media.duration) ? media.duration : Infinity;
-          media.currentTime = Math.min(Math.max(0, media.currentTime + delta), maxTime);
+          onSeek(Math.min(Math.max(0, media.currentTime + delta), maxTime));
         }
       } else if (e.code === 'KeyL' || e.code === 'KeyR') {
         e.preventDefault();
         cycleRepeatCount();
       } else if (e.key === 'Enter' && selectedItemType === 'lesson') {
-        const active = activeSentenceRef.current;
+        const active = resolveActiveSentence();
         const action = enterAction(appMode, !!active, !!active && !!completedSentencesRef.current[active.id]);
         if (!action) return;
         // Also stops a focused button (Play, VI) from being clicked by Enter.
         e.preventDefault();
         if (action === 'shadowing-next') {
-          if (loopTimeoutRef.current) {
-            clearTimeout(loopTimeoutRef.current);
-            isLoopDelayingRef.current = false;
-          }
           onShadowingNext();
         } else if (action === 'dictation-next' && active) {
           const enter = { key: 'Enter', preventDefault: () => {}, stopPropagation: () => {} };
@@ -102,24 +108,29 @@ export function useGlobalPlaybackShortcuts(
         e.preventDefault();
         if (loopTimeoutRef.current) {
           clearTimeout(loopTimeoutRef.current);
-          isLoopDelayingRef.current = false;
+          loopTimeoutRef.current = null;
         }
-        if (audioRef.current && activeSentenceRef.current) {
+        isLoopDelayingRef.current = false;
+        sentencePlayCountRef.current = 0;
+        const active = resolveActiveSentence();
+        if (audioRef.current && active) {
+          activeSentenceRef.current = active;
           if (appMode === 'dictation') {
-            replayOnceRef.current = { sentenceId: activeSentenceRef.current.id, end: activeSentenceRef.current.end };
+            replayOnceRef.current = { sentenceId: active.id, end: active.end };
           }
           const preRoll = appMode === 'dictation' ? 0 : SENTENCE_PRE_ROLL_SECONDS;
-          // Same clamp as handleSentenceClick in page.tsx: the pre-roll lead-in
+          // Same clamp as handleSentenceClick in useDictationHandlers: the pre-roll lead-in
           // must never land inside the PREVIOUS sentence's own cue window, or the
           // playback loop will resolve "current sentence" as the previous one and
           // immediately re-trigger its pause-at-end behavior.
           const tr = transcriptRef.current;
-          const idx = tr.findIndex((s) => s.id === activeSentenceRef.current!.id);
+          const idx = tr.findIndex((s) => s.id === active.id);
           const prevSentence = idx > 0 ? tr[idx - 1] : null;
           const minSeekTarget = prevSentence ? prevSentence.end : 0;
-          const seekTarget = Math.max(minSeekTarget, activeSentenceRef.current.start - preRoll);
-          userSeekTargetRef.current = activeSentenceRef.current.id;
+          const seekTarget = Math.max(minSeekTarget, active.start - preRoll);
+          userSeekTargetRef.current = active.id;
           audioRef.current.currentTime = seekTarget;
+          setCurrentTime(active.start);
           audioRef.current.play().catch(() => {});
         }
       }
@@ -144,5 +155,8 @@ export function useGlobalPlaybackShortcuts(
     userSeekTargetRef,
     completedSentencesRef,
     onDictationKeyDown,
+    onSeek,
+    setCurrentTime,
+    sentencePlayCountRef,
   ]);
 }

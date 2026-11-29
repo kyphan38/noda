@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, type RefObject } from 'react';
+import { useCallback, type MutableRefObject, type RefObject } from 'react';
 
 import { useLessonLogic } from '@/hooks/useLessonLogic';
 import { useMediaPlayer } from '@/hooks/useMediaPlayer';
@@ -21,20 +21,26 @@ export function useShadowingControls({
   setShadowingCompleted,
   userSeekTargetRef,
   setCurrentTime,
+  setIsPlaying,
   loopTimeoutRef,
   isLoopDelayingRef,
+  sentencePlayCountRef,
+  lastScrolledIndexRef,
 }: {
   repeatCount: MediaPlayer['repeatCount'];
   changeRepeatCount: MediaPlayer['changeRepeatCount'];
   mediaRef: MediaPlayer['mediaRef'];
   transcriptRef: RefObject<LessonLogic['transcript']>;
-  activeSentenceRef: RefObject<Sentence | null>;
+  activeSentenceRef: MutableRefObject<Sentence | null>;
   shadowingCompletedRef: LessonLogic['shadowingCompletedRef'];
   setShadowingCompleted: LessonLogic['setShadowingCompleted'];
   userSeekTargetRef: MediaPlayer['userSeekTargetRef'];
   setCurrentTime: MediaPlayer['setCurrentTime'];
+  setIsPlaying: MediaPlayer['setIsPlaying'];
   loopTimeoutRef: MediaPlayer['loopTimeoutRef'];
   isLoopDelayingRef: MediaPlayer['isLoopDelayingRef'];
+  sentencePlayCountRef: MediaPlayer['sentencePlayCountRef'];
+  lastScrolledIndexRef: MutableRefObject<number>;
 }) {
   const cycleRepeatCount = useCallback(() => {
     changeRepeatCount(getNextRepeatCount(repeatCount));
@@ -45,7 +51,20 @@ export function useShadowingControls({
     const media = mediaRef.current;
     if (!media) return;
     const tr = transcriptRef.current;
-    const current = activeSentenceRef.current;
+    if (tr.length === 0) return;
+
+    if (loopTimeoutRef.current) {
+      clearTimeout(loopTimeoutRef.current);
+      loopTimeoutRef.current = null;
+    }
+    isLoopDelayingRef.current = false;
+    sentencePlayCountRef.current = 0;
+
+    const current =
+      activeSentenceRef.current ??
+      tr.find((s) => media.currentTime >= s.start && media.currentTime < s.end) ??
+      null;
+
     if (current && !shadowingCompletedRef.current[current.id]) {
       setShadowingCompleted((prev) => {
         const next = { ...prev, [current.id]: true };
@@ -53,25 +72,51 @@ export function useShadowingControls({
         return next;
       });
     }
-    const next = current
-      ? tr.find((s) => s.start > current.start)
-      : tr.find((s) => s.start > media.currentTime);
-    if (!next) return;
+
+    const currentIdx = current ? tr.findIndex((s) => s.id === current.id) : -1;
+    const next =
+      currentIdx >= 0
+        ? (currentIdx < tr.length - 1 ? tr[currentIdx + 1] : null)
+        : (tr.find((s) => s.start > media.currentTime) ?? null);
+
+    if (!next) {
+      if (current) {
+        activeSentenceRef.current = null;
+        userSeekTargetRef.current = null;
+        media.currentTime = current.end + 0.03;
+        setCurrentTime(current.end + 0.05);
+        media.pause();
+        setIsPlaying(false);
+      }
+      return;
+    }
+
+    activeSentenceRef.current = next;
     userSeekTargetRef.current = next.id;
+    lastScrolledIndexRef.current = -1;
     media.currentTime = next.start;
     setCurrentTime(next.start);
     media.play().catch(() => {});
-  }, [mediaRef, activeSentenceRef, transcriptRef, setCurrentTime, userSeekTargetRef, shadowingCompletedRef, setShadowingCompleted]);
+  }, [
+    mediaRef,
+    activeSentenceRef,
+    transcriptRef,
+    setCurrentTime,
+    setIsPlaying,
+    userSeekTargetRef,
+    shadowingCompletedRef,
+    setShadowingCompleted,
+    loopTimeoutRef,
+    isLoopDelayingRef,
+    sentencePlayCountRef,
+    lastScrolledIndexRef,
+  ]);
 
   // Tap version of the Shadowing Enter key: phones and iPads have no Enter key outside a text
-  // field. Same steps as the keyboard path in useGlobalPlaybackShortcuts.
+  // field. Uses the exact same cleanup and advance steps as the keyboard path.
   const handleShadowingNextTap = useCallback(() => {
-    if (loopTimeoutRef.current) {
-      clearTimeout(loopTimeoutRef.current);
-      isLoopDelayingRef.current = false;
-    }
     handleShadowingNext();
-  }, [handleShadowingNext, loopTimeoutRef, isLoopDelayingRef]);
+  }, [handleShadowingNext]);
 
   return { cycleRepeatCount, handleShadowingNext, handleShadowingNextTap };
 }

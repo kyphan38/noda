@@ -124,6 +124,8 @@ export function Player({
       >
         <button
           type="button"
+          // Keep focus where it was (e.g. Dictation input), so typing and Enter keep working.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={onPlayPause}
           className="flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-900 transition-colors hover:bg-white active:scale-95 active:bg-gray-300"
           aria-label={isPlaying ? 'Pause' : 'Play'}

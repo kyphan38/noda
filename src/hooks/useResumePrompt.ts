@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MutableRefObject, type RefObject } from 'react';
 
 import { useLessonLogic } from '@/hooks/useLessonLogic';
 import { useMediaPlayer } from '@/hooks/useMediaPlayer';
 import { findResumeTarget } from '@/lib/progress';
 import { scrollTranscriptRowIntoView } from '@/lib/transcript-scroll';
-import type { AppMode } from '@/types';
+import type { AppMode, Sentence } from '@/types';
 
 type MediaPlayer = ReturnType<typeof useMediaPlayer>;
 type LessonLogic = ReturnType<typeof useLessonLogic>;
@@ -21,6 +21,7 @@ export function useResumePrompt({
   handleModeChange,
   mediaRef,
   setCurrentTime,
+  activeSentenceRef,
   lastScrolledIndexRef,
   scrollContainerRef,
 }: {
@@ -33,7 +34,8 @@ export function useResumePrompt({
   handleModeChange: (mode: AppMode) => unknown;
   mediaRef: MediaPlayer['mediaRef'];
   setCurrentTime: MediaPlayer['setCurrentTime'];
-  lastScrolledIndexRef: RefObject<number>;
+  activeSentenceRef: MutableRefObject<Sentence | null>;
+  lastScrolledIndexRef: MutableRefObject<number>;
   scrollContainerRef: RefObject<HTMLDivElement | null>;
 }) {
   // "Continue" prompt: built from the progress saved when the lesson was opened. It goes
@@ -65,6 +67,7 @@ export function useResumePrompt({
         const media = mediaRef.current;
         if (media) media.currentTime = target.time;
         setCurrentTime(target.time);
+        activeSentenceRef.current = transcript[target.index] ?? null;
         lastScrolledIndexRef.current = -1;
         const container = scrollContainerRef.current;
         if (container && scrollTranscriptRowIntoView(container, target.index, 'smooth')) {
@@ -72,7 +75,7 @@ export function useResumePrompt({
         }
       });
     });
-  }, [resumeTarget, dismissResume, appModeRef, handleModeChange, mediaRef, setCurrentTime, lastScrolledIndexRef, scrollContainerRef]);
+  }, [resumeTarget, dismissResume, appModeRef, handleModeChange, mediaRef, setCurrentTime, activeSentenceRef, transcript, lastScrolledIndexRef, scrollContainerRef]);
 
   return { resumeTarget, dismissResume, handleResume };
 }

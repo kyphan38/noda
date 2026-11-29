@@ -2,7 +2,7 @@
 
 // Sentence click and the dictation input handlers of the lesson view.
 
-import React, { useCallback, useEffect, useRef, type RefObject } from 'react';
+import React, { useCallback, useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { normalizeDictationTarget, alignDictationInput } from '@/lib/utils';
 import { newWrongLetters, SLOW_AFTER_MISSES, SLOW_FACTOR, wordAtLetter, wrongWordsInChange } from '@/lib/dictation-misses';
 import { recordMiss } from '@/lib/db/misses';
@@ -18,6 +18,7 @@ type MediaPlayer = ReturnType<typeof useMediaPlayer>;
 type LessonLogic = ReturnType<typeof useLessonLogic>;
 
 export function useDictationHandlers({
+  activeSentenceRef,
   appModeRef,
   completedSentencesRef,
   dictationInputsRef,
@@ -35,12 +36,13 @@ export function useDictationHandlers({
   transcriptRef,
   userSeekTargetRef,
 }: {
+  activeSentenceRef: MutableRefObject<Sentence | null>;
   appModeRef: LessonLogic['appModeRef'];
   completedSentencesRef: LessonLogic['completedSentencesRef'];
   dictationInputsRef: RefObject<LessonLogic['dictationInputs']>;
-  dictationReplayOnceRef: RefObject<{ sentenceId: number; end: number } | null>;
+  dictationReplayOnceRef: MutableRefObject<{ sentenceId: number; end: number } | null>;
   isLoopDelayingRef: MediaPlayer['isLoopDelayingRef'];
-  lastScrolledIndexRef: RefObject<number>;
+  lastScrolledIndexRef: MutableRefObject<number>;
   loopTimeoutRef: MediaPlayer['loopTimeoutRef'];
   mediaRef: MediaPlayer['mediaRef'];
   scrollContainerRef: RefObject<HTMLDivElement | null>;
@@ -121,10 +123,14 @@ export function useDictationHandlers({
         : Math.max(minSeekTarget, sentence.start - SENTENCE_PRE_ROLL_SECONDS);
       mediaRef.current.currentTime = seekTarget;
       setCurrentTime(sentence.start);
+      activeSentenceRef.current = sentence;
       lastScrolledIndexRef.current = -1;
       sentencePlayCountRef.current = 0;
       userSeekTargetRef.current = sentence.id;
-      if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
+      if (loopTimeoutRef.current) {
+        clearTimeout(loopTimeoutRef.current);
+        loopTimeoutRef.current = null;
+      }
       isLoopDelayingRef.current = false;
       if (inDictation) {
         dictationReplayOnceRef.current = { sentenceId: sentence.id, end: sentence.end };
@@ -137,14 +143,16 @@ export function useDictationHandlers({
         mediaRef.current.play().catch(() => {});
       }
     }
-  }, [mediaRef, appModeRef, setCurrentTime, lastScrolledIndexRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, transcriptRef, scrollContainerRef, sentencePlayCountRef, userSeekTargetRef, endSlow]);
+  }, [activeSentenceRef, mediaRef, appModeRef, setCurrentTime, lastScrolledIndexRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, transcriptRef, scrollContainerRef, sentencePlayCountRef, userSeekTargetRef, endSlow]);
 
-  const handleDictationChange = useCallback((sentence: Sentence, val: string) => {
+  const handleDictationChange = useCallback((sentence: Sentence, val: string, opts?: { silent?: boolean }) => {
     const targetNorm = normalizeDictationTarget(sentence.text);
     const aligned = alignDictationInput(val, targetNorm);
-    const prev = dictationInputsRef.current[sentence.id] || '';
-    addMiss(sentence, newWrongLetters(prev, aligned, targetNorm));
-    addMissedWords(sentence, wrongWordsInChange(prev, aligned, targetNorm));
+    if (!opts?.silent) {
+      const prev = dictationInputsRef.current[sentence.id] || '';
+      addMiss(sentence, newWrongLetters(prev, aligned, targetNorm));
+      addMissedWords(sentence, wrongWordsInChange(prev, aligned, targetNorm));
+    }
     setDictationInputs((prev) => ({ ...prev, [sentence.id]: aligned }));
 
     const targetLetters = targetNorm.replace(/ /g, '');
@@ -195,6 +203,7 @@ export function useDictationHandlers({
         sentencePlayCountRef.current = 0;
 
         if (nextSentence) {
+          activeSentenceRef.current = nextSentence;
           dictationReplayOnceRef.current = { sentenceId: nextSentence.id, end: nextSentence.end };
           userSeekTargetRef.current = nextSentence.id;
           mediaRef.current.currentTime = nextSentence.start;
@@ -203,6 +212,8 @@ export function useDictationHandlers({
           mediaRef.current.play().catch(() => {});
         } else {
           // last sentence: park at end
+          activeSentenceRef.current = null;
+          userSeekTargetRef.current = null;
           mediaRef.current.currentTime = sentence.end + 0.03;
           setCurrentTime(sentence.end + 0.05);
           mediaRef.current.pause();
@@ -230,9 +241,12 @@ export function useDictationHandlers({
       e.preventDefault();
       if (loopTimeoutRef.current) {
         clearTimeout(loopTimeoutRef.current);
-        isLoopDelayingRef.current = false;
+        loopTimeoutRef.current = null;
       }
+      isLoopDelayingRef.current = false;
+      sentencePlayCountRef.current = 0;
       if (mediaRef.current) {
+        activeSentenceRef.current = sentence;
         dictationReplayOnceRef.current = { sentenceId: sentence.id, end: sentence.end };
         userSeekTargetRef.current = sentence.id;
         mediaRef.current.currentTime = sentence.start;
@@ -240,12 +254,17 @@ export function useDictationHandlers({
         mediaRef.current.play().catch(() => {});
       }
     }
-  }, [completedSentencesRef, transcriptRef, dictationInputsRef, mediaRef, setCurrentTime, setIsPlaying, lastScrolledIndexRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, handleDictationChange, sentencePlayCountRef, userSeekTargetRef, addMiss, addMissedWords, endSlow]);
+  }, [activeSentenceRef, completedSentencesRef, transcriptRef, dictationInputsRef, mediaRef, setCurrentTime, setIsPlaying, lastScrolledIndexRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, handleDictationChange, sentencePlayCountRef, userSeekTargetRef, addMiss, addMissedWords, endSlow]);
 
   const handleDictationRetry = useCallback((sentence: Sentence) => {
+    const key = `${currentLessonStore.get()?.id ?? ''}:${sentence.id}`;
+    missCountRef.current.delete(key);
+    if (slowSentenceStore.get() === sentence.id) endSlow();
+
     setCompletedSentences((prev) => {
       const next = { ...prev };
       delete next[sentence.id];
+      completedSentencesRef.current = next;
       return next;
     });
     setDictationInputs((prev) => {
@@ -253,7 +272,41 @@ export function useDictationHandlers({
       delete next[sentence.id];
       return next;
     });
-  }, [setCompletedSentences, setDictationInputs]);
+
+    // If the user clicked Rewrite on a completed row that is not currently active,
+    // activate it right away so they can start typing without a second click.
+    const media = mediaRef.current;
+    const isAlreadyActive =
+      media != null && media.currentTime >= sentence.start && media.currentTime < sentence.end;
+    if (media && !isAlreadyActive) {
+      if (loopTimeoutRef.current) {
+        clearTimeout(loopTimeoutRef.current);
+        loopTimeoutRef.current = null;
+      }
+      isLoopDelayingRef.current = false;
+      sentencePlayCountRef.current = 0;
+      activeSentenceRef.current = sentence;
+      userSeekTargetRef.current = sentence.id;
+      dictationReplayOnceRef.current = { sentenceId: sentence.id, end: sentence.end };
+      media.currentTime = sentence.start;
+      setCurrentTime(sentence.start);
+      lastScrolledIndexRef.current = -1;
+    }
+  }, [
+    activeSentenceRef,
+    completedSentencesRef,
+    dictationReplayOnceRef,
+    endSlow,
+    isLoopDelayingRef,
+    lastScrolledIndexRef,
+    loopTimeoutRef,
+    mediaRef,
+    sentencePlayCountRef,
+    setCompletedSentences,
+    setCurrentTime,
+    setDictationInputs,
+    userSeekTargetRef,
+  ]);
 
   /** Clears the current tab's progress, with a short Undo window instead of a confirm dialog. */
 

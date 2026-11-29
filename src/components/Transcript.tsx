@@ -20,7 +20,7 @@ interface TranscriptProps {
   shadowingCompleted: CompletedSentences;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   onSentenceClick: (sentence: Sentence) => void;
-  onDictationChange: (sentence: Sentence, value: string) => void;
+  onDictationChange: (sentence: Sentence, value: string, opts?: { silent?: boolean }) => void;
   onDictationKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => void;
   onDictationRetry: (sentence: Sentence) => void;
   onShadowingNext: () => void;

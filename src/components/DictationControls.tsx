@@ -13,7 +13,7 @@ interface DictationControlsProps {
   isActive: boolean;
   dictationInput: string;
   isCompleted: boolean;
-  onDictationChange: (sentence: Sentence, value: string) => void;
+  onDictationChange: (sentence: Sentence, value: string, opts?: { silent?: boolean }) => void;
   onDictationKeyDown: (e: React.KeyboardEvent<DictationKeyTarget>, sentence: Sentence) => void;
   onDictationRetry?: (sentence: Sentence) => void;
   isMobile?: boolean;
@@ -48,7 +48,9 @@ export function DictationControls({
   // Keep the saved input equal to what is shown: the hint (Tab) works from the saved input,
   // and a hint that ends the last hidden word must still finish the line.
   useEffect(() => {
-    if (mask && isActive && !isCompleted && inputNorm !== aligned) onDictationChange(sentence, inputNorm);
+    if (mask && isActive && !isCompleted && inputNorm !== aligned) {
+      onDictationChange(sentence, inputNorm, { silent: true });
+    }
   }, [mask, isActive, isCompleted, inputNorm, aligned, onDictationChange, sentence]);
 
   // Only characters added since the last render animate (typing forward, a hint, a paste).
@@ -86,7 +88,7 @@ export function DictationControls({
         el.selectionEnd = len;
       }
     }
-  }, [isCompleted, isActive, sentence.id, isMobile]);
+  }, [isCompleted, isActive, sentence.id, isMobile, gaps]);
 
   const handleHint = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -96,6 +98,11 @@ export function DictationControls({
       stopPropagation: () => {},
     } as unknown as React.KeyboardEvent<DictationKeyTarget>;
     onDictationKeyDown(syntheticEvent, sentence);
+    if (isMobile) {
+      mobileInputRef.current?.focus({ preventScroll: true });
+    } else {
+      hiddenRef.current?.focus({ preventScroll: true });
+    }
   };
 
   const syncDom = (el: HTMLInputElement | HTMLTextAreaElement, value: string, next: string) => {
@@ -276,6 +283,7 @@ export function DictationControls({
             type="button"
             data-dictation-hint
             title="Hint - fill next character"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={handleHint}
             className="shrink-0 h-10 w-10 flex items-center justify-center rounded-lg border border-gray-700 bg-gray-800/60 text-gray-100 active:bg-gray-700"
           >

@@ -56,7 +56,8 @@ export function useLessonPlaybackLoop(
           return;
         }
 
-        let time = audioRef.current.currentTime;
+        const rawTime = audioRef.current.currentTime;
+        let time = rawTime;
 
         // A user-initiated seek (click / Enter / Control replay in dictation) sets
         // `userSeekTargetRef` to the sentence we're jumping to. On some setups -
@@ -121,8 +122,16 @@ export function useLessonPlaybackLoop(
           sentencePlayCountRef.current = 0;
         }
 
-        // Clear user seek target once the target sentence becomes active
-        if (currentSentence && userSeekTargetRef.current === currentSentence.id) {
+        // Clear user seek target only once raw media time actually enters the target
+        // sentence. Clearing on the settled (clamped) time would drop protection one
+        // frame too early when a keyframe seek lands slightly before target.start,
+        // causing Shadowing (which has no replayOnceRef) to flip back to the previous
+        // sentence and pause at its end.
+        if (
+          currentSentence &&
+          userSeekTargetRef.current === currentSentence.id &&
+          rawTime >= currentSentence.start
+        ) {
           userSeekTargetRef.current = null;
         }
 

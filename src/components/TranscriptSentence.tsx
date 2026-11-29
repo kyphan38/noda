@@ -19,7 +19,7 @@ interface TranscriptSentenceProps {
   /** Done in the current tab: typed correctly (dictation) or shadowed (shadowing). */
   isCompleted: boolean;
   onSentenceClick: (sentence: Sentence) => void;
-  onDictationChange: (sentence: Sentence, value: string) => void;
+  onDictationChange: (sentence: Sentence, value: string, opts?: { silent?: boolean }) => void;
   onDictationKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => void;
   onDictationRetry: (sentence: Sentence) => void;
   /** Shadowing: mark this (active) line done and play the next one - the tap version of Enter. */

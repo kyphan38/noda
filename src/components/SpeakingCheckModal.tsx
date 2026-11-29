@@ -53,6 +53,13 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
   const [take, setTake] = useState<{ segmentId: string; url: string } | null>(null);
   const recorder = useVoiceRecorder();
   const listRef = useRef<HTMLDivElement | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -120,11 +127,11 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
       setCheckError(null);
       try {
         const attempt = await requestSpeakingCheck(lessonId, segment, media, blob);
-        setAttempts((prev) => [...prev, attempt]);
+        if (mountedRef.current) setAttempts((prev) => [...prev, attempt]);
       } catch (e) {
-        setCheckError(errorMessage(e));
+        if (mountedRef.current) setCheckError(errorMessage(e));
       } finally {
-        setChecking(false);
+        if (mountedRef.current) setChecking(false);
       }
       return;
     }

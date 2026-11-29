@@ -59,7 +59,7 @@ interface LessonViewProps {
   shadowingCompleted: CompletedSentences;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   onSentenceClick: (sentence: Sentence) => void;
-  onDictationChange: (sentence: Sentence, value: string) => void;
+  onDictationChange: (sentence: Sentence, value: string, opts?: { silent?: boolean }) => void;
   onDictationKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => void;
   onDictationRetry: (sentence: Sentence) => void;
   /** Shadowing: mark the active line done and play the next one (tap version of Enter). */
@@ -396,8 +396,9 @@ export function LessonView({
         />
       ) : (
         <div
+          key={mode}
           className={cn(
-            'flex-1 min-h-0 flex overflow-hidden',
+            'mode-content-fade flex-1 min-h-0 flex overflow-hidden',
             isMobile && 'flex-col',
             isShadowingPanelOpen && (isMobile ? 'gap-2' : 'gap-3')
           )}

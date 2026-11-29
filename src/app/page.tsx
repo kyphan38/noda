@@ -34,6 +34,7 @@ import { WelcomeScreen } from '@/components/WelcomeScreen';
 import { type ToastAction } from '@/components/Toast';
 import { ToastLayer } from '@/components/ToastLayer';
 import { buildItemSearchString, parseItemFromSearch, pickLatestLessonId } from '@/lib/item-url';
+import { endSlowNow, playRangeStore } from '@/lib/lesson-session';
 
 /** How long the Undo button stays up after a progress reset. */
 const RESET_UNDO_MS = 6000;
@@ -183,10 +184,19 @@ export default function NodaApp() {
           if (mode === 'listen') {
             el.currentTime = 0;
             setCurrentTime(0);
+            activeSentenceRef.current = transcriptRef.current.find((s) => 0 >= s.start && 0 < s.end) ?? null;
+          } else {
+            const t = Number.isFinite(el.currentTime) ? el.currentTime : 0;
+            activeSentenceRef.current = transcriptRef.current.find((s) => t >= s.start && t < s.end) ?? null;
           }
         } else if (mode === 'listen') {
           setCurrentTime(0);
+          activeSentenceRef.current = null;
         }
+        dictationReplayOnceRef.current = null;
+        userSeekTargetRef.current = null;
+        sentencePlayCountRef.current = 0;
+        playRangeStore.set(null);
         setIsPlaying(false);
         if (mode === 'dictation') {
           lastScrolledIndexRef.current = -1;
@@ -194,7 +204,7 @@ export default function NodaApp() {
       }
       await applyLessonAppMode(mode);
     },
-    [applyLessonAppMode, mediaRef, setCurrentTime, setIsPlaying]
+    [applyLessonAppMode, mediaRef, setCurrentTime, setIsPlaying, sentencePlayCountRef, userSeekTargetRef]
   );
 
   useEffect(() => {
@@ -344,6 +354,12 @@ export default function NodaApp() {
     setHeaderItemMenuOpen(false);
     // An Undo belongs to the lesson it was offered on; drop it when the lesson changes.
     setToast((t) => (t?.action ? null : t));
+    activeSentenceRef.current = null;
+    dictationReplayOnceRef.current = null;
+    userSeekTargetRef.current = null;
+    sentencePlayCountRef.current = 0;
+    playRangeStore.set(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable
   }, [selectedItem?.id]);
 
   useEffect(() => {
@@ -440,17 +456,43 @@ export default function NodaApp() {
   const dictationInputsRef = useRef(dictationInputs);
   dictationInputsRef.current = dictationInputs;
 
+  const handleSeekLesson = useCallback(
+    (time: number) => {
+      handleSeek(time);
+      dictationReplayOnceRef.current = null;
+      userSeekTargetRef.current = null;
+      sentencePlayCountRef.current = 0;
+      playRangeStore.set(null);
+      endSlowNow();
+      activeSentenceRef.current =
+        transcriptRef.current.find((s) => time >= s.start && time < s.end) ?? null;
+    },
+    [handleSeek, sentencePlayCountRef, userSeekTargetRef]
+  );
+
   const togglePlayPauseLesson = useCallback(() => {
     const media = mediaRef.current;
     if (!media) return;
+    // Paragraph dictation manages its own range playback; do not clobber it with
+    // single-sentence dictation/shadowing seek rules.
+    if (playRangeStore.get()) {
+      togglePlayPause();
+      return;
+    }
     const mode = appModeRef.current;
-    if (media.paused && mode === 'dictation') {
-      const s = activeSentenceRef.current;
+    if (media.paused && (mode === 'dictation' || mode === 'shadowing')) {
+      const tr = transcriptRef.current;
+      const s =
+        activeSentenceRef.current ??
+        tr.find((sent) => media.currentTime >= sent.start && media.currentTime < sent.end) ??
+        null;
       if (s) {
         if (media.currentTime >= s.end - 0.08) {
           media.currentTime = s.start;
           setCurrentTime(s.start);
+          activeSentenceRef.current = s;
           userSeekTargetRef.current = s.id;
+          sentencePlayCountRef.current = 0;
           lastScrolledIndexRef.current = -1;
           if (loopTimeoutRef.current) {
             clearTimeout(loopTimeoutRef.current);
@@ -458,21 +500,23 @@ export default function NodaApp() {
           }
           isLoopDelayingRef.current = false;
         }
-        dictationReplayOnceRef.current = { sentenceId: s.id, end: s.end };
-      } else {
+        if (mode === 'dictation') {
+          dictationReplayOnceRef.current = { sentenceId: s.id, end: s.end };
+        }
+      } else if (mode === 'dictation') {
         // Audio is parked in a gap - seek to the next sentence's start
-        const tr = transcriptRef.current;
         const next = tr.find((sent) => sent.start > media.currentTime);
         if (next) {
           media.currentTime = next.start;
           setCurrentTime(next.start);
+          activeSentenceRef.current = next;
           userSeekTargetRef.current = next.id;
           dictationReplayOnceRef.current = { sentenceId: next.id, end: next.end };
         }
       }
     }
     togglePlayPause();
-  }, [togglePlayPause, setCurrentTime, mediaRef, appModeRef, activeSentenceRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, transcriptRef, userSeekTargetRef]);
+  }, [togglePlayPause, setCurrentTime, mediaRef, appModeRef, activeSentenceRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, transcriptRef, userSeekTargetRef, sentencePlayCountRef]);
 
   const { showCleanupModal, setShowCleanupModal } = useLessonCompletionModal(
     selectedItem,
@@ -529,8 +573,11 @@ export default function NodaApp() {
     setShadowingCompleted,
     userSeekTargetRef,
     setCurrentTime,
+    setIsPlaying,
     loopTimeoutRef,
     isLoopDelayingRef,
+    sentencePlayCountRef,
+    lastScrolledIndexRef,
   });
 
   useLessonPlaybackLoop(
@@ -595,6 +642,7 @@ export default function NodaApp() {
   }, [selectedItem?.id, selectedItem?.type, transcript.length]);
 
   const { handleSentenceClick, handleDictationChange, handleDictationKeyDown, handleDictationRetry } = useDictationHandlers({
+    activeSentenceRef,
     appModeRef,
     completedSentencesRef,
     dictationInputsRef,
@@ -629,7 +677,10 @@ export default function NodaApp() {
     transcriptRef,
     userSeekTargetRef,
     completedSentencesRef,
-    handleDictationKeyDown
+    handleDictationKeyDown,
+    handleSeekLesson,
+    setCurrentTime,
+    sentencePlayCountRef
   );
 
   const handleResetProgress = () => {
@@ -700,6 +751,7 @@ export default function NodaApp() {
     handleModeChange,
     mediaRef,
     setCurrentTime,
+    activeSentenceRef,
     lastScrolledIndexRef,
     scrollContainerRef,
   });
@@ -831,7 +883,7 @@ export default function NodaApp() {
             )}
 
             {selectedItem?.type === 'lesson' && !isLessonLoading && (
-              <div key={`${selectedItem.id}-${appMode}`} className="mode-content-fade flex flex-col flex-1 min-h-0">
+              <div key={selectedItem.id} className="flex flex-col flex-1 min-h-0">
                 <LessonView
                   lesson={selectedItem.data}
                   lessonId={currentLessonId}
@@ -845,7 +897,7 @@ export default function NodaApp() {
                   playbackRate={playbackRate}
                   repeatCount={repeatCount}
                   onPlayPause={togglePlayPauseLesson}
-                  onSeek={handleSeek}
+                  onSeek={handleSeekLesson}
                   onSpeedChange={changeSpeed}
                   onRepeatCountChange={changeRepeatCount}
                   transcript={transcript}
