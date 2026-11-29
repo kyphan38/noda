@@ -15,4 +15,4 @@ Commit only. Do not push unless explicitly asked.
   `src/hooks/`; pure rules in `src/lib/` (tests in `src/**/*.test.ts`).
 
 ## UI copy: as little as possible
-- Exception: in-app guide pages (`src/app/guide/page.tsx`, linked at the bottom of the sidebar). Update it with every feature change.
+- In-app guide pages are the exception to minimal UI copy (`src/app/guide/page.tsx`, linked at the bottom of the sidebar). Update it with every feature change.
