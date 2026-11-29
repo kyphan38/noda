@@ -21,7 +21,7 @@ function pickMimeType(): string | undefined {
  * At the time limit the mic stops but the take is kept: status stays 'recording'
  * (with `limitReached`), so the screen's own Stop sends it and Cancel drops it.
  */
-export function useVoiceRecorder() {
+export function useVoiceRecorder({ maxMs = SPEAKING_MAX_RECORDING_MS }: { maxMs?: number } = {}) {
   const [status, setStatus] = useState<RecorderStatus>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +113,7 @@ export function useVoiceRecorder() {
       tickRef.current = setInterval(() => setElapsedMs(performance.now() - startedAt), 200);
       limitRef.current = setTimeout(() => {
         if (recorder.state !== 'inactive') recorder.stop();
-      }, SPEAKING_MAX_RECORDING_MS);
+      }, maxMs);
       setStatus('recording');
       return true;
     } catch (e) {
@@ -130,7 +130,7 @@ export function useVoiceRecorder() {
       );
       return false;
     }
-  }, [release]);
+  }, [release, maxMs]);
 
   /** Drops the current take without returning it. */
   const cancel = useCallback(() => {

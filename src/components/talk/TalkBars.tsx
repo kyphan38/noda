@@ -15,6 +15,8 @@ type AnswerProps = {
   busy: boolean;
   checking: boolean;
   seconds: number;
+  /** The time limit stopped the mic; the take waits for send or cancel. */
+  timeUp?: boolean;
   error: string | null;
   fine: boolean;
   onToggle: () => void;
@@ -24,8 +26,8 @@ type AnswerProps = {
 };
 
 /** The big mic while it is your turn to answer. */
-export function TalkAnswerBar({ recording, busy, checking, seconds, error, fine, onToggle, onCancel, onResend }: AnswerProps) {
-  const status = checking ? 'Checking your answer…' : recording ? `${seconds}s · tap to send` : 'Tap to answer';
+export function TalkAnswerBar({ recording, busy, checking, seconds, timeUp, error, fine, onToggle, onCancel, onResend }: AnswerProps) {
+  const status = checking ? 'Checking your answer…' : timeUp ? 'Time is up · tap to send' : recording ? `${seconds}s · tap to send` : 'Tap to answer';
   return (
     <div className={`${PINNED} flex flex-col items-center gap-1.5`}>
       <button

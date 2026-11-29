@@ -102,6 +102,20 @@ describe('useVoiceRecorder', () => {
     expect(trackStop).toHaveBeenCalled();
   });
 
+  it('uses a custom time limit', async () => {
+    const hook = renderHook(() => useVoiceRecorder({ maxMs: 5000 }));
+    let ok: Promise<boolean>;
+    act(() => {
+      ok = hook.result.current.start();
+    });
+    await act(async () => {
+      resolveMic(stream);
+      await ok;
+    });
+    act(() => vi.advanceTimersByTime(5000));
+    expect(hook.result.current.limitReached).toBe(true);
+  });
+
   it('returns the take on a normal stop', async () => {
     const { result } = await started();
     let blob: Blob | null = null;

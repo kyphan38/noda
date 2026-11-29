@@ -207,6 +207,7 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
                     tries={segmentAttempts}
                     recorderStatus={recorder.status}
                     elapsedMs={recorder.elapsedMs}
+                    timeUp={recorder.limitReached}
                     checking={checking}
                     error={checkError ?? recorder.error}
                     takeUrl={take?.segmentId === s.id ? take.url : null}
@@ -230,6 +231,7 @@ function SegmentBody({
   tries,
   recorderStatus,
   elapsedMs,
+  timeUp,
   checking,
   error,
   takeUrl,
@@ -242,6 +244,8 @@ function SegmentBody({
   tries: SpeakingAttempt[];
   recorderStatus: 'idle' | 'starting' | 'recording';
   elapsedMs: number;
+  /** The time limit stopped the mic; the take waits for Stop (check) or Cancel. */
+  timeUp: boolean;
   checking: boolean;
   error: string | null;
   takeUrl: string | null;
@@ -268,7 +272,7 @@ function SegmentBody({
           data-speaking-record
         >
           {recording ? <Square className="fill-current" /> : <Mic />}
-          {recording ? `Stop ${formatClock(elapsedMs)}` : result ? 'Try again' : 'Record'}
+          {recording ? (timeUp ? 'Time is up. Check it' : `Stop ${formatClock(elapsedMs)}`) : result ? 'Try again' : 'Record'}
         </Button>
         {recording && <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" aria-label="Recording" />}
         {recording && (

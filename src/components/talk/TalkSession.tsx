@@ -460,6 +460,7 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
             busy={phase === 'checking' || recorder.status === 'starting'}
             checking={phase === 'checking'}
             seconds={Math.round(recorder.elapsedMs / 1000)}
+            timeUp={recorder.limitReached}
             error={error ?? recorder.error}
             fine={fine}
             onToggle={toggleRecord}
