@@ -32,6 +32,10 @@ import { run as runPlayerPopovers }  from './14-player-popovers.js';
 import { run as runSrtValidation }   from './15-srt-validation.js';
 import { run as runDictationUi }     from './16-dictation-ui.js';
 import { run as runWordWrap }        from './17-word-wrap.js';
+import { run as runShadowingCore }   from './18-shadowing-enter-and-playback.js';
+import { run as runShadowingMobile } from './19-shadowing-ui-mobile.js';
+import { run as runModeSwitchSeek }  from './20-mode-switch-and-seek.js';
+import { run as runDictationFocus }  from './21-dictation-modes-and-focus.js';
 
 const groups = [
   runUnitUtils,
@@ -52,6 +56,10 @@ const groups = [
   runSrtValidation,
   runDictationUi,
   runWordWrap,
+  runShadowingCore,
+  runShadowingMobile,
+  runModeSwitchSeek,
+  runDictationFocus,
 ];
 
 async function main() {

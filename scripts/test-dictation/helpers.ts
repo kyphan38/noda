@@ -111,11 +111,11 @@ function silentWavDataUrl(durationSeconds = 20, sampleRate = 16000): string {
   return `data:audio/wav;base64,${buf.toString('base64')}`;
 }
 
-export async function seedLesson(context: BrowserContext) {
-  const srtFile = path.join(process.cwd(), 'scripts', 'fixtures', 'test-lesson.srt');
+export async function seedLesson(context: BrowserContext, fixtureName = 'test-lesson.srt') {
+  const srtFile = path.join(process.cwd(), 'scripts', 'fixtures', fixtureName);
   const srt = fs.readFileSync(srtFile, 'utf8');
   const lesson = {
-    id: 'e2e-test-001',
+    id: fixtureName === 'test-lesson.srt' ? 'e2e-test-001' : `e2e-${fixtureName.replace(/\W+/g, '-')}`,
     name: 'E2E Test Lesson',
     transcriptText: srt,
     mediaDataUrl: silentWavDataUrl(),
