@@ -1,6 +1,12 @@
 {
   "modules": [
     "motion",
-    "ai"
+    "ai",
+    {
+      "name": "auth",
+      "files": [
+        "allowed-user.ts"
+      ]
+    }
   ]
 }
