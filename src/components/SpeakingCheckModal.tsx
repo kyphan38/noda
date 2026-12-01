@@ -173,7 +173,7 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
         </button>
       </div>
 
-      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-4">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none px-3 py-3 sm:px-4">
         {attempts.length > 1 && (
           <div className="mb-3 px-1">
             <ScoreChart points={attemptScores(attempts)} label="latest" />

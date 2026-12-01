@@ -180,7 +180,7 @@ export function TalkView() {
       {section === 'drills' && <TalkDrills />}
       {section === 'topics' && (
         <div className="space-y-2">
-          <div className="flex gap-2">
+          <div className="flex min-w-0 gap-2">
             <select aria-label="Category" value={current} onChange={(e) => pickTab(e.target.value)} className={`${select} min-w-0 max-w-[60%]`}>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -188,7 +188,7 @@ export function TalkView() {
                 </option>
               ))}
             </select>
-            <select aria-label="Level" value={level} onChange={(e) => pickLevel(e.target.value as TalkLevel)} className={select}>
+            <select aria-label="Level" value={level} onChange={(e) => pickLevel(e.target.value as TalkLevel)} className={`${select} min-w-0 max-w-full`}>
               {TALK_LEVELS.map((l) => (
                 <option key={l} value={l}>
                   {l}

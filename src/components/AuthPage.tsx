@@ -16,7 +16,7 @@ export function AuthPage({ title, wide = false, children }: { title: string; wid
   if (authState !== 'authenticated') return <LoginView appName="noda" subtitle="Listen, write, then speak." />;
   return (
     <AppShell onLogout={() => void logout()}>
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none">
         {/* The top padding clears the iPhone status bar when noda runs from the home screen. */}
         {/* Wide pages fill exactly the screen height, so a talk can keep its bar at the bottom without any extra scroll. */}
         {/* Every page title sits in the same 36rem column at the same height (see WelcomeScreen). */}

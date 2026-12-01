@@ -17,7 +17,7 @@ interface WelcomeScreenProps {
 /** Start page: pick up a recent lesson, or create a new one. */
 export function WelcomeScreen({ recentLessons, listenAgainLessons, onSelectLesson, onNewLesson, onOpenSidebar }: WelcomeScreenProps) {
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none">
       <div className="mx-auto w-full max-w-[38rem] px-1 pt-[max(1.75rem,calc(env(safe-area-inset-top)-0.75rem))] pb-10 sm:pb-16 md:px-4 md:pt-12 space-y-8">
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-3">

@@ -61,7 +61,7 @@ export function LessonTalkModal({
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="space-y-3 overflow-y-auto p-4">
+      <div className="space-y-3 overflow-y-auto overflow-x-hidden overscroll-x-none p-4">
         {mode === 'talk' && <LessonTalkStart lesson={lesson} transcript={transcript} />}
         {mode === 'retell' && parts.length > 1 && (
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Part">

@@ -83,7 +83,7 @@ export function Transcript({
       {appMode === 'dictation' && <DictationView value={dictationView} onChange={setDictationView} />}
       <div
         ref={scrollContainerRef}
-        className="scroll-quiet flex-1 overflow-y-auto scroll-smooth p-2 md:p-3"
+        className="scroll-quiet flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none scroll-smooth p-2 md:p-3"
       >
         {appMode === 'dictation' && dictationView === 'paragraph' ? (
           <ParagraphDictation transcript={transcript} />

@@ -185,7 +185,7 @@ const BLOCKS: Block[] = [
 
 export default function GuidePage() {
   return (
-    <main className="h-dvh overflow-y-auto">
+    <main className="h-dvh overflow-y-auto overflow-x-hidden overscroll-x-none">
       <div className="mx-auto w-full max-w-xl space-y-8 px-4 py-10 sm:py-16">
         <div className="flex items-baseline justify-between gap-4">
           <h1 className="text-2xl font-semibold text-gray-100">Guide</h1>

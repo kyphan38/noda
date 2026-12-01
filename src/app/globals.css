@@ -410,18 +410,17 @@ button:active:not(:disabled) {
 
 html {
   scroll-behavior: smooth;
-  /* Vertical scroll only, never horizontal at page level. `hidden`, not
-     `clip`, so every CSS minifier keeps it. */
-  overflow-x: hidden;
+  /* Vertical scroll only, never horizontal at page level. */
+  overflow-x: clip;
   overscroll-behavior-x: none;
   /* iOS: stop layout jumps when the keyboard opens */
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   overscroll-behavior-x: none;
-  max-width: 100vw;
+  max-width: 100%;
 }
 
 /* iOS: bo o sang khi cham, bo do tre 300ms. */
@@ -431,14 +430,25 @@ button,
   touch-action: manipulation;
 }
 
+@layer base {
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
 /* Below 16px, iOS Safari zooms in when an input gets focus. */
 input,
 textarea {
   font-size: 16px;
 }
 /* A select only needs it on touch screens; on a computer it follows its own text size. */
-@media (pointer: coarse) {
-  select {
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
     font-size: 16px;
   }
 }

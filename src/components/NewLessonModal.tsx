@@ -359,7 +359,7 @@ export function NewLessonModal({
       onClose={onClose}
       labelledBy="noda-new-lesson-title"
       backdropClassName="bg-black/80 backdrop-blur-sm z-50 p-4"
-      panelClassName="relative bg-gray-800 rounded-xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-gray-700/80"
+      panelClassName="relative bg-gray-800 rounded-xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-x-none border border-gray-700/80"
       closeOnBackdrop={false}
     >
       <div className="flex justify-between items-center mb-6">

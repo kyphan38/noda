@@ -66,7 +66,7 @@ export function DrillRetell({ source }: { source?: string } = {}) {
     return (
       <div className="space-y-3">
         {showText ? (
-          <p className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm text-gray-200">{text}</p>
+          <p className="max-h-80 overflow-y-auto overflow-x-hidden overscroll-x-none whitespace-pre-wrap rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm text-gray-200">{text}</p>
         ) : (
           <button type="button" onClick={() => setShowText(true)} className="w-full rounded-lg border border-gray-800 py-2 text-sm text-gray-400 hover:bg-gray-100/[0.06]">
             Show text
