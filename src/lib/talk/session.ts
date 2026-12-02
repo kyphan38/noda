@@ -156,3 +156,12 @@ export function whenLabel(ts: number): string {
   const part = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 22 ? 'evening' : 'night';
   return `${DAYS[d.getDay()]} ${part}`;
 }
+
+/** How long an ended talk keeps its end screen (notes, fixes) after a reload or leaving. */
+export const END_SCREEN_KEEP_MS = 12 * 3_600_000;
+
+/** A talk to open again on this set: still going, or ended but its end screen not left yet. */
+export function isReopenable(s: { endedAt?: number; closedAt?: number }, now: number): boolean {
+  if (!s.endedAt) return true;
+  return !s.closedAt && now - s.endedAt < END_SCREEN_KEEP_MS;
+}

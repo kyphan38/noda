@@ -51,6 +51,9 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [take, setTake] = useState<{ segmentId: string; url: string } | null>(null);
+  const lastBlob = useRef<{ segmentId: string; blob: Blob } | null>(null);
+  /** Segment whose failed take can be sent again. */
+  const [keptFor, setKeptFor] = useState<string | null>(null);
   const recorder = useVoiceRecorder();
   const listRef = useRef<HTMLDivElement | null>(null);
   const mountedRef = useRef(true);
@@ -114,6 +117,31 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
     listRef.current?.querySelector(`[data-segment-index="${selected}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
 
+  /** Checks a take; a failed one is kept so it can be sent again without recording. */
+  const check = async (blob: Blob) => {
+    if (!segment) return;
+    lastBlob.current = { segmentId: segment.id, blob };
+    setChecking(true);
+    setCheckError(null);
+    try {
+      const attempt = await requestSpeakingCheck(lessonId, segment, media, blob);
+      lastBlob.current = null;
+      setKeptFor(null);
+      if (mountedRef.current) setAttempts((prev) => [...prev, attempt]);
+    } catch (e) {
+      if (mountedRef.current) {
+        setCheckError(errorMessage(e));
+        setKeptFor(segment.id);
+      }
+    } finally {
+      if (mountedRef.current) setChecking(false);
+    }
+  };
+  const resend = () => {
+    const kept = lastBlob.current;
+    if (kept && segment && kept.segmentId === segment.id) void check(kept.blob);
+  };
+
   const onRecord = useCallback(async () => {
     if (!segment) return;
     if (recorder.status === 'recording') {
@@ -123,26 +151,23 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
         if (prev) URL.revokeObjectURL(prev.url);
         return { segmentId: segment.id, url: URL.createObjectURL(blob) };
       });
-      setChecking(true);
-      setCheckError(null);
-      try {
-        const attempt = await requestSpeakingCheck(lessonId, segment, media, blob);
-        if (mountedRef.current) setAttempts((prev) => [...prev, attempt]);
-      } catch (e) {
-        if (mountedRef.current) setCheckError(errorMessage(e));
-      } finally {
-        if (mountedRef.current) setChecking(false);
-      }
+      await check(blob);
       return;
     }
     setCheckError(null);
+    lastBlob.current = null;
+    setKeptFor(null);
     await recorder.start();
+    // check is stable for one segment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segment, recorder, lessonId, media]);
 
   const close = useCallback(() => {
+    // A check in flight is paid for; closing now would lose its result.
+    if (checking) return;
     recorder.cancel();
     onClose();
-  }, [recorder, onClose]);
+  }, [recorder, onClose, checking]);
 
   return (
     <ModalShell
@@ -220,6 +245,7 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
                     takeUrl={take?.segmentId === s.id ? take.url : null}
                     onRecord={() => void onRecord()}
                     onCancel={recorder.cancel}
+                    onResend={checkError && keptFor === s.id ? resend : undefined}
                     onNext={i < segments.length - 1 ? () => select(i + 1) : undefined}
                   />
                 )}
@@ -244,6 +270,7 @@ function SegmentBody({
   takeUrl,
   onRecord,
   onCancel,
+  onResend,
   onNext,
 }: {
   segment: SpeakingSegment;
@@ -259,6 +286,8 @@ function SegmentBody({
   onRecord: () => void;
   /** Drops the take being recorded; nothing is sent. */
   onCancel: () => void;
+  /** Sends the last take again after a failed check. */
+  onResend?: () => void;
   onNext?: () => void;
 }) {
   const recording = recorderStatus === 'recording';
@@ -300,6 +329,11 @@ function SegmentBody({
       {error && (
         <p className="text-sm text-gray-300" role="alert">
           {error}
+          {onResend && !checking && (
+            <button type="button" onClick={onResend} className="ml-3 text-gray-100 hover:text-white">
+              Send again
+            </button>
+          )}
         </p>
       )}
 

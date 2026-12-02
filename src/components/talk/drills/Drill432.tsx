@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-
 import { TimedRecorder } from '@/components/talk/drills/TimedRecorder';
+import { ResendTake, useDrillTake } from '@/components/talk/drills/useDrillTake';
+import { useStoredState } from '@/hooks/useStoredState';
 import { blobToBase64 } from '@/lib/speakingCheck';
 import { DRILL_QUESTIONS, ROUND_SECONDS, roundNumbers, type RoundNumbers } from '@/lib/talk/drills';
 import { getTalkStore } from '@/lib/talk/store';
@@ -12,18 +12,18 @@ type Round = RoundNumbers & { transcript: string; kept?: { covered: number; tota
 
 /** One question, answered 3 times in 60, 45 and 30 seconds: faster, with fewer pauses, same main points. */
 export function Drill432() {
-  const [qi, setQi] = useState(() => Math.floor(Math.random() * DRILL_QUESTIONS.length));
-  const [own, setOwn] = useState('');
-  const [rounds, setRounds] = useState<Round[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const question = own.trim() || DRILL_QUESTIONS[qi];
+  // The question and the rounds already said survive a reload; the take being checked is kept too.
+  const [state, setState] = useStoredState<{ qi: number; own: string; rounds: Round[] }>('drill432', { qi: 0, own: '', rounds: [] });
+  const { qi, own, rounds } = state;
+  const setQi = (v: number) => setState((s) => ({ ...s, qi: v }));
+  const setOwn = (v: string) => setState((s) => ({ ...s, own: v }));
+  const setRounds = (v: Round[]) => setState((s) => ({ ...s, rounds: v }));
+  const question = own.trim() || DRILL_QUESTIONS[qi % DRILL_QUESTIONS.length];
   const round = rounds.length;
 
-  const send = async (blob: Blob) => {
-    setBusy(true);
-    setError(null);
-    try {
+  const take = useDrillTake(
+    `drill432.${round}`,
+    async (blob) => {
       // Later rounds are checked against round 1's own points, in the same call.
       const first = rounds[0]?.transcript;
       const r = await getTalkStore().speech({
@@ -33,13 +33,11 @@ export function Drill432() {
         recordingMimeType: blob.type || 'audio/webm',
       });
       const kept = first ? { covered: r.points.filter((p) => p.covered).length, total: r.points.length } : undefined;
-      setRounds((x) => [...x, { ...roundNumbers(r.transcript, r.seconds), transcript: r.transcript, kept }]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not check this round.');
-    } finally {
-      setBusy(false);
-    }
-  };
+      setState((s) => ({ ...s, rounds: [...s.rounds, { ...roundNumbers(r.transcript, r.seconds), transcript: r.transcript, kept }] }));
+    },
+    'Could not check this round.',
+  );
+  const { busy, error } = take;
 
   return (
     <div className="space-y-4">
@@ -65,7 +63,11 @@ export function Drill432() {
           <p className="text-center text-sm text-gray-300">
             Round {round + 1}/{ROUND_SECONDS.length}: say it all in {ROUND_SECONDS[round]} seconds
           </p>
-          <TimedRecorder key={round} limit={ROUND_SECONDS[round]} busy={busy} onBlob={(b) => void send(b)} />
+          {take.kept && !busy ? (
+            <ResendTake onSend={() => void take.resend()} onDrop={take.drop} />
+          ) : (
+            <TimedRecorder key={round} limit={ROUND_SECONDS[round]} busy={busy} onBlob={(b) => void take.send(b)} />
+          )}
           {error && <p className="text-center text-xs text-red-400">{error}</p>}
         </div>
       ) : (

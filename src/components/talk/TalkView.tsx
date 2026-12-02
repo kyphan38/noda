@@ -34,7 +34,13 @@ function newCustomId(): string {
 export function TalkView() {
   const [level, setLevel] = useState<TalkLevel>('B2');
   const [saved, setSaved] = useState<TalkTopic[] | null>(null);
-  const [open, setOpen] = useState<TalkTopic | null>(null);
+  const [open, setOpenState] = useState<TalkTopic | null>(null);
+  // The open topic lives in the URL (?topic=<id>), so a reload or Back opens it again.
+  const setOpen = (t: TalkTopic | null) => {
+    setOpenState(t);
+    const url = t ? `${window.location.pathname}?topic=${encodeURIComponent(t.id)}` : window.location.pathname;
+    if (url !== window.location.pathname + window.location.search) window.history.replaceState(null, '', url);
+  };
   const [making, setMaking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState('Work');
@@ -54,13 +60,13 @@ export function TalkView() {
     warmUpVoices();
     // /talk/?topic=<id> opens that topic (a lesson's Talk button links here).
     const wanted = new URLSearchParams(window.location.search).get('topic');
-    if (wanted) window.history.replaceState(null, '', window.location.pathname);
     getTalkStore()
       .listTopics()
       .then((list) => {
         setSaved(list);
         const t = wanted ? list.find((x) => x.id === wanted) : undefined;
-        if (t) setOpen(t);
+        if (t) setOpenState(t);
+        else if (wanted) window.history.replaceState(null, '', window.location.pathname);
       })
       .catch(() => setSaved([]));
   }, []);
@@ -105,7 +111,7 @@ export function TalkView() {
         topic={open}
         onBack={() => setOpen(null)}
         onChange={(t) => {
-          setOpen(t);
+          setOpenState(t);
           setSaved((prev) => (prev ?? []).map((x) => (x.id === t.id ? t : x)));
         }}
         onDelete={() => {
@@ -163,7 +169,7 @@ export function TalkView() {
           <NewTopicForm
             busy={making !== null}
             onCreate={(title, description, notes) =>
-              void openTopic({ topicId: newCustomId(), kind: 'custom', title, description, level, ...(notes ? { notes, notesKind: 'context' as const } : {}) })
+              openTopic({ topicId: newCustomId(), kind: 'custom', title, description, level, ...(notes ? { notes, notesKind: 'context' as const } : {}) })
             }
           />
           <TalkCaptureBox
@@ -242,7 +248,7 @@ function TopicRow(props: { title: string; hint: string; ready: boolean; busy: bo
   );
 }
 
-function NewTopicForm({ busy, onCreate }: { busy: boolean; onCreate: (title: string, description: string, notes: string) => void }) {
+function NewTopicForm({ busy, onCreate }: { busy: boolean; onCreate: (title: string, description: string, notes: string) => Promise<unknown> }) {
   const [notes, setNotes] = useState('');
   const [showNotes, setShowNotes] = useState(false);
   const [title, setTitle] = useState('');
@@ -255,11 +261,14 @@ function NewTopicForm({ busy, onCreate }: { busy: boolean; onCreate: (title: str
       setError('Enter a topic first.');
       return;
     }
-    onCreate(title.trim(), description.trim(), notes.trim());
-    setNotes('');
-    setShowNotes(false);
-    setTitle('');
-    setDescription('');
+    // Clear the form only once the topic exists; a failed call keeps what was typed.
+    void onCreate(title.trim(), description.trim(), notes.trim()).then((made) => {
+      if (!made) return;
+      setNotes('');
+      setShowNotes(false);
+      setTitle('');
+      setDescription('');
+    });
   };
 
   return (

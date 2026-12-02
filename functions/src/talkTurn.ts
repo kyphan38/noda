@@ -4,11 +4,12 @@
  *
  * Flow: auth -> recording to WAV, reject silence -> read the topic (persona,
  * level, target phrases) -> Gemini -> parse, one retry on a bad shape -> return.
- * Nothing is saved here: the app keeps the session. The recording is not stored.
+ * The app keeps the session; with a sessionId the result is also put on that
+ * session as `pendingTurn`, so a closed tab finds it again. The recording is not stored.
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { readFileSync, unlinkSync, writeFileSync } from "fs";
 import { randomUUID } from "crypto";
 import * as os from "os";
@@ -37,6 +38,8 @@ const GEMINI_TIMEOUT_MS = 45000;
 const MAX_RECORDING_BASE64 = 6_000_000;
 const MIN_SPEECH_SECONDS = 0.5;
 const SILENCE_DBFS = -60;
+/** How long a running turn blocks a second take of the same line (function timeout + margin). */
+const PENDING_TURN_MS = 130_000;
 
 type TopicDoc = {
   title?: string;
@@ -78,6 +81,14 @@ export const talkTurn = onCall(
     }
 
     const db = getFirestore(getApp(), NODA_DB_ID);
+    const extra = request.data as { sessionId?: unknown; turnIndex?: unknown };
+    const sessionRef =
+      typeof extra.sessionId === "string" && /^[a-z0-9-]{3,120}$/.test(extra.sessionId) && Number.isInteger(extra.turnIndex)
+        ? db.doc(`users/${uid}/talkSessions/${extra.sessionId}`)
+        : null;
+    const turnIndex = Number(extra.turnIndex);
+    // update() (not set) so a missing session is never created here; failures only cost recovery.
+    const mark = (pendingTurn: unknown) => sessionRef?.update({ pendingTurn }).catch(() => {}) ?? Promise.resolve();
     const topicSnap = await db.doc(`users/${uid}/talkTopics/${req.topicId}`).get();
     const topic = topicSnap.data() as TopicDoc | undefined;
     if (!topic?.persona || !topic.level) throw new HttpsError("not-found", "Topic not found.");
@@ -100,6 +111,7 @@ export const talkTurn = onCall(
       if (!(await takeAiCall(db, uid))) {
         throw new HttpsError("resource-exhausted", "Daily AI limit reached. Try again tomorrow.");
       }
+      await mark({ index: turnIndex, until: Date.now() + PENDING_TURN_MS });
 
       const prompt = buildTurnPrompt(req, {
         level: topic.level,
@@ -121,13 +133,16 @@ export const talkTurn = onCall(
           });
           const result = parseTurnResult(raw, targets.map((t) => t.id));
           if (!result.transcript) throw new HttpsError("failed-precondition", "We could not hear you, try again.");
-          return { ...result, seconds: Math.round(stats.speechSeconds * 10) / 10 };
+          const out = { ...result, seconds: Math.round(stats.speechSeconds * 10) / 10 };
+          await mark({ index: turnIndex, result: out, at: Date.now() });
+          return out;
         } catch (e) {
           if (!(e instanceof TurnShapeError) || attempt >= 2) throw e;
           console.warn("[talkTurn] bad shape, retrying:", e.message);
         }
       }
     } catch (e) {
+      await mark(FieldValue.delete());
       if (e instanceof HttpsError) throw e;
       if (isGeminiQuotaError(e)) throw new HttpsError("resource-exhausted", QUOTA_MESSAGE);
       if (isGeminiTimeoutError(e)) throw new HttpsError("deadline-exceeded", "That took too long, try again.");
