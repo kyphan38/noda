@@ -107,6 +107,10 @@ export type TalkSession = {
   next?: { text: string; curveball: boolean; ideas: string[] };
   startedAt: number;
   endedAt?: number;
+  /** Written by talkTurn: running (`until`) or finished (`result`) check of answer `index`. */
+  pendingTurn?: { index: number; until?: number; result?: TalkTurnResult; at?: number };
+  /** Set when the end screen is left; until then a reload shows that screen again. */
+  closedAt?: number;
   /** Notes from talkWrap, saved so they are made once. */
   wrap?: TalkWrap;
   /** True once this talk's fixes went into the mistake bank. */

@@ -10,6 +10,7 @@ import type { TalkCapsule } from '@/lib/talk/drills';
 import type { TalkMistake } from '@/lib/talk/mistake-bank';
 import type { LearnState } from '@/lib/talk/learn-state';
 import { progressId, raiseStage } from '@/lib/talk/phrase-stage';
+import { isReopenable } from '@/lib/talk/session';
 import type { PhraseStage, TalkLevel, TalkPhrase, TalkPhraseProgress, TalkSession, TalkTopic, TalkTurnResult, TalkWrap } from '@/lib/talk/types';
 import { getCurrentUidOrThrow } from './shared';
 
@@ -119,6 +120,9 @@ export type TurnPayload = {
   when: string;
   recording: string;
   recordingMimeType: string;
+  /** Lets the function put the result on the session, so a closed tab finds it again. */
+  sessionId?: string;
+  turnIndex?: number;
 };
 
 /** One spoken answer -> transcript, the persona's next line and a review (one model call). */
@@ -129,13 +133,13 @@ export async function requestTalkTurn(payload: TurnPayload): Promise<TalkTurnRes
   return (await call(payload)).data;
 }
 
-/** The newest talk on this set that was left before the end, if any. */
+/** The newest talk on this set that was left before the end (or on its end screen), if any. */
 export async function findOpenTalkSession(topicId: string, setIndex: number): Promise<TalkSession | null> {
   const uid = getCurrentUidOrThrow();
   const snap = await getDocs(query(collection(getFirebaseFirestore(), sessionsPath(uid)), where('topicId', '==', topicId)));
   const open = snap.docs
     .map((d) => ({ ...(d.data() as Omit<TalkSession, 'id'>), id: d.id }))
-    .filter((s) => s.setIndex === setIndex && !s.endedAt)
+    .filter((s) => s.setIndex === setIndex && isReopenable(s, Date.now()))
     .sort((a, b) => b.startedAt - a.startedAt);
   return open[0] ?? null;
 }

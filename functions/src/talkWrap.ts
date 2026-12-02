@@ -7,7 +7,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { WRAP_SCHEMA } from "./lib/talkSchemas";
 import { getApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type DocumentReference } from "firebase-admin/firestore";
 import { generateStructuredJson } from "./lib/geminiClient";
 import { QUOTA_MESSAGE, isGeminiQuotaError, isGeminiTimeoutError } from "./lib/geminiErrors";
 import { takeAiCall } from "./lib/dailyLimit";
@@ -16,6 +16,10 @@ import { buildWrapPrompt, checkWrapRequest, mergeMemory, parseWrap, WrapShapeErr
 /** Keep in sync with NODA_DB_ID in analyzeShadowingPattern.ts and lib/firebase-db-id.ts. */
 const NODA_DB_ID = "(default)";
 const GEMINI_TIMEOUT_MS = 45000;
+/** Two model attempts plus margin; then a new call may start. */
+const WRAP_PENDING_MS = 110_000;
+/** A waiting call gives up before its own 120 s timeout. */
+const WRAP_WAIT_MS = 100_000;
 
 type SessionDoc = {
   topicId?: string;
@@ -62,7 +66,19 @@ export const talkWrap = onCall(
     const targets = (topic?.phrases ?? []).filter((p) => p.setIndex === session.setIndex && !p.removed).map((p) => ({ id: p.id, text: p.text }));
     const usedIds = (session.turns ?? []).flatMap((t) => t.usedPhraseIds ?? []);
 
+    // One wrap at a time per talk: a second call (reload, second tab) waits for the first.
+    const claim = await db.runTransaction(async (tx) => {
+      const cur = (await tx.get(sessionRef)).data() as (SessionDoc & { wrapPendingUntil?: number }) | undefined;
+      if (cur?.wrap) return { wrap: cur.wrap };
+      if (typeof cur?.wrapPendingUntil === "number" && cur.wrapPendingUntil > Date.now()) return { pending: true };
+      tx.set(sessionRef, { wrapPendingUntil: Date.now() + WRAP_PENDING_MS }, { merge: true });
+      return {};
+    });
+    if (claim.wrap) return claim.wrap;
+    if (claim.pending) return waitForWrap(sessionRef);
+
     if (!(await takeAiCall(db, uid))) {
+      await sessionRef.set({ wrapPendingUntil: FieldValue.delete() }, { merge: true });
       throw new HttpsError("resource-exhausted", "Daily AI limit reached. Try again tomorrow.");
     }
     const prompt = buildWrapPrompt(turns, targets, req.known, usedIds);
@@ -79,7 +95,7 @@ export const talkWrap = onCall(
             targets.map((t) => t.id),
             req.known.map((k) => k.key)
           );
-          await sessionRef.set({ wrap }, { merge: true });
+          await sessionRef.set({ wrap, wrapPendingUntil: FieldValue.delete() }, { merge: true });
           // The topic's character remembers you next time.
           if (topic && wrap.remember.length > 0) {
             await topicRef.set({ memory: mergeMemory(topic.memory ?? [], wrap.remember, Date.now()) }, { merge: true });
@@ -91,6 +107,7 @@ export const talkWrap = onCall(
         }
       }
     } catch (e) {
+      await sessionRef.set({ wrapPendingUntil: FieldValue.delete() }, { merge: true }).catch(() => {});
       if (isGeminiQuotaError(e)) throw new HttpsError("resource-exhausted", QUOTA_MESSAGE);
       if (isGeminiTimeoutError(e)) throw new HttpsError("deadline-exceeded", "That took too long, try again.");
       console.error("[talkWrap] failed", e instanceof Error ? e.message : String(e));
@@ -98,3 +115,15 @@ export const talkWrap = onCall(
     }
   }
 );
+
+/** Polls the session until the running wrap call saves its notes. */
+async function waitForWrap(ref: DocumentReference): Promise<TalkWrap> {
+  const stop = Date.now() + WRAP_WAIT_MS;
+  while (Date.now() < stop) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const cur = (await ref.get()).data() as { wrap?: TalkWrap; wrapPendingUntil?: number } | undefined;
+    if (cur?.wrap) return cur.wrap;
+    if (!cur?.wrapPendingUntil) break;
+  }
+  throw new HttpsError("deadline-exceeded", "That took too long, try again.");
+}

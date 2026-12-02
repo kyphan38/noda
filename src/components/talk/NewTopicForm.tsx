@@ -12,7 +12,7 @@ export function NewTopicForm({
 }: {
   busy: boolean;
   initial?: { title: string; notes: string };
-  onCreate: (title: string, description: string, notes: string) => void;
+  onCreate: (title: string, description: string, notes: string) => Promise<unknown>;
 }) {
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [showNotes, setShowNotes] = useState(!!initial?.notes);
@@ -30,11 +30,14 @@ export function NewTopicForm({
       setError('Enter a topic first.');
       return;
     }
-    onCreate(title.trim(), description.trim(), notes.trim());
-    setNotes('');
-    setShowNotes(false);
-    setTitle('');
-    setDescription('');
+    // Clear the form only once the topic exists; a failed call keeps what was typed.
+    void onCreate(title.trim(), description.trim(), notes.trim()).then((made) => {
+      if (!made) return;
+      setNotes('');
+      setShowNotes(false);
+      setTitle('');
+      setDescription('');
+    });
   };
 
   return (

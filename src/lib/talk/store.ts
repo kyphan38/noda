@@ -2,6 +2,7 @@
 // (no sign-in) one sample topic in memory, so the screens can be tested.
 import * as fsdb from '@/lib/db';
 import { raiseStage } from './phrase-stage';
+import { isReopenable } from './session';
 import type { TalkCapture } from './capture';
 import type { TalkCapsule } from './drills';
 import type { LearnState } from './learn-state';
@@ -229,7 +230,7 @@ function memoryStore(): TalkStore {
     listStarred: async () => [...progress.values()].flatMap((m) => [...m.values()]).filter((p) => p.starred),
     markCapturesUsed: async (ids, topicId) => ids.forEach((id) => captures.has(id) && captures.set(id, { ...captures.get(id)!, usedInTopicId: topicId })),
     findOpenSession: async (topicId, setIndex) =>
-      [...sessions.values()].filter((s) => s.topicId === topicId && s.setIndex === setIndex && !s.endedAt).sort((a, b) => b.startedAt - a.startedAt)[0] ?? null,
+      [...sessions.values()].filter((s) => s.topicId === topicId && s.setIndex === setIndex && isReopenable(s, Date.now())).sort((a, b) => b.startedAt - a.startedAt)[0] ?? null,
   };
 }
 

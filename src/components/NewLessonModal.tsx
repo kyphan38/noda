@@ -356,7 +356,8 @@ export function NewLessonModal({
 
   return (
     <ModalShell
-      onClose={onClose}
+      // Closing mid-upload would drop the upload; wait until it is saved.
+      onClose={() => !isSaving && onClose()}
       labelledBy="noda-new-lesson-title"
       backdropClassName="bg-black/80 backdrop-blur-sm z-50 p-4"
       panelClassName="relative bg-gray-800 rounded-xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-x-none border border-gray-700/80"
@@ -372,6 +373,7 @@ export function NewLessonModal({
           size="icon"
           className="text-gray-400 hover:text-white"
           onClick={onClose}
+          disabled={isSaving}
           aria-label="Close"
         >
           <X size={18} aria-hidden />

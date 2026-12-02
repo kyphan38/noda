@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countFillers, replyKindFor, whenLabel, curveballTurn, fixSegments, hintPhrases, pickScenario, topSessionFixes, wordsPerMinute } from './session';
+import { countFillers, replyKindFor, whenLabel, curveballTurn, fixSegments, hintPhrases, pickScenario, topSessionFixes, wordsPerMinute, isReopenable, END_SCREEN_KEEP_MS } from './session';
 import type { TalkFix, TalkPhrase, TalkTurn } from './types';
 
 const fix = (wrong: string, kind: TalkFix['kind'] = 'grammar', pattern = 'other'): TalkFix => ({ kind, wrong, right: `${wrong}!`, why: '', pattern });
@@ -100,4 +100,12 @@ describe('whenLabel', () => {
     expect(whenLabel(new Date(2026, 10, 22, 20).getTime())).toBe('Sunday evening');
     expect(whenLabel(new Date(2026, 10, 23, 2).getTime())).toBe('Monday night');
   });
+});
+
+describe('isReopenable', () => {
+  const now = 1_000_000_000;
+  it('keeps a talk that has not ended', () => expect(isReopenable({}, now)).toBe(true));
+  it('keeps an ended talk until its end screen is left', () => expect(isReopenable({ endedAt: now - 60_000 }, now)).toBe(true));
+  it('drops a closed talk', () => expect(isReopenable({ endedAt: now - 60_000, closedAt: now }, now)).toBe(false));
+  it('drops an ended talk after 12 hours', () => expect(isReopenable({ endedAt: now - END_SCREEN_KEEP_MS - 1 }, now)).toBe(false));
 });

@@ -10,7 +10,10 @@ import { TalkThread } from '@/components/talk/TalkThread';
 import { TalkToggle as Toggle } from '@/components/talk/TalkToggle';
 import { useFinePointer } from '@/hooks/useFinePointer';
 import { TalkWarmup } from '@/components/talk/TalkWarmup';
+import { usePendingTurn } from '@/hooks/usePendingTurn';
+import { useTalkKeys } from '@/hooks/useTalkKeys';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
+import { applyTurnResult, pendingTurnState } from '@/lib/talk/pending-turn';
 import { blobToBase64 } from '@/lib/speakingCheck';
 import { curveballTurn, hintPhrases, pickScenario, QUICK_TURN_COUNT, replyKindFor, TURN_COUNT, whenLabel, type ReplyKind } from '@/lib/talk/session';
 import { speak, stopSpeaking } from '@/lib/talk/speak';
@@ -91,6 +94,31 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
     if (speakNow) speak(first.text);
   }, [topic.id, topic.level, topic.scenarios, setIndex]);
 
+  const save = (s: Session) => void getTalkStore().saveSession(s).catch((e) => console.warn('[talk] session save failed', e));
+
+  /** Show a session read back from the server, applying an answer it checked while this screen was closed. */
+  const takeServerTurn = (open: Session, opening: Line, now: number) => {
+    const l = open.next ?? opening;
+    const pending = pendingTurnState(open, now);
+    setWaitServer(pending === 'running');
+    if (pending === 'running') {
+      setSession(open);
+      setLine(l);
+      setPhase('checking');
+      return;
+    }
+    const total = open.length ?? TURN_COUNT;
+    const applied = pending === 'result' ? applyTurnResult(open, l, open.pendingTurn!.result!, replyKindFor(open.turns.length + 1, total)) : null;
+    const s = applied?.session ?? open;
+    if (applied) save(s);
+    setSession(s);
+    setLine(applied?.reply ?? l);
+    if (open.endedAt || (!applied && s.turns.length >= total)) setPhase('end');
+    else setPhase(applied && readPrefs().mode === 'instant' ? 'review' : 'answer');
+  };
+  const [waitServer, setWaitServer] = useState(false);
+  usePendingTurn(session?.id ?? null, waitServer, (s) => scenario && takeServerTurn(s, { text: scenario.opening, curveball: false, ideas: scenario.ideas }, Date.now()));
+
   // Go on with a talk left halfway on this set; otherwise start one.
   useEffect(() => {
     let alive = true;
@@ -104,10 +132,8 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
         const sc = open && (topic.scenarios ?? []).find((x) => x.id === open.scenarioId);
         if (!open || !sc) return startNew(false);
         setScenario(sc);
-        setSession(open);
         setResumed(open.turns.length > 0);
-        setLine(open.next ?? { text: sc.opening, curveball: false, ideas: sc.ideas });
-        setPhase(open.turns.length >= (open.length ?? TURN_COUNT) ? 'end' : 'answer');
+        takeServerTurn(open, { text: sc.opening, curveball: false, ideas: sc.ideas }, Date.now());
       });
     return () => {
       alive = false;
@@ -125,8 +151,6 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
   const total = session?.length ?? TURN_COUNT;
   const goal = phraseGoal(topic.level, phrases.length);
   const used = useMemo(() => new Set(session?.turns.flatMap((t) => t.usedPhraseIds) ?? []), [session]);
-
-  const save = (s: Session) => void getTalkStore().saveSession(s).catch((e) => console.warn('[talk] session save failed', e));
 
   const nextLine = (s: Session, l: Line) => {
     setLevel('natural');
@@ -163,21 +187,16 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
         isLast: idx === total - 1,
         recording: await blobToBase64(blob),
         recordingMimeType: blob.type || 'audio/webm',
+        sessionId: session.id,
+        turnIndex: idx,
       });
     try {
       const result = await run().catch((e) => (isConnectionError(e) ? run() : Promise.reject(e)));
       if (attempt !== attemptRef.current) return;
       lastBlob.current = null;
-      const turn: TalkTurn = {
-        ai: { text: line.text, curveball: line.curveball, ...(line.kind ? { kind: line.kind } : {}) },
-        ideas: line.ideas,
-        transcript: result.transcript,
-        seconds: result.seconds,
-        review: result.review,
-        usedPhraseIds: result.usedPhraseIds,
-      };
-      const reply: Line = { text: result.reply.text, curveball: result.reply.curveball, ideas: result.reply.ideas, kind: replyKindFor(idx + 1, total) };
-      const s = { ...session, mode: prefs.mode, selfRepair: prefs.selfRepair, turns: [...session.turns, turn], next: reply };
+      const applied = applyTurnResult({ ...session, mode: prefs.mode, selfRepair: prefs.selfRepair }, line, result, replyKindFor(idx + 1, total));
+      const { reply } = applied;
+      const s = applied.session;
       setSession(s);
       save(s);
       const newlyUsed = phrases.filter((p) => result.usedPhraseIds.includes(p.id));
@@ -217,6 +236,7 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
   /** Drop the take being recorded or checked, and answer the same line again. */
   const cancelAnswer = useCallback(() => {
     attemptRef.current++;
+    setWaitServer(false);
     if (recorder.status !== 'idle') recorder.cancel();
     setError(null);
     setPhase('answer');
@@ -247,37 +267,15 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
     setPhase('end');
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Escape' && (recorder.status === 'recording' || phase === 'checking')) {
-        cancelAnswer();
-        return;
-      }
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
-      if (e.code === 'Space') {
-        // Space never scrolls the talk: not when held (repeats), not in review,
-        // not when a button has focus (that would also click it a second time).
-        e.preventDefault();
-        if (!e.repeat && phase !== 'review') toggleRecord();
-        return;
-      }
-      if (e.repeat) return;
-      if (phase === 'review') {
-        // Computer keys for the review: Enter next, R try again, 1-3 versions.
-        if (e.code === 'Enter' && el?.tagName !== 'BUTTON') {
-          e.preventDefault();
-          if (session && line) nextLine(session, line);
-        } else if (e.key === 'r' || e.key === 'R') retryTurn();
-        else if (['1', '2', '3'].includes(e.key)) setLevel(VERSIONS[Number(e.key) - 1].key);
-        return;
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // nextLine and retryTurn only read state passed in or current state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toggleRecord, cancelAnswer, recorder.status, phase, session, line]);
+  useTalkKeys({
+    phase,
+    busy: recorder.status === 'recording' || phase === 'checking',
+    cancel: cancelAnswer,
+    toggle: toggleRecord,
+    next: () => session && line && nextLine(session, line),
+    retry: retryTurn,
+    pickVersion: (i) => setLevel(VERSIONS[i].key),
+  });
 
   if (loading) return <p className="breathe text-sm text-gray-500">Loading…</p>;
   if (!scenario) return <p className="text-sm text-gray-400">This topic has no situations. Make it again.</p>;
@@ -288,8 +286,13 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
         session={session}
         phrases={phrases}
         onChange={setSession}
-        onExit={onExit}
+        onExit={() => {
+          // Leaving the end screen closes the talk; before that a reload comes back here.
+          save({ ...session, endedAt: session.endedAt ?? Date.now(), closedAt: Date.now() });
+          onExit();
+        }}
         onRedo={() => {
+          save({ ...session, endedAt: session.endedAt ?? Date.now(), closedAt: Date.now() });
           setWarmDone(true);
           startNew(true, { scenarioId: session.scenarioId, of: session.id, length: session.length });
         }}

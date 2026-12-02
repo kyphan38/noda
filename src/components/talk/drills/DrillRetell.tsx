@@ -1,9 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+
 import { Volume2 } from 'lucide-react';
 
 import { TimedRecorder } from '@/components/talk/drills/TimedRecorder';
+import { ResendTake, useDrillTake } from '@/components/talk/drills/useDrillTake';
+import { useStoredState } from '@/hooks/useStoredState';
 import type { SpeechResult } from '@/lib/db';
 import { blobToBase64 } from '@/lib/speakingCheck';
 import { RETELL_SECONDS } from '@/lib/talk/drills';
@@ -11,31 +14,40 @@ import { speak } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
 
 type Step = 'paste' | 'read' | 'speak' | 'done';
+type Saved = { text: string; step: Step; showText: boolean; result: SpeechResult | null };
+
+/** Short stable id for a text, to keep one saved slot per lesson part. */
+function textKey(text: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
 
 /**
  * Paste a Slack thread, a PR or an article; read it; then tell it from memory. Key points are checked.
  * With `source` (a lesson part) there is no paste step and the text starts hidden: you just heard it.
  */
 export function DrillRetell({ source }: { source?: string } = {}) {
-  const [text, setText] = useState(source ?? '');
-  const [step, setStep] = useState<Step>(source ? 'read' : 'paste');
-  const [showText, setShowText] = useState(!source);
-  const [result, setResult] = useState<SpeechResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The pasted text, the step and the last result survive a reload; a lesson part has its own slot.
+  const slot = source ? `retell.${textKey(source)}` : 'retell';
+  const [state, setState] = useStoredState<Saved>(slot, { text: source ?? '', step: source ? 'read' : 'paste', showText: !source, result: null });
+  const { text, step, showText, result } = state;
+  const patch = (p: Partial<Saved>) => setState((s) => ({ ...s, ...p }));
+  const setText = (v: string) => patch({ text: v });
+  const setStep = (v: Step) => patch({ step: v });
+  const setShowText = (v: boolean) => patch({ showText: v });
+  const [pasteError, setError] = useState<string | null>(null);
 
-  const send = async (blob: Blob) => {
-    setBusy(true);
-    setError(null);
-    try {
-      setResult(await getTalkStore().speech({ mode: 'retell', source: text.trim(), recording: await blobToBase64(blob), recordingMimeType: blob.type || 'audio/webm' }));
-      setStep('done');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not check the retell.');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const take = useDrillTake(
+    `${slot}.take`,
+    async (blob) => {
+      const r = await getTalkStore().speech({ mode: 'retell', source: text.trim(), recording: await blobToBase64(blob), recordingMimeType: blob.type || 'audio/webm' });
+      patch({ result: r, step: 'done' });
+    },
+    'Could not check the retell.',
+  );
+  const busy = take.busy;
+  const error = pasteError ?? take.error;
 
   if (step === 'paste')
     return (
@@ -82,7 +94,11 @@ export function DrillRetell({ source }: { source?: string } = {}) {
     return (
       <div>
         <p className="text-center text-sm text-gray-300">{source ? 'Tell a friend what you heard, in your own words.' : 'Tell a colleague what it says, in your own words.'}</p>
-        <TimedRecorder limit={RETELL_SECONDS} busy={busy} onBlob={(b) => void send(b)} />
+        {take.kept && !busy ? (
+          <ResendTake onSend={() => void take.resend()} onDrop={take.drop} />
+        ) : (
+          <TimedRecorder limit={RETELL_SECONDS} busy={busy} onBlob={(b) => void take.send(b)} />
+        )}
         {error && <p className="text-center text-xs text-red-400">{error}</p>}
       </div>
     );
@@ -132,11 +148,7 @@ export function DrillRetell({ source }: { source?: string } = {}) {
         {!source && (
           <button
             type="button"
-            onClick={() => {
-              setText('');
-              setResult(null);
-              setStep('paste');
-            }}
+            onClick={() => patch({ text: '', result: null, step: 'paste' })}
             className="flex-1 rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white"
           >
             New text
