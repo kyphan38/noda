@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { clearAudioDraft, loadAudioDraft, saveAudioDraft } from '@/lib/drafts/audioDraft';
+import { userMessage } from '@/shared/errors/networkError';
 
 /**
  * Sends one take for checking. The take is kept in IndexedDB until the check
@@ -32,7 +33,7 @@ export function useDrillTake(key: string, check: (blob: Blob) => Promise<void>, 
       setKept(null);
       await clearAudioDraft(key);
     } catch (e) {
-      setError(e instanceof Error ? e.message : fallbackError);
+      setError(userMessage(e, fallbackError));
       setKept(blob);
     } finally {
       setBusy(false);

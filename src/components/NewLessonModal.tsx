@@ -24,6 +24,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ModalShell } from '@/components/ModalShell';
+import { userMessage } from '@/shared/errors/networkError';
 
 export interface LessonData {
   name: string;
@@ -305,7 +306,7 @@ export function NewLessonModal({
     } catch (error) {
       // Keep only what is not created yet, so Create again does not duplicate lessons.
       setBatch((list) => list?.filter((r) => !done.has(r)) ?? null);
-      setFormUploadError(error instanceof Error ? error.message : 'Could not create the lessons.');
+      setFormUploadError(userMessage(error, 'Could not create the lessons.'));
     } finally {
       setIsSaving(false);
       setBatchProgress(null);
@@ -325,7 +326,7 @@ export function NewLessonModal({
         transcriptFile: youtubeSrt.file,
       });
     } catch (error) {
-      setFormUploadError(error instanceof Error ? error.message : 'Could not create the lesson.');
+      setFormUploadError(userMessage(error, 'Could not create the lesson.'));
     } finally {
       setIsSaving(false);
     }
@@ -348,7 +349,7 @@ export function NewLessonModal({
       );
     } catch (error) {
       // Keep the modal and everything picked so far; show why it failed.
-      setFormUploadError(error instanceof Error ? error.message : 'Could not create the lesson.');
+      setFormUploadError(userMessage(error, 'Could not create the lesson.'));
     } finally {
       setIsSaving(false);
     }

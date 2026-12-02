@@ -9,6 +9,7 @@ import { readTalkLevel } from '@/lib/talk/prefs';
 import { getTalkStore } from '@/lib/talk/store';
 import type { TalkTopic } from '@/lib/talk/types';
 import type { Sentence } from '@/types';
+import { userMessage } from '@/shared/errors/networkError';
 
 type Lesson = { id: string; name: string };
 
@@ -61,7 +62,7 @@ export function LessonTalkStart({ lesson, transcript }: { lesson: Lesson; transc
       });
       open();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not make the talk.');
+      setError(userMessage(e, 'Could not make the talk.'));
       setBusy(false);
     }
   };

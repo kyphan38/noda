@@ -1,5 +1,7 @@
 // noda - Talk: turn a failed call into something a person can act on. Pure.
 
+import { isNetworkError } from '@/shared/errors/networkError';
+
 type CallError = { code?: unknown; message?: unknown };
 
 /**
@@ -8,10 +10,7 @@ type CallError = { code?: unknown; message?: unknown };
  * message "internal" (no server text), or as unavailable / deadline-exceeded.
  */
 export function isConnectionError(e: unknown): boolean {
-  const { code, message } = (e ?? {}) as CallError;
-  const msg = typeof message === 'string' ? message.trim().toLowerCase() : '';
-  if (code === 'functions/unavailable' || code === 'functions/deadline-exceeded') return true;
-  return code === 'functions/internal' && (msg === '' || msg.startsWith('internal'));
+  return isNetworkError(e);
 }
 
 export function friendlyError(e: unknown, fallback = 'Something went wrong. Try again.'): string {

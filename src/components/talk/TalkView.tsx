@@ -15,6 +15,7 @@ import { warmUpVoices } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
 import { TALK_LEVELS, type TalkLevel, type TalkTopic } from '@/lib/talk/types';
 import type { TopicRequest } from '@/lib/db';
+import { userMessage } from '@/shared/errors/networkError';
 
 const TAB_KEY = 'noda.talk.tab';
 const SECTION_KEY = 'noda.talk.section';
@@ -128,7 +129,7 @@ export function TalkView() {
       setOpen(topic);
       return topic;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not open the topic.');
+      setError(userMessage(e, 'Could not open the topic.'));
       return null;
     } finally {
       setMaking(null);

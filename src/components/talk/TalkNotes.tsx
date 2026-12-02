@@ -9,6 +9,7 @@ import { progressId } from '@/lib/talk/phrase-stage';
 import { speak } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
 import type { TalkPhrase, TalkSession, TalkWrap } from '@/lib/talk/types';
+import { userMessage } from '@/shared/errors/networkError';
 
 type Props = { session: TalkSession; phrases: TalkPhrase[]; onWrap: (wrap: TalkWrap) => void };
 
@@ -37,7 +38,7 @@ export function TalkNotes({ session, phrases, onWrap }: Props) {
         onWrap(w);
         void store.markActive(w.activeKeys).catch(() => {});
       })
-      .catch((e) => alive && setError(e instanceof Error ? e.message : 'Could not make the notes.'));
+      .catch((e) => alive && setError(userMessage(e, 'Could not make the notes.')));
     return () => {
       alive = false;
     };

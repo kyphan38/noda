@@ -14,6 +14,7 @@ import { requestSpeakingCheck } from '@/lib/speakingCheck';
 import { buildSpeakingSegments, type SpeakingSegment } from '@/lib/speakingSegments';
 import { cn } from '@/lib/utils';
 import type { Sentence, SpeakingAttempt, SpeakingBand } from '@/types';
+import { NETWORK_MESSAGE, isNetworkError } from '@/shared/errors/networkError';
 
 const BAND_LABEL: Record<SpeakingBand, string> = {
   great: 'Great',
@@ -28,6 +29,7 @@ const formatClock = (ms: number) => {
 };
 
 function errorMessage(e: unknown): string {
+  if (isNetworkError(e)) return NETWORK_MESSAGE;
   const msg = e instanceof Error ? e.message : '';
   return msg && msg.length < 120 ? msg : 'The check failed, try again.';
 }
