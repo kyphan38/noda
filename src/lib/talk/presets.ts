@@ -16,6 +16,11 @@ export const TALK_PRESETS: TalkPreset[] = [
   { id: 'dev-request', category: 'Work', title: 'Requests from developers', description: 'Answer, push back on or plan requests for access, environments or tools.' },
   { id: 'one-on-one', category: 'Work', title: '1:1 with your manager', description: 'Talk about your work, blockers, growth and feedback.' },
   { id: 'interview', category: 'Work', title: 'Job interview', description: 'Introduce yourself and explain past systems, tools and choices.' },
+  // Explain infra to people outside DevOps (navi links here with #preset=).
+  { id: 'explain-dev-qe', category: 'Work', title: 'Explain infra to Dev & QE', description: 'Explain an infra, CI or AWS issue to app devs or QE clearly without deep ops jargon.' },
+  { id: 'explain-pm', category: 'Work', title: 'Explain risks and delays to PM', description: 'Give a PM timeline impact, options and next update without getting lost in tech details.' },
+  { id: 'explain-business', category: 'Work', title: 'Explain an outage to Business & Ops', description: 'Tell bankers, ops or business leads what happened to customers, money and next steps.' },
+  { id: 'explain-exec-audit', category: 'Work', title: 'Explain a change or risk to Managers', description: 'Present blast radius, safety controls and rollback plans calmly to leads or auditors.' },
 
   { id: 'doctor', category: 'Daily life', title: 'At the doctor', description: 'Describe how you feel, answer questions and ask about treatment.' },
   { id: 'return-item', category: 'Daily life', title: 'Return something you bought', description: 'Explain the problem with an item and ask for a refund or swap.' },
@@ -47,3 +52,5 @@ export function presetTopicId(presetId: string, level: string): string {
 export function randomPreset(random: () => number = Math.random): TalkPreset {
   return TALK_PRESETS[Math.floor(random() * TALK_PRESETS.length)];
 }
+
+export const isExplainPreset = (id?: string): boolean => !!id && id.startsWith('explain-');

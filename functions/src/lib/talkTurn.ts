@@ -60,7 +60,10 @@ const FRAME_BY_PRESET: Record<string, Frame> = {
   standup: "bluf",
   change: "bluf",
   "one-on-one": "bluf",
+  "explain-dev-qe": "bluf",
   "explain-pm": "bluf",
+  "explain-business": "bluf",
+  "explain-exec-audit": "bluf",
   interview: "star",
 };
 export const frameFor = (presetId?: string): Frame | undefined => (presetId ? FRAME_BY_PRESET[presetId] : undefined);
@@ -84,6 +87,8 @@ export interface TurnContext {
   mood?: string;
   /** Facts about the learner from earlier talks with this character. */
   memory?: string[];
+  /** An explain-* topic: the listener is outside DevOps, so the review checks impact first and jargon. */
+  explain?: boolean;
 }
 
 export interface TalkFix {
@@ -197,6 +202,13 @@ export function buildTurnPrompt(req: TurnRequest, ctx: TurnContext): string {
     ctx.frame
       ? `5. structure: this topic uses ${FRAME_RULES[ctx.frame]} Only if the answer has at least ${FRAME_MIN_WORDS} words and does not follow it, say in one sentence (at most 20 simple words) how to reorder it. Otherwise an empty string.`
       : "5. structure: an empty string.",
+    ctx.explain
+      ? [
+          `6. The learner is explaining a DevOps problem to ${p.role}, who is outside DevOps. Also check:`,
+          `   - Does the first sentence say the impact or the answer for ${p.role}? If not, say so in structure at any answer length (one sentence, at most 20 simple words), and this replaces rule 5.`,
+          `   - Infra words ${p.role} would not know (pod, NAT, p99, connection pool, failover...): add the worst one as a fix of kind word, with a plain-English swap in right that also appears in natural.${req.isLast ? "" : " Your reply asks what that word means, like a real listener."}`,
+        ].join("\n")
+      : "",
     targets ? `Target phrases:\n${targets}` : "Target phrases: none.",
   ]
     .filter((l, i, all) => l !== "" || all[i - 1] !== "")

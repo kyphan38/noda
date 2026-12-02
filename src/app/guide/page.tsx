@@ -130,6 +130,9 @@ const BLOCKS: Block[] = [
       'Talk this again (at the end) does the same situation again, then shows last time and now side by side.',
       'This week (top of Talk): your streak, talks, minutes and words per minute. Up to 2 missed days in 7 do not break the streak.',
       'Meeting prep: when you make your own topic, Add your notes (an agenda, a ticket, what happened). The talk is built from your facts, and the notes stay on screen while you talk.',
+      'Your topic, details and notes are checked before Make topic, and again on the server: an IP, an internal host, an account id, a card or long account number, a phone or an email blocks it until you remove it.',
+      'Explain topics (in Work): explain infra to Dev & QE, risks to a PM, an outage to Business & Ops, or a change to managers and auditors. The partner is not from DevOps and stops you when a tech word gets in the way. The review checks that your first sentence says the impact for them, and marks a tech word they would not know.',
+      'From navi: speak in noda › on the explain page opens Talk with that topic marked, or with a new topic form filled from your rewrite. Sign in first if asked; the link waits.',
     ],
   },
   {

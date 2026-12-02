@@ -1,3 +1,5 @@
+import { findInternalData } from "./internalData";
+
 /**
  * Talk topic: the pure parts of `talkTopic` (request check, prompt, parsing).
  * No firebase-admin or @google/genai import, so the app's vitest suite can load it.
@@ -91,6 +93,9 @@ export function checkTopicRequest(data: unknown): TopicRequest {
   const notes = typeof d.notes === "string" ? d.notes.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim() : "";
   const notesKind = NOTES_KINDS.find((k) => k === d.notesKind) ?? "context";
   if (notes.length > (notesKind === "lesson" ? MAX_LESSON_NOTES : MAX_NOTES)) throw new Error("Notes are too long.");
+  // Work text must not carry bank data to the model. Lesson notes are a public clip's transcript.
+  const leaks = findInternalData([title, description, notesKind === "lesson" ? "" : notes].join("\n"));
+  if (leaks.length) throw new Error(`Remove ${leaks.join(", ")} first.`);
   if (notesKind !== "lesson") {
     return { topicId, kind, presetId, title, description, level, ...(notes ? { notes, notesKind } : {}) };
   }
@@ -102,6 +107,28 @@ export function checkTopicRequest(data: unknown): TopicRequest {
     .filter(Boolean)
     .slice(0, MAX_TARGETS);
   return { topicId, kind, presetId, title, description, level, notes, notesKind, lessonId, targets };
+}
+
+/** Who listens in each explain-* preset (PLAN-explain.md P4): someone outside DevOps. */
+export const EXPLAIN_LISTENERS: Record<string, string> = {
+  "explain-dev-qe": "an app developer or a QE lead who knows code but not infra, CI or AWS",
+  "explain-pm": "a project manager who cares about dates, options and risk, not tech details",
+  "explain-business": "a payment operations lead or a business lead at a bank who cares about customers and money",
+  "explain-exec-audit": "an engineering manager or a compliance officer who asks about risk, controls and proof",
+};
+
+/** Extra rules for an explain-* preset; empty for any other topic. */
+export function explainRules(presetId?: string): string {
+  const who = presetId ? EXPLAIN_LISTENERS[presetId] : undefined;
+  if (!who) return "";
+  return [
+    "This topic trains the learner to explain DevOps problems to someone outside DevOps.",
+    `- persona: ${who}. They do not know infra words. Their style: friendly, but they stop the learner when an infra word gets in the way, for example "Hold on, in plain English, are customer payments failing right now?"`,
+    "- facts: raw technical notes with numbers, the way an engineer writes in chat (for example \"DB pool hit 100/100 after deploy v42\", \"No duplicate charges, 3% of checkouts timed out\", \"Rollback takes 4 min\"). These only show the style: write new facts for each scenario, never these. The learner must say them in plain English.",
+    "- opening: the persona asks what happened and what it means for them.",
+    "- Invent every name and number. Never write a company name, host name, IP address, account id, card number or customer data, not even a made-up one.",
+    "- phrases: plain ways to explain impact, risk, safety, next steps and timing, not infra terms.",
+  ].join("\n");
 }
 
 const LEVEL_NOTES: Record<TalkLevel, string> = {
@@ -129,6 +156,7 @@ export function buildTopicPrompt(req: TopicRequest): string {
         ? `The learner's own notes for this talk (real facts):\n${req.notes}\nBuild every scenario from these notes and keep their names, systems and numbers. Choose phrases that help talk about them.`
         : "",
     `Level: ${LEVEL_NOTES[req.level]}`,
+    explainRules(req.presetId),
     "",
     `Return ${PHRASE_COUNT} useful phrases for speaking about this topic, ordered from most to least useful.`,
     "Rules for phrases:",

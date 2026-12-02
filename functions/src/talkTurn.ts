@@ -110,6 +110,7 @@ export const talkTurn = onCall(
         facts: topic.scenarios?.find((s) => s.id === req.scenarioId)?.facts ?? [],
         mood: topic.scenarios?.find((s) => s.id === req.scenarioId)?.mood,
         memory: (topic.memory ?? []).map((m) => m.fact).slice(-4),
+        explain: topic.presetId?.startsWith("explain-") === true,
       });
       const audio = { inlineData: { mimeType: "audio/wav", data: wav.toString("base64") } };
       for (let attempt = 1; ; attempt++) {

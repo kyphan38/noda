@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Shuffle } from 'lucide-react';
 
+import { NewTopicForm } from '@/components/talk/NewTopicForm';
 import { TalkCaptureBox } from '@/components/talk/TalkCaptureBox';
 import { TalkTopicView } from '@/components/talk/TalkTopicView';
 import { TalkDrills } from '@/components/talk/drills/TalkDrills';
 import { TalkWeekCard } from '@/components/talk/TalkWeekCard';
 import { TALK_CATEGORIES, TALK_PRESETS, presetTopicId, randomPreset, type TalkPreset } from '@/lib/talk/presets';
+import { PREFILL_EVENT, pendingStore, takePrefill } from '@/lib/talk/prefill';
 import { LEVEL_KEY, readTalkLevel } from '@/lib/talk/prefs';
 import { warmUpVoices } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
@@ -40,6 +42,11 @@ export function TalkView() {
   const [tab, setTab] = useState('Work');
   const [section, setSection] = useState<Section>('topics');
   const [showNew, setShowNew] = useState(false);
+  // From a navi link: a preset row to point at, or a draft for the new topic form.
+  const [mark, setMark] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ title: string; notes: string; n: number } | null>(null);
+  const markRef = useRef<HTMLLIElement>(null);
+  const openRef = useRef(false);
 
   useEffect(() => {
     setLevel(readTalkLevel());
@@ -52,9 +59,26 @@ export function TalkView() {
       // Private mode: start on Work.
     }
     warmUpVoices();
-    // /talk/?topic=<id> opens that topic (a lesson's Talk button links here).
+    // /talk/?topic=<id> opens that topic (a lesson's Talk button links here). It wins over a navi prefill.
     const wanted = new URLSearchParams(window.location.search).get('topic');
     if (wanted) window.history.replaceState(null, '', window.location.pathname);
+    const store = pendingStore();
+    const applyPrefill = () => {
+      // Kept for later while a topic is open, so a pasted link never breaks a talk.
+      if (openRef.current || !store) return;
+      const pre = takePrefill(store);
+      if (pre?.kind === 'preset') {
+        setSection('topics');
+        setTab(TALK_PRESETS.find((p) => p.id === pre.presetId)?.category ?? 'Work');
+        setMark(pre.presetId);
+      } else if (pre?.kind === 'draft') {
+        setDraft({ title: pre.title, notes: pre.notes, n: Date.now() });
+        setShowNew(true);
+      }
+    };
+    if (wanted && store) takePrefill(store);
+    else applyPrefill();
+    window.addEventListener(PREFILL_EVENT, applyPrefill);
     getTalkStore()
       .listTopics()
       .then((list) => {
@@ -63,7 +87,16 @@ export function TalkView() {
         if (t) setOpen(t);
       })
       .catch(() => setSaved([]));
+    return () => window.removeEventListener(PREFILL_EVENT, applyPrefill);
   }, []);
+
+  useEffect(() => {
+    openRef.current = open !== null;
+  }, [open]);
+
+  useEffect(() => {
+    if (mark) markRef.current?.scrollIntoView({ block: 'center' });
+  }, [mark]);
 
   const pickLevel = (l: TalkLevel) => {
     setLevel(l);
@@ -152,7 +185,10 @@ export function TalkView() {
           >
             <Shuffle className="h-3.5 w-3.5" aria-hidden />
           </button>
-          <button type="button" aria-expanded={showNew} onClick={() => setShowNew((v) => !v)} className={`${chip(showNew)} inline-flex items-center gap-1`}>
+          <button type="button" aria-expanded={showNew} onClick={() => {
+              if (showNew) setDraft(null);
+              setShowNew(!showNew);
+            }} className={`${chip(showNew)} inline-flex items-center gap-1`}>
             <Plus className="h-3.5 w-3.5" aria-hidden /> New
           </button>
         </div>
@@ -161,10 +197,13 @@ export function TalkView() {
       {showNew && (
         <div className="space-y-3">
           <NewTopicForm
+            key={draft?.n ?? 'empty'}
             busy={making !== null}
-            onCreate={(title, description, notes) =>
-              void openTopic({ topicId: newCustomId(), kind: 'custom', title, description, level, ...(notes ? { notes, notesKind: 'context' as const } : {}) })
-            }
+            initial={draft ?? undefined}
+            onCreate={(title, description, notes) => {
+              setDraft(null);
+              void openTopic({ topicId: newCustomId(), kind: 'custom', title, description, level, ...(notes ? { notes, notesKind: 'context' as const } : {}) });
+            }}
           />
           <TalkCaptureBox
             busy={making !== null}
@@ -208,7 +247,20 @@ export function TalkView() {
               {TALK_PRESETS.filter((p) => p.category === current).map((p) => {
                 const id = presetTopicId(p.id, level);
                 return (
-                  <TopicRow key={id} title={p.title} hint={p.description} ready={savedIds.has(id)} busy={making === id} disabled={making !== null} onOpen={() => void openPreset(p)} />
+                  <TopicRow
+                    key={id}
+                    ref={mark === p.id ? markRef : undefined}
+                    marked={mark === p.id}
+                    title={p.title}
+                    hint={p.description}
+                    ready={savedIds.has(id)}
+                    busy={making === id}
+                    disabled={making !== null}
+                    onOpen={() => {
+                      setMark(null);
+                      void openPreset(p);
+                    }}
+                  />
                 );
               })}
             </TopicList>
@@ -223,14 +275,27 @@ function TopicList({ children }: { children: React.ReactNode }) {
   return <ul className="divide-y divide-gray-800 rounded-xl border border-gray-800 bg-gray-900/60">{children}</ul>;
 }
 
-function TopicRow(props: { title: string; hint: string; ready: boolean; busy: boolean; disabled?: boolean; onOpen: () => void }) {
+function TopicRow({
+  ref,
+  ...props
+}: {
+  ref?: React.Ref<HTMLLIElement>;
+  marked?: boolean;
+  title: string;
+  hint: string;
+  ready: boolean;
+  busy: boolean;
+  disabled?: boolean;
+  onOpen: () => void;
+}) {
   return (
-    <li>
+    <li ref={ref}>
       <button
         type="button"
         disabled={props.disabled}
+        aria-current={props.marked || undefined}
         onClick={props.onOpen}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-800/60 disabled:cursor-wait"
+        className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-800/60 disabled:cursor-wait ${props.marked ? 'bg-gray-800/60 ring-1 ring-inset ring-gray-500' : ''}`}
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-gray-100">{props.title}</span>
@@ -239,69 +304,5 @@ function TopicRow(props: { title: string; hint: string; ready: boolean; busy: bo
         <span className="shrink-0 text-xs text-gray-500">{props.busy ? <span className="breathe">Making…</span> : props.ready ? '' : 'New'}</span>
       </button>
     </li>
-  );
-}
-
-function NewTopicForm({ busy, onCreate }: { busy: boolean; onCreate: (title: string, description: string, notes: string) => void }) {
-  const [notes, setNotes] = useState('');
-  const [showNotes, setShowNotes] = useState(false);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      setError('Enter a topic first.');
-      return;
-    }
-    onCreate(title.trim(), description.trim(), notes.trim());
-    setNotes('');
-    setShowNotes(false);
-    setTitle('');
-    setDescription('');
-  };
-
-  return (
-    <form onSubmit={submit} className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
-      <input
-        value={title}
-        maxLength={80}
-        onChange={(e) => {
-          setTitle(e.target.value);
-          setError(null);
-        }}
-        placeholder="Your own topic: Ask my neighbor to turn the music down"
-        className="w-full rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
-      />
-      <textarea
-        value={description}
-        maxLength={400}
-        rows={2}
-        onChange={(e) => setDescription(e.target.value)}
-        placeholder="Details (optional)"
-        className="w-full resize-none rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
-      />
-      {showNotes ? (
-        <textarea
-          value={notes}
-          maxLength={2000}
-          rows={5}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Paste your notes: an agenda, a ticket, what happened. The talk is built from them."
-          className="w-full resize-y rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
-        />
-      ) : (
-        <button type="button" onClick={() => setShowNotes(true)} className="text-xs text-gray-500 hover:text-gray-100">
-          + Add your notes (meeting prep)
-        </button>
-      )}
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-red-400">{error}</span>
-        <button type="submit" disabled={busy} className="rounded-lg bg-gray-100 font-medium text-gray-900 hover:bg-white px-3 py-1.5 text-sm disabled:opacity-50">
-          Make topic
-        </button>
-      </div>
-    </form>
   );
 }
