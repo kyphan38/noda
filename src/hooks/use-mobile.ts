@@ -5,7 +5,7 @@ const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
 
 /** Reads the phone-width query right now; false on the server. */
 export function isMobileViewportNow(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches;
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_QUERY).matches;
 }
 
 export type MobileViewportState = {
