@@ -2,6 +2,7 @@ import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import './motion.css';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ConfirmProvider } from '@/components/ConfirmDialog';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import { ErrorReporter } from '@/shared/errors/reportErrors';
 import { BG_DARK, BG_LIGHT, THEME_SCRIPT } from '@/lib/theme';
@@ -48,7 +49,9 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
       >
         <ErrorReporter app="noda" />
         <ServiceWorkerRegistrar />
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <ErrorBoundary>
+          <ConfirmProvider>{children}</ConfirmProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { useConfirm } from '@/components/ConfirmDialog';
 import { getLessonMisses, listWordsForSentences } from '@/lib/db';
 import { buildLessonNotes, lessonTopicId } from '@/lib/lesson-talk';
 import { readTalkLevel } from '@/lib/talk/prefs';
@@ -16,6 +17,7 @@ type Lesson = { id: string; name: string };
 /** Makes (once) or opens the Talk topic built from this lesson, then goes to Talk. */
 export function LessonTalkStart({ lesson, transcript }: { lesson: Lesson; transcript: Sentence[] }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const topicId = lessonTopicId(lesson.id);
   // undefined while checking whether the topic exists.
   const [topic, setTopic] = useState<TalkTopic | null | undefined>(undefined);
@@ -36,7 +38,16 @@ export function LessonTalkStart({ lesson, transcript }: { lesson: Lesson; transc
   const open = () => router.push(`/talk/?topic=${encodeURIComponent(topicId)}`);
 
   const make = async (again: boolean) => {
-    if (again && !window.confirm('Make a new talk? The old one and its phrases go away.')) return;
+    if (
+      again &&
+      !(await confirm({
+        title: 'Make a new talk? The old one and its phrases go away.',
+        confirmLabel: 'Make new',
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

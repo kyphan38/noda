@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Star, Volume2 } from 'lucide-react';
 
+import { useConfirm } from '@/components/ConfirmDialog';
 import { TalkLearn } from '@/components/talk/TalkLearn';
 import { TalkSession } from '@/components/talk/TalkSession';
 import { useNavFocus } from '@/hooks/useNavFocus';
@@ -17,6 +18,7 @@ type Props = { topic: TalkTopic; onBack: () => void; onChange: (t: TalkTopic) =>
 /** One topic: its sets, how many phrases of each you know, and the way into Learn. */
 export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
   useNavFocus();
+  const confirm = useConfirm();
   const [progress, setProgress] = useState<Map<string, TalkPhraseProgress> | null>(null);
   const [openSet, setOpenSet] = useState<number | null>(null);
   const [learning, setLearning] = useState<number | null>(null);
@@ -165,10 +167,18 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
         <button
           type="button"
           onClick={() => {
-            if (!window.confirm(`Delete "${topic.title}" and its phrases?`)) return;
-            void getTalkStore()
-              .deleteTopic(topic.id)
-              .then(onDelete);
+            void (async () => {
+              if (
+                !(await confirm({
+                  title: `Delete "${topic.title}" and its phrases?`,
+                  confirmLabel: 'Delete',
+                  destructive: true,
+                }))
+              ) {
+                return;
+              }
+              await getTalkStore().deleteTopic(topic.id).then(onDelete);
+            })();
           }}
           className="text-xs text-gray-500 hover:text-red-400"
         >

@@ -17,6 +17,7 @@ const EXIT_MS = 200;
 export function ModalShell({
   onClose,
   labelledBy,
+  role = 'dialog',
   backdropClassName,
   panelClassName,
   closeOnBackdrop = true,
@@ -25,6 +26,7 @@ export function ModalShell({
 }: {
   onClose: () => void;
   labelledBy?: string;
+  role?: 'dialog' | 'alertdialog';
   /** z-index, tint, padding, blur of the backdrop. */
   backdropClassName: string;
   /** Background, border, padding, width of the panel. */
@@ -85,7 +87,7 @@ export function ModalShell({
       }
     >
       <div
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}
         className={['app-modal-panel', panelClassName, leaving ? 'is-leaving' : ''].join(' ')}
