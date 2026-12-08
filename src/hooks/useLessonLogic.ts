@@ -12,6 +12,7 @@ import {
   type LessonRow,
 } from '@/lib/lessonRows';
 import { currentLessonStore } from '@/lib/lesson-session';
+import { isMobileViewportNow } from '@/hooks/use-mobile';
 import { listenAgainIds } from '@/lib/listen-again';
 import {
   deleteLessonFirestore,
@@ -57,7 +58,8 @@ export function useLessonLogic(
   /** YouTube video of the loaded lesson; null for uploaded media. */
   const [youtubeVideoId, setYoutubeVideoId] = useState<string | null>(null);
   const [lessonName, setLessonName] = useState<string>('');
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+  // Start closed on a phone: opening then closing it on mount slides the drawer across the screen.
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => !isMobileViewportNow());
   const [lessonToDelete, setLessonToDelete] = useState<string | null>(null);
   const [expandedSections, setExpandedSections] = useState<ExpandedSections>({
     lessons: true,

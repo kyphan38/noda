@@ -52,8 +52,6 @@ export default function NodaApp() {
     data: LessonItem;
   } | null>(null);
 
-  const mobileSidebarInitialCloseRef = useRef(false);
-
   const {
     setMediaFile, mediaURL, setMediaURL,
     duration, setDuration, currentTime, setCurrentTime, reportPlaybackTime, clock,
@@ -97,12 +95,6 @@ export default function NodaApp() {
 
   // Dev-only E2E bypass: set NEXT_PUBLIC_E2E_MODE=true to skip Firebase auth.
   const { isMounted, authState, isE2EMode, logout } = useAuthGate();
-
-  useEffect(() => {
-    if (!viewport.decided || !viewport.isMobile || mobileSidebarInitialCloseRef.current) return;
-    mobileSidebarInitialCloseRef.current = true;
-    setIsSidebarOpen(false);
-  }, [viewport.decided, viewport.isMobile, setIsSidebarOpen]);
 
   // Revoke blob URLs whenever mediaURL changes or the app unmounts.
   useEffect(() => {

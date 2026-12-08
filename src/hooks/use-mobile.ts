@@ -1,6 +1,12 @@
 import * as React from 'react';
 
 const MOBILE_BREAKPOINT = 768;
+const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
+
+/** Reads the phone-width query right now; false on the server. */
+export function isMobileViewportNow(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches;
+}
 
 export type MobileViewportState = {
   /** False until client has measured viewport (avoid desktop flash on phone). */
@@ -21,7 +27,7 @@ export function useMobileViewport(): MobileViewportState {
   React.useEffect(() => {
     // Read the media query, not innerWidth: an iOS home-screen app can report a desktop
     // innerWidth on launch, and the query may never fire 'change' to correct it.
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+    const mql = window.matchMedia(MOBILE_QUERY);
     const sync = () => {
       const isMobile = mql.matches;
       setState((prev) => (prev.decided && prev.isMobile === isMobile ? prev : { decided: true, isMobile }));
