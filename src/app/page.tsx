@@ -1,17 +1,20 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
-import { findActiveTranscriptIndex, scrollDictationTargetRow } from '@/lib/transcript-scroll';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { findActiveTranscriptIndex } from '@/lib/transcript-scroll';
 import { completionPercent } from '@/lib/progress';
 import { LoginView } from '@/components/auth/LoginView';
 import { Sidebar } from '@/components/Sidebar';
 import { AppShell } from '@/components/nav/AppNav';
-import { NewLessonModal } from '@/components/NewLessonModal';
 import { AppHeader } from '@/components/AppHeader';
 import { AppModals, type AppToast } from '@/components/AppModals';
+import { LessonStage } from '@/components/LessonStage';
 import { useMediaPlayer } from '@/hooks/useMediaPlayer';
 import { useLessonLogic } from '@/hooks/useLessonLogic';
 import { useFolderView } from '@/hooks/useFolderView';
+import { useLessonPlaybackActions } from '@/hooks/useLessonPlaybackActions';
+import { useLessonNavigation } from '@/hooks/useLessonNavigation';
+import { useTranscriptScrollSync } from '@/hooks/useTranscriptScrollSync';
 import { useLessonCreateFlow } from '@/hooks/useLessonCreateFlow';
 import { useLessonCompletionModal } from '@/hooks/useLessonCompletionModal';
 import { useResumePositionSaver } from '@/hooks/useResumePositionSaver';
@@ -26,43 +29,21 @@ import { useResumePrompt } from '@/hooks/useResumePrompt';
 import { useShadowingControls } from '@/hooks/useShadowingControls';
 import { useDictationHandlers } from '@/hooks/useDictationHandlers';
 import { useWelcomeLists } from '@/hooks/useWelcomeLists';
-import { LessonItem, Sentence, type AppMode, type LessonSource } from '@/types';
-import { LessonView } from '@/components/LessonView';
-import { WelcomeScreen } from '@/components/WelcomeScreen';
-import { buildItemSearchString, parseItemFromSearch, pickLatestLessonId } from '@/lib/item-url';
-import { endSlowNow, playRangeStore } from '@/lib/lesson-session';
-
-/** How long the Undo button stays up after a progress reset. */
-const RESET_UNDO_MS = 6000;
-
-function pushItemHistoryState(row: { id: string; name: string }) {
-  const qs = buildItemSearchString(row);
-  const url = new URL(window.location.href);
-  const cur = url.search.startsWith('?') ? url.search.slice(1) : url.search;
-  if (cur === qs) return;
-  window.history.pushState({ itemId: row.id, itemType: 'lesson' }, '', `${url.pathname}?${qs}`);
-}
+import { LessonItem, Sentence } from '@/types';
 
 export default function NodaApp() {
   const viewport = useMobileViewport();
 
   const [uploadMode, setUploadMode] = useState<'idle' | 'lesson'>('idle');
-
   const [toast, setToast] = useState<AppToast | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
-
   const [trashDeleteIds, setTrashDeleteIds] = useState<string[] | null>(null);
-
   const [headerItemMenuOpen, setHeaderItemMenuOpen] = useState(false);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
   const [hideCaptions, setHideCaptions] = useState(false);
   // True while LessonView's Focus Mode (expanded single-line video view) is active.
-  // Lets the page shell drop its max-w-4xl cap so the video can use the full width/height.
   const [pageFocusActive, setPageFocusActive] = useState(false);
-  // True while the Shadowing Pattern side panel / bottom sheet is open (see
-  // `useShadowingPatternManager` inside LessonView). Widens the page shell a bit so the
-  // 60/40 transcript/panel split isn't cramped - not unbounded like Focus Mode, since we
-  // still want a readable max width for the transcript column.
+  // True while the Shadowing Pattern side panel / bottom sheet is open.
   const [shadowingPanelWide, setShadowingPanelWide] = useState(false);
 
   const [selectedItem, setSelectedItem] = useState<{
@@ -71,7 +52,6 @@ export default function NodaApp() {
     data: LessonItem;
   } | null>(null);
 
-  const urlHydratedRef = useRef(false);
   const mobileSidebarInitialCloseRef = useRef(false);
 
   const {
@@ -108,45 +88,15 @@ export default function NodaApp() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const transcriptScrollByItemIdRef = useRef<Map<string, number>>(new Map());
   const dictationReplayOnceRef = useRef<{ sentenceId: number; end: number } | null>(null);
+  const activeSentenceRef = useRef<Sentence | null>(null);
+  const lastScrolledIndexRef = useRef<number>(-1);
+  const transcriptRef = useRef(transcript);
+  transcriptRef.current = transcript;
+  const dictationInputsRef = useRef(dictationInputs);
+  dictationInputsRef.current = dictationInputs;
 
-  const saveTranscriptScrollForCurrentLesson = useCallback(() => {
-    const cur = selectedItemRef.current;
-    if (cur?.type === 'lesson' && scrollContainerRef.current) {
-      transcriptScrollByItemIdRef.current.set(cur.id, scrollContainerRef.current.scrollTop);
-    }
-  }, []);
-
-  const handleModeChange = useCallback(
-    async (mode: AppMode) => {
-      if (selectedItemRef.current?.type === 'lesson') {
-        const el = mediaRef.current;
-        if (el) {
-          el.pause();
-          if (mode === 'listen') {
-            el.currentTime = 0;
-            setCurrentTime(0);
-            activeSentenceRef.current = transcriptRef.current.find((s) => 0 >= s.start && 0 < s.end) ?? null;
-          } else {
-            const t = Number.isFinite(el.currentTime) ? el.currentTime : 0;
-            activeSentenceRef.current = transcriptRef.current.find((s) => t >= s.start && t < s.end) ?? null;
-          }
-        } else if (mode === 'listen') {
-          setCurrentTime(0);
-          activeSentenceRef.current = null;
-        }
-        dictationReplayOnceRef.current = null;
-        userSeekTargetRef.current = null;
-        sentencePlayCountRef.current = 0;
-        playRangeStore.set(null);
-        setIsPlaying(false);
-        if (mode === 'dictation') {
-          lastScrolledIndexRef.current = -1;
-        }
-      }
-      await applyLessonAppMode(mode);
-    },
-    [applyLessonAppMode, mediaRef, setCurrentTime, setIsPlaying, sentencePlayCountRef, userSeekTargetRef]
-  );
+  // Dev-only E2E bypass: set NEXT_PUBLIC_E2E_MODE=true to skip Firebase auth.
+  const { isMounted, authState, isE2EMode, logout } = useAuthGate();
 
   useEffect(() => {
     if (!viewport.decided || !viewport.isMobile || mobileSidebarInitialCloseRef.current) return;
@@ -154,17 +104,39 @@ export default function NodaApp() {
     setIsSidebarOpen(false);
   }, [viewport.decided, viewport.isMobile, setIsSidebarOpen]);
 
-  const lessonsListRef = useRef<typeof lessonsList>([]);
-  lessonsListRef.current = lessonsListEffective;
+  // Revoke blob URLs whenever mediaURL changes or the app unmounts.
+  useEffect(() => {
+    return () => {
+      if (mediaURL) URL.revokeObjectURL(mediaURL);
+    };
+  }, [mediaURL]);
 
-  /** Read from ref so async callbacks (e.g. FileReader in modals) always see the latest list after delete/reload. */
-  const getTakenAudioLessonNames = useCallback(
-    () =>
-      lessonsListRef.current
-        .filter((l) => !l.isTrashed)
-        .map((l) => l.name),
-    []
-  );
+  const {
+    handleModeChange, handleSeekLesson, togglePlayPauseLesson, handleResetProgress,
+  } = useLessonPlaybackActions({
+    selectedItem, selectedItemRef, appMode, appModeRef, applyLessonAppMode,
+    mediaRef, transcriptRef, activeSentenceRef, dictationReplayOnceRef,
+    userSeekTargetRef, sentencePlayCountRef, lastScrolledIndexRef,
+    loopTimeoutRef, isLoopDelayingRef, completedSentencesRef,
+    dictationInputsRef, shadowingCompletedRef, setCurrentTime, setIsPlaying,
+    handleSeek, togglePlayPause, setCompletedSentences, setDictationInputs,
+    setShadowingCompleted, setHeaderItemMenuOpen, setToast,
+  });
+
+  useEffect(() => {
+    setHideCaptions(false);
+  }, [selectedItem?.id]);
+
+  const {
+    getTakenAudioLessonNames, handleNewLessonWrapper, handleItemSelect, handleHeaderRenameCurrent,
+  } = useLessonNavigation({
+    selectedItem, selectedItemRef, setSelectedItem, lessonsList, lessonsListEffective,
+    recentLessonIds, isListLoading, effectiveFolders, scrollContainerRef,
+    transcriptScrollByItemIdRef, expandSidebarForItem, setExpandedSections,
+    handleLoadLesson, handleNewLesson, handleRenameLesson, handleModeChange,
+    setHeaderItemMenuOpen, setToast, isE2EMode, setTranscriptText,
+    setIsStarted, setLessonName, setMediaURL, setYoutubeVideoId,
+  });
 
   const { handleLessonCreated, handleLessonsCreated, handleYoutubeLessonCreated } = useLessonCreateFlow(
     setSelectedItem,
@@ -176,12 +148,6 @@ export default function NodaApp() {
     expandSidebarForItem
   );
 
-  const handleNewLessonWrapper = useCallback(() => {
-    saveTranscriptScrollForCurrentLesson();
-    handleNewLesson();
-    setSelectedItem(null);
-  }, [handleNewLesson, saveTranscriptScrollForCurrentLesson]);
-
   const openNewLessonModal = useCallback(() => {
     handleNewLessonWrapper();
     setUploadMode('lesson');
@@ -190,73 +156,6 @@ export default function NodaApp() {
   const closeUploadModal = () => {
     setUploadMode('idle');
   };
-
-  const applySelectionFromRow = useCallback(
-    (
-      row: {
-        id: string;
-        name: string;
-        language: string;
-        dictationProgress: number;
-        shadowingProgress: number;
-        totalSentences: number;
-        hasMedia: boolean;
-        mediaType: 'audio' | 'video';
-        source?: LessonSource;
-        folderId?: string | null;
-      },
-      opts?: { pushHistory?: boolean }
-    ) => {
-      saveTranscriptScrollForCurrentLesson();
-      const pushHistory = opts?.pushHistory !== false;
-      const lesson: LessonItem = {
-        id: row.id,
-        name: row.name,
-        language: 'en',
-        dictationProgress: row.dictationProgress,
-        shadowingProgress: row.shadowingProgress,
-        hasMedia: row.hasMedia,
-        mediaType: row.mediaType ?? 'audio',
-        source: row.source,
-        type: 'lesson',
-      };
-      expandSidebarForItem();
-      if (row.folderId) {
-        setExpandedSections((prev) => {
-          const next = { ...prev, [`folder:${row.folderId}`]: true };
-          const parentId = effectiveFolders.find((f) => f.id === row.folderId)?.parentId;
-          if (parentId) next[`folder:${parentId}`] = true;
-          return next;
-        });
-      }
-      setSelectedItem({ id: row.id, type: 'lesson', data: lesson });
-
-      void handleLoadLesson(row.id).then((result) => {
-        if (result !== 'failed') return;
-        // Nothing half-loaded stays on screen: back to the start page with a message.
-        setToast({ message: `Could not open "${row.name}". Check your connection and try again.`, type: 'error' });
-        handleNewLesson();
-        setSelectedItem(null);
-      });
-      void handleModeChange('listen');
-      if (pushHistory) pushItemHistoryState(row);
-    },
-    [
-      expandSidebarForItem,
-      handleLoadLesson,
-      handleNewLesson,
-      handleModeChange,
-      saveTranscriptScrollForCurrentLesson,
-      effectiveFolders,
-      setExpandedSections,
-    ]
-  );
-
-  const handleItemSelect = useCallback((item: LessonItem) => {
-    const row = lessonsListEffective.find((l) => l.id === item.id);
-    if (!row || row.isTrashed) return;
-    applySelectionFromRow(row, { pushHistory: true });
-  }, [lessonsListEffective, applySelectionFromRow]);
 
   const { recentLessons, listenAgainLessons } = useWelcomeLists(lessonsListEffective, recentLessonIds, listenAgain);
 
@@ -268,186 +167,14 @@ export default function NodaApp() {
     askDeleteForever: setTrashDeleteIds,
   });
 
-  const handleToggleSection = useCallback((section: string, expanded: boolean) => {
-    setExpandedSections((prev) => ({ ...prev, [section]: expanded }));
-  }, [setExpandedSections]);
-
-  // Revoke blob URLs whenever mediaURL changes or the app unmounts. handleLoadLesson / handleNewLesson
-  // and other paths call setMediaURL without revoking the previous URL; handleMediaUpload revokes in its
-  // setter - a second revoke on the same URL is harmless (no-op per spec).
-  useEffect(() => {
-    return () => {
-      if (mediaURL) URL.revokeObjectURL(mediaURL);
-    };
-  }, [mediaURL]);
-
-  useEffect(() => {
-    setHeaderItemMenuOpen(false);
-    // An Undo belongs to the lesson it was offered on; drop it when the lesson changes.
-    setToast((t) => (t?.action ? null : t));
-    activeSentenceRef.current = null;
-    dictationReplayOnceRef.current = null;
-    userSeekTargetRef.current = null;
-    sentencePlayCountRef.current = 0;
-    playRangeStore.set(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable
-  }, [selectedItem?.id]);
-
-  useEffect(() => {
-    setHideCaptions(false);
-  }, [selectedItem?.id]);
-
-  useEffect(() => {
-    if (loopTimeoutRef.current) {
-      clearTimeout(loopTimeoutRef.current);
-      loopTimeoutRef.current = null;
-    }
-    isLoopDelayingRef.current = false;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- loopTimeoutRef/isLoopDelayingRef are stable refs
-  }, [appMode]);
-
-  useEffect(() => {
-    const id = selectedItem?.id;
-    if (!id) return;
-    const raf = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.querySelector(`[data-sidebar-item="${id}"]`)?.scrollIntoView({
-          block: 'nearest',
-          behavior: 'smooth',
-        });
-      });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [selectedItem?.id, lessonsList]);
-
-  useEffect(() => {
-    if (isListLoading) return;
-    if (urlHydratedRef.current) return;
-    urlHydratedRef.current = true;
-    const parsed = parseItemFromSearch(window.location.search);
-    if (!parsed) return;
-    const id = parsed.kind === 'latest' ? pickLatestLessonId(recentLessonIds, lessonsListRef.current) : parsed.id;
-    if (!id) return;
-    const row = lessonsListRef.current.find((l) => l.id === id && !l.isTrashed);
-    if (!row) return;
-    applySelectionFromRow(row, { pushHistory: false });
-    const qs = buildItemSearchString(row);
-    window.history.replaceState(
-      { itemId: row.id, itemType: 'lesson' },
-      '',
-      `${window.location.pathname}?${qs}`
-    );
-  }, [isListLoading, lessonsList, recentLessonIds, applySelectionFromRow]);
-
-  useEffect(() => {
-    const onPop = () => {
-      const st = window.history.state as { itemId?: string; itemType?: string } | null;
-      const hid = st?.itemId;
-      if (!hid) {
-        handleNewLessonWrapper();
-        setSelectedItem(null);
-        return;
-      }
-      const row = lessonsListRef.current.find((l) => l.id === hid && !l.isTrashed);
-      if (row) {
-        applySelectionFromRow(row, { pushHistory: false });
-      } else {
-        handleNewLessonWrapper();
-        setSelectedItem(null);
-      }
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, [applySelectionFromRow, handleNewLessonWrapper]);
-
-  useHeaderItemMenuClickOutside(
-    headerItemMenuOpen,
-    setHeaderItemMenuOpen,
-    headerMenuRef
-  );
-
-  const handleHeaderRenameCurrent = () => {
-    if (!selectedItem) return;
-    const cur = selectedItem.data.name;
-    const next = window.prompt('Rename to:', cur);
-    if (next == null) return;
-    const t = next.trim();
-    if (!t || t === cur) return;
-    void handleRenameLesson(selectedItem.id, t);
-    setSelectedItem((prev) =>
-      prev && prev.id === selectedItem.id ? { ...prev, data: { ...prev.data, name: t } } : prev
-    );
-    setHeaderItemMenuOpen(false);
-  };
-
-  const activeSentenceRef = useRef<Sentence | null>(null);
-  const lastScrolledIndexRef = useRef<number>(-1);
-  const transcriptRef = useRef(transcript);
-  transcriptRef.current = transcript;
-  const dictationInputsRef = useRef(dictationInputs);
-  dictationInputsRef.current = dictationInputs;
-
-  const handleSeekLesson = useCallback(
-    (time: number) => {
-      handleSeek(time);
-      dictationReplayOnceRef.current = null;
-      userSeekTargetRef.current = null;
-      sentencePlayCountRef.current = 0;
-      playRangeStore.set(null);
-      endSlowNow();
-      activeSentenceRef.current =
-        transcriptRef.current.find((s) => time >= s.start && time < s.end) ?? null;
+  const handleToggleSection = useCallback(
+    (section: string, expanded: boolean) => {
+      setExpandedSections((prev) => ({ ...prev, [section]: expanded }));
     },
-    [handleSeek, sentencePlayCountRef, userSeekTargetRef]
+    [setExpandedSections]
   );
 
-  const togglePlayPauseLesson = useCallback(() => {
-    const media = mediaRef.current;
-    if (!media) return;
-    // Paragraph dictation manages its own range playback; do not clobber it with
-    // single-sentence dictation/shadowing seek rules.
-    if (playRangeStore.get()) {
-      togglePlayPause();
-      return;
-    }
-    const mode = appModeRef.current;
-    if (media.paused && (mode === 'dictation' || mode === 'shadowing')) {
-      const tr = transcriptRef.current;
-      const s =
-        activeSentenceRef.current ??
-        tr.find((sent) => media.currentTime >= sent.start && media.currentTime < sent.end) ??
-        null;
-      if (s) {
-        if (media.currentTime >= s.end - 0.08) {
-          media.currentTime = s.start;
-          setCurrentTime(s.start);
-          activeSentenceRef.current = s;
-          userSeekTargetRef.current = s.id;
-          sentencePlayCountRef.current = 0;
-          lastScrolledIndexRef.current = -1;
-          if (loopTimeoutRef.current) {
-            clearTimeout(loopTimeoutRef.current);
-            loopTimeoutRef.current = null;
-          }
-          isLoopDelayingRef.current = false;
-        }
-        if (mode === 'dictation') {
-          dictationReplayOnceRef.current = { sentenceId: s.id, end: s.end };
-        }
-      } else if (mode === 'dictation') {
-        // Audio is parked in a gap - seek to the next sentence's start
-        const next = tr.find((sent) => sent.start > media.currentTime);
-        if (next) {
-          media.currentTime = next.start;
-          setCurrentTime(next.start);
-          activeSentenceRef.current = next;
-          userSeekTargetRef.current = next.id;
-          dictationReplayOnceRef.current = { sentenceId: next.id, end: next.end };
-        }
-      }
-    }
-    togglePlayPause();
-  }, [togglePlayPause, setCurrentTime, mediaRef, appModeRef, activeSentenceRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, transcriptRef, userSeekTargetRef, sentencePlayCountRef]);
+  useHeaderItemMenuClickOutside(headerItemMenuOpen, setHeaderItemMenuOpen, headerMenuRef);
 
   const { showCleanupModal, setShowCleanupModal } = useLessonCompletionModal(
     selectedItem,
@@ -457,42 +184,6 @@ export default function NodaApp() {
     completedSentences,
     shadowingCompleted
   );
-
-  // Dev-only E2E bypass: set NEXT_PUBLIC_E2E_MODE=true to skip Firebase auth.
-  const { isMounted, authState, isE2EMode, logout } = useAuthGate();
-
-  // Load a synthetic lesson from localStorage when running under E2E mode.
-  // The test script seeds `__e2e_lesson__` before navigation.
-  useEffect(() => {
-    if (!isE2EMode) return;
-    try {
-      const raw = localStorage.getItem('__e2e_lesson__');
-      if (!raw) return;
-      const lesson = JSON.parse(raw) as {
-        id: string; name: string; transcriptText: string; mediaDataUrl?: string; youtubeVideoId?: string;
-      };
-      setTranscriptText(lesson.transcriptText ?? '');
-      setIsStarted(true);
-      setLessonName(lesson.name ?? 'E2E Lesson');
-      setMediaURL(lesson.mediaDataUrl ?? null);
-      setYoutubeVideoId(lesson.youtubeVideoId ?? null);
-      setSelectedItem({
-        id: lesson.id,
-        type: 'lesson',
-        data: {
-          id: lesson.id,
-          name: lesson.name,
-          language: 'en',
-          dictationProgress: 0,
-          shadowingProgress: 0,
-          hasMedia: !!(lesson.mediaDataUrl || lesson.youtubeVideoId),
-          mediaType: lesson.youtubeVideoId ? 'video' : 'audio',
-          source: lesson.youtubeVideoId ? 'youtube' : 'upload',
-          type: 'lesson',
-        },
-      });
-    } catch { /* ignore parse errors */ }
-  }, [isE2EMode, setTranscriptText, setIsStarted, setLessonName, setMediaURL, setYoutubeVideoId]);
 
   const { cycleRepeatCount, handleShadowingNext, handleShadowingNextTap } = useShadowingControls({
     repeatCount,
@@ -530,67 +221,39 @@ export default function NodaApp() {
 
   useAutoScrollActiveSentence(currentTime, transcript, scrollContainerRef, lastScrolledIndexRef);
 
-  const prevAppModeRef = useRef(appMode);
-  useLayoutEffect(() => {
-    const enteredDictation =
-      appMode === 'dictation' &&
-      prevAppModeRef.current !== 'dictation' &&
-      selectedItem?.type === 'lesson' &&
-      transcript.length > 0;
-
-    prevAppModeRef.current = appMode;
-
-    if (!enteredDictation) return;
-
-    lastScrolledIndexRef.current = -1;
-    const scrollAfterMount = () => {
-      const mediaTime = mediaRef.current?.currentTime ?? currentTime;
-      scrollDictationTargetRow(
-        scrollContainerRef.current,
-        transcript,
-        mediaTime,
-        completedSentences,
-        lastScrolledIndexRef,
-        'smooth',
-      );
-    };
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(scrollAfterMount);
-    });
-  }, [appMode, selectedItem?.type, currentTime, transcript, completedSentences, mediaRef]);
-
-  useLayoutEffect(() => {
-    if (selectedItem?.type !== 'lesson' || transcript.length === 0) return;
-    const id = selectedItem.id;
-    const saved = transcriptScrollByItemIdRef.current.get(id);
-    if (saved === undefined) return;
-    lastScrolledIndexRef.current = -1;
-    const el = scrollContainerRef.current;
-    if (el) {
-      el.scrollTop = saved;
-    }
-  }, [selectedItem?.id, selectedItem?.type, transcript.length]);
-
-  const { handleSentenceClick, handleDictationChange, handleDictationKeyDown, handleDictationRetry } = useDictationHandlers({
-    activeSentenceRef,
-    appModeRef,
-    completedSentencesRef,
-    dictationInputsRef,
-    dictationReplayOnceRef,
-    isLoopDelayingRef,
-    lastScrolledIndexRef,
-    loopTimeoutRef,
+  useTranscriptScrollSync({
+    appMode,
+    selectedItemId: selectedItem?.id,
+    selectedItemType: selectedItem?.type,
+    currentTime,
+    transcript,
+    completedSentences,
     mediaRef,
     scrollContainerRef,
-    sentencePlayCountRef,
-    setCompletedSentences,
-    setCurrentTime,
-    setDictationInputs,
-    setIsPlaying,
-    transcriptRef,
-    userSeekTargetRef,
+    lastScrolledIndexRef,
+    transcriptScrollByItemIdRef,
   });
+
+  const { handleSentenceClick, handleDictationChange, handleDictationKeyDown, handleDictationRetry } =
+    useDictationHandlers({
+      activeSentenceRef,
+      appModeRef,
+      completedSentencesRef,
+      dictationInputsRef,
+      dictationReplayOnceRef,
+      isLoopDelayingRef,
+      lastScrolledIndexRef,
+      loopTimeoutRef,
+      mediaRef,
+      scrollContainerRef,
+      sentencePlayCountRef,
+      setCompletedSentences,
+      setCurrentTime,
+      setDictationInputs,
+      setIsPlaying,
+      transcriptRef,
+      userSeekTargetRef,
+    });
 
   useGlobalPlaybackShortcuts(
     selectedItem?.type,
@@ -613,52 +276,6 @@ export default function NodaApp() {
     setCurrentTime,
     sentencePlayCountRef
   );
-
-  const handleResetProgress = () => {
-    const lessonId = selectedItemRef.current?.id;
-    if (!lessonId) return;
-    const stillSameLesson = () => selectedItemRef.current?.id === lessonId;
-
-    if (appMode === 'shadowing') {
-      const before = shadowingCompletedRef.current;
-      setShadowingCompleted({});
-      shadowingCompletedRef.current = {};
-      setToast({
-        message: 'Shadowing progress reset',
-        type: 'info',
-        durationMs: RESET_UNDO_MS,
-        action: {
-          label: 'Undo',
-          onClick: () => {
-            if (!stillSameLesson()) return;
-            setShadowingCompleted(before);
-            shadowingCompletedRef.current = before;
-          },
-        },
-      });
-      return;
-    }
-
-    const beforeCompleted = completedSentencesRef.current;
-    const beforeInputs = dictationInputsRef.current;
-    setDictationInputs({});
-    setCompletedSentences({});
-    completedSentencesRef.current = {};
-    setToast({
-      message: 'Dictation progress reset',
-      type: 'info',
-      durationMs: RESET_UNDO_MS,
-      action: {
-        label: 'Undo',
-        onClick: () => {
-          if (!stillSameLesson()) return;
-          setCompletedSentences(beforeCompleted);
-          completedSentencesRef.current = beforeCompleted;
-          setDictationInputs(beforeInputs);
-        },
-      },
-    });
-  };
 
   const activeTranscriptIndex = useMemo(
     () => findActiveTranscriptIndex(currentTime, transcript),
@@ -692,15 +309,7 @@ export default function NodaApp() {
     window.history.replaceState({}, '', window.location.pathname);
   }, [logout]);
 
-  if (!isMounted) {
-    return null;
-  }
-
-  if (!viewport.decided) {
-    return null;
-  }
-
-  if (authState === 'loading') {
+  if (!isMounted || !viewport.decided || authState === 'loading') {
     return null;
   }
 
@@ -710,190 +319,144 @@ export default function NodaApp() {
 
   return (
     <AppShell onLogout={handleLogout} railJoined={isSidebarOpen && !viewport.isMobile}>
-    <div className="flex flex-1 min-h-0 bg-gray-950 text-gray-100 font-sans overflow-hidden selection:bg-gray-500/40">
-      <div>
-        <Sidebar
-          isOpen={isSidebarOpen}
-          onToggle={setIsSidebarOpen}
-          lessons={lessonsListEffective}
-          folders={effectiveFolders}
-          folderActions={folderActions}
-          isListLoading={isListLoading}
-          selectedItemId={selectedItem?.id}
-          expandedSections={expandedSections}
-          onItemSelect={handleItemSelect}
-          onNewLesson={openNewLessonModal}
-          onTrashItem={handleTrashItem}
-          onRestoreItem={handleRestoreItem}
-          onDeleteForever={setLessonToDelete}
-          onDeleteForeverMany={handleDeleteForeverMany}
-          onRenameLesson={handleRenameLesson}
-          onLogout={handleLogout}
-          onToggleSection={handleToggleSection}
-          isMobile={viewport.isMobile}
-        />
-      </div>
-
-      <div className="flex-1 flex flex-col h-full overflow-hidden relative">
-        <div
-          className={`mx-auto w-full p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4 md:pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col h-full min-h-0 transition-[max-width] duration-300 ${
-            pageFocusActive ? 'max-w-none' : shadowingPanelWide ? 'max-w-6xl' : 'max-w-4xl'
-          }`}
-        >
-          <AppHeader
-            isSidebarOpen={isSidebarOpen}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+      <div className="flex flex-1 min-h-0 bg-gray-950 text-gray-100 font-sans overflow-hidden selection:bg-gray-500/40">
+        <div>
+          <Sidebar
+            isOpen={isSidebarOpen}
+            onToggle={setIsSidebarOpen}
+            lessons={lessonsListEffective}
+            folders={effectiveFolders}
+            folderActions={folderActions}
+            isListLoading={isListLoading}
+            selectedItemId={selectedItem?.id}
+            expandedSections={expandedSections}
+            onItemSelect={handleItemSelect}
+            onNewLesson={openNewLessonModal}
+            onTrashItem={handleTrashItem}
+            onRestoreItem={handleRestoreItem}
+            onDeleteForever={setLessonToDelete}
+            onDeleteForeverMany={handleDeleteForeverMany}
+            onRenameLesson={handleRenameLesson}
+            onLogout={handleLogout}
+            onToggleSection={handleToggleSection}
             isMobile={viewport.isMobile}
-            selectedItem={selectedItem}
-            appMode={appMode}
-            onModeChange={handleModeChange}
-            headerItemMenuOpen={headerItemMenuOpen}
-            setHeaderItemMenuOpen={setHeaderItemMenuOpen}
-            headerMenuRef={headerMenuRef}
-            onRenameCurrent={handleHeaderRenameCurrent}
-            transcript={transcript}
-            modeProgress={
-              appMode === 'listen' || transcript.length === 0
-                ? null
-                : completionPercent(
-                    appMode === 'dictation' ? completedSentences : shadowingCompleted,
-                    transcript.length
-                  )
-            }
-            onResetProgress={
-              appMode === 'listen'
-                ? undefined
-                : () => {
-                    handleResetProgress();
-                    setHeaderItemMenuOpen(false);
-                  }
-            }
-            onDeleteCurrent={() => {
-              const id = selectedItem?.id;
-              if (id) void handleTrashItem(id);
-              setHeaderItemMenuOpen(false);
-            }}
           />
+        </div>
 
-          <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-            {!selectedItem && uploadMode === 'idle' && (
-              <WelcomeScreen
-                recentLessons={recentLessons}
-                listenAgainLessons={listenAgainLessons}
-                onSelectLesson={handleItemSelect}
-                onNewLesson={openNewLessonModal}
-                onOpenSidebar={viewport.isMobile ? () => setIsSidebarOpen(true) : undefined}
-              />
-            )}
+        <div className="flex-1 flex flex-col h-full overflow-hidden relative">
+          <div
+            className={`mx-auto w-full p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4 md:pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col h-full min-h-0 transition-[max-width] duration-300 ${
+              pageFocusActive ? 'max-w-none' : shadowingPanelWide ? 'max-w-6xl' : 'max-w-4xl'
+            }`}
+          >
+            <AppHeader
+              isSidebarOpen={isSidebarOpen}
+              onOpenSidebar={() => setIsSidebarOpen(true)}
+              isMobile={viewport.isMobile}
+              selectedItem={selectedItem}
+              appMode={appMode}
+              onModeChange={handleModeChange}
+              headerItemMenuOpen={headerItemMenuOpen}
+              setHeaderItemMenuOpen={setHeaderItemMenuOpen}
+              headerMenuRef={headerMenuRef}
+              onRenameCurrent={handleHeaderRenameCurrent}
+              transcript={transcript}
+              modeProgress={
+                appMode === 'listen' || transcript.length === 0
+                  ? null
+                  : completionPercent(
+                      appMode === 'dictation' ? completedSentences : shadowingCompleted,
+                      transcript.length
+                    )
+              }
+              onResetProgress={
+                appMode === 'listen'
+                  ? undefined
+                  : () => {
+                      handleResetProgress();
+                      setHeaderItemMenuOpen(false);
+                    }
+              }
+              onDeleteCurrent={() => {
+                const id = selectedItem?.id;
+                if (id) void handleTrashItem(id);
+                setHeaderItemMenuOpen(false);
+              }}
+            />
 
-            {uploadMode === 'lesson' && (
-              <NewLessonModal
-                onClose={closeUploadModal}
-                onSubmit={handleLessonCreated}
-                onSubmitMany={handleLessonsCreated}
-                onSubmitYoutube={handleYoutubeLessonCreated}
-                getTakenAudioLessonNames={getTakenAudioLessonNames}
-                folders={effectiveFolders.map((f) => ({ id: f.id, name: folderLabelById.get(f.id) ?? f.name }))}
-                onNotify={(message, type) => setToast({ message, type })}
-              />
-            )}
-
-            {selectedItem && isLessonLoading && (
-              <div
-                className="flex-1 min-h-0 rounded-xl border border-gray-800 bg-gray-900 p-3 md:p-4 space-y-4"
-                aria-busy="true"
-                aria-label="Loading lesson"
-              >
-                {Array.from({ length: 8 }, (_, i) => (
-                  <div key={i} className="flex items-center gap-4">
-                    <div className="skeleton-shimmer h-3 w-6 rounded" />
-                    <div className="skeleton-shimmer h-4 rounded" style={{ width: `${55 + ((i * 37) % 40)}%` }} />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {selectedItem?.type === 'lesson' && !isLessonLoading && (
-              <div key={selectedItem.id} className="flex flex-col flex-1 min-h-0">
-                <LessonView
-                  lesson={selectedItem.data}
-                  lessonId={currentLessonId}
-                  mediaStoragePath={mediaStoragePath}
-                  youtubeVideoId={youtubeVideoId}
-                  mode={appMode}
-                  isPlaying={isPlaying}
-                  duration={duration}
-                  currentTime={currentTime}
-                  clock={clock}
-                  playbackRate={playbackRate}
-                  repeatCount={repeatCount}
-                  onPlayPause={togglePlayPauseLesson}
-                  onSeek={handleSeekLesson}
-                  onSpeedChange={changeSpeed}
-                  onRepeatCountChange={changeRepeatCount}
-                  transcript={transcript}
-                  dictationInputs={dictationInputs}
-                  completedSentences={completedSentences}
-                  scrollContainerRef={scrollContainerRef}
-                  onSentenceClick={handleSentenceClick}
-                  onDictationChange={handleDictationChange}
-                  onDictationKeyDown={handleDictationKeyDown}
-                  onDictationRetry={handleDictationRetry}
-                  onShadowingNext={handleShadowingNextTap}
-                  hideCaptions={hideCaptions}
-                  onToggleHideCaptions={() => setHideCaptions((v) => !v)}
-                  mediaRef={mediaRef}
-                  mediaURL={mediaURL}
-                  isMobile={viewport.isMobile}
-                  setDuration={setDuration}
-                  setIsPlaying={setIsPlaying}
-                  onMediaError={(e) => {
-                    const mediaError = e.currentTarget.error;
-                    console.error('[media] load error', {
-                      code: mediaError?.code,
-                      message: mediaError?.message,
-                      src: e.currentTarget.currentSrc,
-                    });
-                    // code 4 = MEDIA_ERR_SRC_NOT_SUPPORTED: the browser/device can't decode this
-                    // file (e.g. HEVC/H.265 video, which many non-Apple browsers reject even
-                    // though it plays fine on the Mac/Safari that uploaded it).
-                    const message =
-                      mediaError?.code === 4
-                        ? 'This video format is not supported on this device. Try re-encoding it to H.264 MP4.'
-                        : 'Could not load media file.';
-                    setToast({ message, type: 'error' });
-                  }}
-                  onFocusModeChange={setPageFocusActive}
-                  shadowingCompleted={shadowingCompleted}
-                  resumeTarget={resumeTarget}
-                  onResume={handleResume}
-                  onDismissResume={dismissResume}
-                  onShadowingPanelOpenChange={setShadowingPanelWide}
-                />
-              </div>
-            )}
-
+            <LessonStage
+              selectedItem={selectedItem}
+              uploadMode={uploadMode}
+              isLessonLoading={isLessonLoading}
+              isMobile={viewport.isMobile}
+              recentLessons={recentLessons}
+              listenAgainLessons={listenAgainLessons}
+              onSelectLesson={handleItemSelect}
+              onNewLesson={openNewLessonModal}
+              onOpenSidebar={() => setIsSidebarOpen(true)}
+              onCloseUploadModal={closeUploadModal}
+              onLessonCreated={handleLessonCreated}
+              onLessonsCreated={handleLessonsCreated}
+              onYoutubeLessonCreated={handleYoutubeLessonCreated}
+              getTakenAudioLessonNames={getTakenAudioLessonNames}
+              folderOptions={effectiveFolders.map((f) => ({ id: f.id, name: folderLabelById.get(f.id) ?? f.name }))}
+              onNotify={(message, type) => setToast({ message, type })}
+              lessonId={currentLessonId}
+              mediaStoragePath={mediaStoragePath}
+              youtubeVideoId={youtubeVideoId}
+              appMode={appMode}
+              isPlaying={isPlaying}
+              duration={duration}
+              currentTime={currentTime}
+              clock={clock}
+              playbackRate={playbackRate}
+              repeatCount={repeatCount}
+              onPlayPause={togglePlayPauseLesson}
+              onSeek={handleSeekLesson}
+              onSpeedChange={changeSpeed}
+              onRepeatCountChange={changeRepeatCount}
+              transcript={transcript}
+              dictationInputs={dictationInputs}
+              completedSentences={completedSentences}
+              shadowingCompleted={shadowingCompleted}
+              scrollContainerRef={scrollContainerRef}
+              onSentenceClick={handleSentenceClick}
+              onDictationChange={handleDictationChange}
+              onDictationKeyDown={handleDictationKeyDown}
+              onDictationRetry={handleDictationRetry}
+              onShadowingNext={handleShadowingNextTap}
+              hideCaptions={hideCaptions}
+              onToggleHideCaptions={() => setHideCaptions((v) => !v)}
+              mediaRef={mediaRef}
+              mediaURL={mediaURL}
+              setDuration={setDuration}
+              setIsPlaying={setIsPlaying}
+              onFocusModeChange={setPageFocusActive}
+              resumeTarget={resumeTarget}
+              onResume={handleResume}
+              onDismissResume={dismissResume}
+              onShadowingPanelOpenChange={setShadowingPanelWide}
+            />
           </div>
         </div>
-      </div>
 
-      <AppModals
-        lessonToDelete={lessonToDelete}
-        setLessonToDelete={setLessonToDelete}
-        trashDeleteIds={trashDeleteIds}
-        setTrashDeleteIds={setTrashDeleteIds}
-        showCleanupModal={showCleanupModal}
-        setShowCleanupModal={setShowCleanupModal}
-        selectedItem={selectedItem}
-        transcript={transcript}
-        toast={toast}
-        dismissToast={dismissToast}
-        setToast={setToast}
-        handleDeletePermanently={handleDeletePermanently}
-        handleNewLessonWrapper={handleNewLessonWrapper}
-        handleTrashItem={handleTrashItem}
-      />
-    </div>
+        <AppModals
+          lessonToDelete={lessonToDelete}
+          setLessonToDelete={setLessonToDelete}
+          trashDeleteIds={trashDeleteIds}
+          setTrashDeleteIds={setTrashDeleteIds}
+          showCleanupModal={showCleanupModal}
+          setShowCleanupModal={setShowCleanupModal}
+          selectedItem={selectedItem}
+          transcript={transcript}
+          toast={toast}
+          dismissToast={dismissToast}
+          setToast={setToast}
+          handleDeletePermanently={handleDeletePermanently}
+          handleNewLessonWrapper={handleNewLessonWrapper}
+          handleTrashItem={handleTrashItem}
+        />
+      </div>
     </AppShell>
   );
 }
