@@ -7,13 +7,11 @@ import { LoginView } from '@/components/auth/LoginView';
 import { Sidebar } from '@/components/Sidebar';
 import { AppShell } from '@/components/nav/AppNav';
 import { NewLessonModal } from '@/components/NewLessonModal';
-import { CleanupModal } from '@/components/CleanupModal';
 import { AppHeader } from '@/components/AppHeader';
-import { DeleteLessonModal } from '@/components/DeleteLessonModal';
-import { DeleteManyModal } from '@/components/DeleteManyModal';
+import { AppModals, type AppToast } from '@/components/AppModals';
 import { useMediaPlayer } from '@/hooks/useMediaPlayer';
 import { useLessonLogic } from '@/hooks/useLessonLogic';
-import { useFolders } from '@/hooks/useFolders';
+import { useFolderView } from '@/hooks/useFolderView';
 import { useLessonCreateFlow } from '@/hooks/useLessonCreateFlow';
 import { useLessonCompletionModal } from '@/hooks/useLessonCompletionModal';
 import { useResumePositionSaver } from '@/hooks/useResumePositionSaver';
@@ -31,8 +29,6 @@ import { useWelcomeLists } from '@/hooks/useWelcomeLists';
 import { LessonItem, Sentence, type AppMode, type LessonSource } from '@/types';
 import { LessonView } from '@/components/LessonView';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
-import { type ToastAction } from '@/components/Toast';
-import { ToastLayer } from '@/components/ToastLayer';
 import { buildItemSearchString, parseItemFromSearch, pickLatestLessonId } from '@/lib/item-url';
 import { endSlowNow, playRangeStore } from '@/lib/lesson-session';
 
@@ -52,12 +48,7 @@ export default function NodaApp() {
 
   const [uploadMode, setUploadMode] = useState<'idle' | 'lesson'>('idle');
 
-  const [toast, setToast] = useState<{
-    message: string;
-    type: 'success' | 'error' | 'info';
-    action?: ToastAction;
-    durationMs?: number;
-  } | null>(null);
+  const [toast, setToast] = useState<AppToast | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
   const [trashDeleteIds, setTrashDeleteIds] = useState<string[] | null>(null);
@@ -109,57 +100,7 @@ export default function NodaApp() {
     expandSidebarForItem,
   } = useLessonLogic(setMediaFile, setMediaURL);
 
-  const {
-    folders,
-    localOverrides,
-    createFolder,
-    renameFolder,
-    deleteFolder,
-    moveFolder,
-    reorderFolder,
-    moveItem,
-    reorderItem,
-  } = useFolders();
-
-  const effectiveFolders = useMemo(() => {
-    const existingIds = new Set(folders.map((f) => f.id));
-    const merged = folders.map((f) => ({ ...f, ...(localOverrides.folders[f.id] ?? {}) }));
-    for (const [id, ov] of Object.entries(localOverrides.folders)) {
-      if (!existingIds.has(id) && ov.id) {
-        merged.push(ov as import('@/types').SidebarFolder);
-      }
-    }
-    return merged;
-  }, [folders, localOverrides.folders]);
-
-  const folderLabelById = useMemo(() => {
-    const byId = new Map<string, { name: string; parentId: string | null }>();
-    for (const f of effectiveFolders) {
-      byId.set(f.id, { name: f.name, parentId: f.parentId ?? null });
-    }
-    const buildPath = (id: string): string => {
-      const parts: string[] = [];
-      let cur: string | null = id;
-      let guard = 0;
-      while (cur && guard < 4) {
-        guard += 1;
-        const node = byId.get(cur);
-        if (!node) break;
-        parts.push(node.name);
-        cur = node.parentId;
-      }
-      parts.reverse();
-      return parts.join(' . ');
-    };
-    const out = new Map<string, string>();
-    for (const id of byId.keys()) out.set(id, buildPath(id));
-    return out;
-  }, [effectiveFolders]);
-
-  const lessonsListEffective = useMemo(
-    () => lessonsList.map((row) => ({ ...row, ...(localOverrides.items[row.id] ?? {}) })),
-    [lessonsList, localOverrides.items]
-  );
+  const { effectiveFolders, folderLabelById, lessonsListEffective, folderActions } = useFolderView(lessonsList);
 
   const selectedItemRef = useRef(selectedItem);
   selectedItemRef.current = selectedItem;
@@ -330,16 +271,6 @@ export default function NodaApp() {
   const handleToggleSection = useCallback((section: string, expanded: boolean) => {
     setExpandedSections((prev) => ({ ...prev, [section]: expanded }));
   }, [setExpandedSections]);
-
-  const folderActions = useMemo(() => ({
-    createFolder,
-    renameFolder,
-    deleteFolder,
-    moveFolder,
-    reorderFolder,
-    moveItem,
-    reorderItem,
-  }), [createFolder, renameFolder, deleteFolder, moveFolder, reorderFolder, moveItem, reorderItem]);
 
   // Revoke blob URLs whenever mediaURL changes or the app unmounts. handleLoadLesson / handleNewLesson
   // and other paths call setMediaURL without revoking the previous URL; handleMediaUpload revokes in its
@@ -946,58 +877,22 @@ export default function NodaApp() {
         </div>
       </div>
 
-      {lessonToDelete && (
-        <DeleteLessonModal
-          lessonId={lessonToDelete}
-          onCancel={() => setLessonToDelete(null)}
-          onConfirmDelete={async (id) => {
-            try {
-              await handleDeletePermanently(id);
-              if (selectedItem?.id === id) handleNewLessonWrapper();
-            } catch {
-              setToast({
-                message: 'Could not delete this lesson. Check your connection and try again.',
-                type: 'error',
-              });
-              setLessonToDelete(null);
-            }
-          }}
-        />
-      )}
-
-      {trashDeleteIds && trashDeleteIds.length > 0 && (
-        <DeleteManyModal
-          count={trashDeleteIds.length}
-          onCancel={() => setTrashDeleteIds(null)}
-          onConfirm={async () => {
-            const ids = trashDeleteIds;
-            const results = await Promise.allSettled(ids.map((id) => handleDeletePermanently(id)));
-            const succeeded = results.filter((r) => r.status === 'fulfilled').length;
-            const failed = results.length - succeeded;
-            if (selectedItem && ids.includes(selectedItem.id)) handleNewLessonWrapper();
-            setTrashDeleteIds(null);
-            if (failed === 0) {
-              setToast({ message: `Deleted ${succeeded} ${succeeded === 1 ? 'item' : 'items'}.`, type: 'success' });
-            } else {
-              setToast({ message: `Deleted ${succeeded} items; ${failed} failed.`, type: 'error' });
-            }
-          }}
-        />
-      )}
-
-      <CleanupModal
-        isOpen={showCleanupModal}
-        onKeep={() => setShowCleanupModal(false)}
-        lesson={selectedItem ? { id: selectedItem.id, name: selectedItem.data.name } : null}
+      <AppModals
+        lessonToDelete={lessonToDelete}
+        setLessonToDelete={setLessonToDelete}
+        trashDeleteIds={trashDeleteIds}
+        setTrashDeleteIds={setTrashDeleteIds}
+        showCleanupModal={showCleanupModal}
+        setShowCleanupModal={setShowCleanupModal}
+        selectedItem={selectedItem}
         transcript={transcript}
-        onMoveToTrash={async () => {
-          const id = selectedItem?.id;
-          setShowCleanupModal(false);
-          if (id) await handleTrashItem(id);
-        }}
+        toast={toast}
+        dismissToast={dismissToast}
+        setToast={setToast}
+        handleDeletePermanently={handleDeletePermanently}
+        handleNewLessonWrapper={handleNewLessonWrapper}
+        handleTrashItem={handleTrashItem}
       />
-
-      <ToastLayer toast={toast} onClose={dismissToast} />
     </div>
     </AppShell>
   );
