@@ -1,11 +1,17 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/auth/firebase-client';
-import { AppMode, ExpandedSections, type LessonSource } from '@/types';
+import { AppMode, ExpandedSections } from '@/types';
 import { DEFAULT_APP_MODE, DICTATION_SAVE_DEBOUNCE_MS, SAVE_PROGRESS_DELAY_MS } from '@/constants';
 import { parseTranscript } from '@/lib/utils';
 import type { LessonProgressRecord } from '@/lib/progress';
 import { donePercent } from '@/lib/lessonLayout';
+import {
+  RECENT_LESSON_COUNT,
+  lessonRowsShallowEqual,
+  mapLessonsToRows,
+  type LessonRow,
+} from '@/lib/lessonRows';
 import { currentLessonStore } from '@/lib/lesson-session';
 import { listenAgainIds } from '@/lib/listen-again';
 import {
@@ -17,42 +23,7 @@ import {
   touchLessonAccessedFirestore,
   updateLessonProgressFirestore,
   updateShadowingProgressFirestore,
-  type LessonRecord,
 } from '@/lib/db';
-
-/** How many lessons the welcome screen offers under "Continue learning". */
-const RECENT_LESSON_COUNT = 5;
-
-const LESSON_ROW_COMPARE_KEYS = [
-  'id',
-  'name',
-  'language',
-  'folderId',
-  'sortKey',
-  'dictationProgress',
-  'shadowingProgress',
-  'totalSentences',
-  'isTrashed',
-  'hasMedia',
-  'mediaType',
-  'trashedAt',
-] as const;
-
-function lessonRowsShallowEqual(
-  a: readonly Record<string, unknown>[],
-  b: readonly Record<string, unknown>[]
-): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i];
-    const y = b[i];
-    for (const key of LESSON_ROW_COMPARE_KEYS) {
-      if (x[key] !== y[key]) return false;
-    }
-  }
-  return true;
-}
 
 export function useLessonLogic(
   setMediaFile: (file: File | null) => void,
@@ -73,21 +44,7 @@ export function useLessonLogic(
   const currentLessonIdRef = useRef<string | null>(null);
   const lessonLoadGenerationRef = useRef(0);
 
-  const [lessonsList, setLessonsList] = useState<
-    Array<{
-      id: string;
-      name: string;
-      language: string;
-      dictationProgress: number;
-      shadowingProgress: number;
-      totalSentences: number;
-      isTrashed: boolean;
-      hasMedia: boolean;
-      mediaType: 'audio' | 'video';
-      source: LessonSource;
-      trashedAt?: number;
-    }>
-  >([]);
+  const [lessonsList, setLessonsList] = useState<LessonRow[]>([]);
   const [isListLoading, setIsListLoading] = useState(true);
   /** True between picking a lesson and its transcript/progress being in state. */
   const [isLessonLoading, setIsLessonLoading] = useState(false);
@@ -136,29 +93,6 @@ export function useLessonLogic(
 
   const transcript = useMemo(() => parseTranscript(transcriptText), [transcriptText]);
 
-  const mapLessonsToRows = useCallback((lessons: LessonRecord[]) => {
-    const rows = lessons.map((l) => {
-      return {
-        id: l.id,
-        name: l.name,
-        language: 'en',
-        folderId: l.folderId ?? null,
-        sortKey: l.sortKey,
-        // Counts from the small lesson doc; pre-split docs still carry the maps.
-        dictationProgress: donePercent(l.dictationDone, l.completedSentences, l.totalSentences),
-        shadowingProgress: donePercent(l.shadowingDone, l.progress?.shadowing?.completed, l.totalSentences),
-        totalSentences: l.totalSentences ?? 0,
-        isTrashed: !!l.isTrashed,
-        hasMedia: !!(l.mediaUrl || l.mediaPath || l.mediaFile || l.youtubeVideoId),
-        mediaType: l.mediaType ?? 'audio',
-        source: l.source ?? 'upload',
-        trashedAt: l.trashedAt,
-      };
-    });
-    rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    return rows;
-  }, []);
-
   useEffect(() => {
     const auth = getFirebaseAuth();
     let listUnsubscribe: (() => void) | null = null;
@@ -179,7 +113,14 @@ export function useLessonLogic(
         listUnsubscribe = subscribeLessonsFirestore(
           (lessons) => {
             const next = mapLessonsToRows(lessons);
-            setLessonsList((prev) => (lessonRowsShallowEqual(prev, next) ? prev : next));
+            setLessonsList((prev) =>
+              lessonRowsShallowEqual(
+                prev as unknown as Record<string, unknown>[],
+                next as unknown as Record<string, unknown>[]
+              )
+                ? prev
+                : next
+            );
             const recent = lessons.filter((l) => !l.isTrashed).slice(0, RECENT_LESSON_COUNT).map((l) => l.id);
             setRecentLessonIds((prev) => (prev.join() === recent.join() ? prev : recent));
             const again = listenAgainIds(
@@ -216,7 +157,7 @@ export function useLessonLogic(
       unsubAuth();
       listUnsubscribe?.();
     };
-  }, [mapLessonsToRows]);
+  }, []);
 
   const progressSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dictationSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

@@ -1,0 +1,74 @@
+import { donePercent } from '@/lib/lessonLayout';
+import type { LessonRecord } from '@/lib/db';
+import type { LessonSource } from '@/types';
+
+/** How many lessons the welcome screen offers under "Continue learning". */
+export const RECENT_LESSON_COUNT = 5;
+
+export interface LessonRow {
+  id: string;
+  name: string;
+  language: string;
+  folderId?: string | null;
+  sortKey?: number;
+  dictationProgress: number;
+  shadowingProgress: number;
+  totalSentences: number;
+  isTrashed: boolean;
+  hasMedia: boolean;
+  mediaType: 'audio' | 'video';
+  source: LessonSource;
+  trashedAt?: number;
+}
+
+export const LESSON_ROW_COMPARE_KEYS = [
+  'id',
+  'name',
+  'language',
+  'folderId',
+  'sortKey',
+  'dictationProgress',
+  'shadowingProgress',
+  'totalSentences',
+  'isTrashed',
+  'hasMedia',
+  'mediaType',
+  'trashedAt',
+] as const;
+
+export function lessonRowsShallowEqual(
+  a: readonly Record<string, unknown>[],
+  b: readonly Record<string, unknown>[]
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    for (const key of LESSON_ROW_COMPARE_KEYS) {
+      if (x[key] !== y[key]) return false;
+    }
+  }
+  return true;
+}
+
+export function mapLessonsToRows(lessons: LessonRecord[]): LessonRow[] {
+  const rows: LessonRow[] = lessons.map((l) => ({
+    id: l.id,
+    name: l.name,
+    language: 'en',
+    folderId: l.folderId ?? null,
+    sortKey: l.sortKey,
+    // Counts from the small lesson doc; pre-split docs still carry the maps.
+    dictationProgress: donePercent(l.dictationDone, l.completedSentences, l.totalSentences),
+    shadowingProgress: donePercent(l.shadowingDone, l.progress?.shadowing?.completed, l.totalSentences),
+    totalSentences: l.totalSentences ?? 0,
+    isTrashed: !!l.isTrashed,
+    hasMedia: !!(l.mediaUrl || l.mediaPath || l.mediaFile || l.youtubeVideoId),
+    mediaType: l.mediaType ?? 'audio',
+    source: l.source ?? 'upload',
+    trashedAt: l.trashedAt,
+  }));
+  rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  return rows;
+}
