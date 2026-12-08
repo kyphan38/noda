@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
-import { getFirebaseAuth } from '@/lib/auth/firebase-client';
+import { watchUid } from '@/lib/auth/uid-hint';
 import {
   createSidebarFolderFirestore,
   deleteSidebarFolderFirestore,
@@ -116,13 +115,12 @@ export function useFolders(): UseFoldersResult {
   );
 
   useEffect(() => {
-    const auth = getFirebaseAuth();
     let unsubFolders: (() => void) | null = null;
 
-    const unsubAuth = onAuthStateChanged(auth, (user) => {
+    const unsubAuth = watchUid((uid) => {
       unsubFolders?.();
       unsubFolders = null;
-      if (!user) {
+      if (!uid) {
         setFolders([]);
         setLocalFolderOverrides({});
         setLocalItemOverrides({});

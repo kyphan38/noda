@@ -27,7 +27,6 @@ const nextConfig: NextConfig = {
     unoptimized: true, // Required for static export
   },
   output: 'export',
-  transpilePackages: ['motion'],
 };
 
 export default nextConfig;

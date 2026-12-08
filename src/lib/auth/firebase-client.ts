@@ -1,16 +1,19 @@
 "use client";
 
 import { FirebaseApp, FirebaseOptions, getApp, getApps, initializeApp } from "firebase/app";
-import { Auth, getAuth } from "firebase/auth";
+import { Auth, getAuth, onAuthStateChanged } from "firebase/auth";
 import {
   Firestore,
-  enableIndexedDbPersistence,
-  enableMultiTabIndexedDbPersistence,
   getFirestore,
+  initializeFirestore,
+  memoryLocalCache,
+  persistentLocalCache,
+  persistentMultipleTabManager,
 } from "firebase/firestore";
 import { FirebaseStorage, getStorage } from "firebase/storage";
 import { Functions, getFunctions } from "firebase/functions";
 
+import { markAuthKnown } from "@/lib/auth/uid-hint";
 import { DB_ID } from "@/lib/firebase-db-id";
 
 /**
@@ -56,7 +59,6 @@ let cachedAuth: Auth | null = null;
 let cachedFirestore: Firestore | null = null;
 let cachedStorage: FirebaseStorage | null = null;
 let cachedFunctions: Functions | null = null;
-let persistenceInitPromise: Promise<void> | null = null;
 
 export function getFirebaseApp(): FirebaseApp {
   if (cachedApp) return cachedApp;
@@ -68,37 +70,9 @@ export function getFirebaseApp(): FirebaseApp {
 export function getFirebaseAuth(): Auth {
   if (cachedAuth) return cachedAuth;
   cachedAuth = getAuth(getFirebaseApp());
+  // From auth's first answer on, data access stops using last session's uid.
+  if (typeof window !== "undefined") onAuthStateChanged(cachedAuth, markAuthKnown);
   return cachedAuth;
-}
-
-async function initFirestoreOfflinePersistence(db: Firestore): Promise<void> {
-  if (typeof window === "undefined") return;
-  if (persistenceInitPromise) return persistenceInitPromise;
-
-  persistenceInitPromise = (async () => {
-    try {
-      await enableMultiTabIndexedDbPersistence(db);
-      return;
-    } catch (err) {
-      const code = (err as { code?: string } | null)?.code;
-      if (code === "failed-precondition") {
-        try {
-          await enableIndexedDbPersistence(db);
-          return;
-        } catch (fallbackErr) {
-          const fallbackCode = (fallbackErr as { code?: string } | null)?.code;
-          if (fallbackCode === "failed-precondition" || fallbackCode === "unimplemented") {
-            return;
-          }
-          throw fallbackErr;
-        }
-      }
-      if (code === "unimplemented") return;
-      throw err;
-    }
-  })();
-
-  return persistenceInitPromise;
 }
 
 export function getFirebaseFirestore(): Firestore {
@@ -106,8 +80,27 @@ export function getFirebaseFirestore(): Firestore {
   // Named database (not `(default)`) - see `lib/firebase-db-id.ts`. Offline
   // cache is keyed by database id, so switching ids starts from an empty
   // cache and refetches from the network on first load.
-  cachedFirestore = getFirestore(getFirebaseApp(), DB_ID);
-  void initFirestoreOfflinePersistence(cachedFirestore);
+  const app = getFirebaseApp();
+  if (typeof window === "undefined") {
+    cachedFirestore = getFirestore(app, DB_ID);
+    return cachedFirestore;
+  }
+  try {
+    // Offline cache shared by every open tab.
+    cachedFirestore = initializeFirestore(
+      app,
+      { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) },
+      DB_ID,
+    );
+  } catch (err) {
+    // Safari private mode blocks IndexedDB: in-memory cache.
+    console.warn("[firebase] persistent cache unavailable, using memory cache", err);
+    try {
+      cachedFirestore = initializeFirestore(app, { localCache: memoryLocalCache() }, DB_ID);
+    } catch {
+      cachedFirestore = getFirestore(app, DB_ID);
+    }
+  }
   return cachedFirestore;
 }
 

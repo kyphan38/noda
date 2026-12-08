@@ -8,6 +8,12 @@
         "allowed-user.ts"
       ]
     },
+    {
+      "name": "pwa",
+      "files": [
+        "public/sw-core.js"
+      ]
+    },
     "errors",
     "safety",
     "theme"

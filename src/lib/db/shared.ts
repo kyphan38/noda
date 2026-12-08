@@ -1,12 +1,14 @@
 // Firestore refs, paths and record converters shared by the db modules.
 import { doc } from 'firebase/firestore';
 import { getFirebaseAuth, getFirebaseFirestore } from '@/lib/auth/firebase-client';
+import { pendingUidHint } from '@/lib/auth/uid-hint';
 import { LESSON_CONTENT_DOC_ID } from '@/lib/lessonLayout';
 import type { LessonRecord, FirestoreLessonRecord } from './types';
 
 /** Full lesson row stored in IndexedDB (includes File blob when present). */
 export const getCurrentUidOrThrow = (): string => {
-  const uid = getFirebaseAuth().currentUser?.uid;
+  // While auth is still loading, last session's uid: reads come from the cache at once.
+  const uid = getFirebaseAuth().currentUser?.uid || pendingUidHint();
   if (!uid) {
     throw new Error('Authenticated Firebase user is required');
   }
