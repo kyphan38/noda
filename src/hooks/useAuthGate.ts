@@ -16,9 +16,20 @@ export type AuthState = 'loading' | 'authenticated' | 'unauthorized';
  * With last session's uid on this device, the page shows at once without
  * waiting for Firebase Auth; only a signed-out answer shows the sign-in screen.
  */
+// Last answer in this page load. Every page has its own gate, so without it a tab
+// tap first renders nothing and the page appears a moment later, outside the
+// navigation (no blank frame, and AppShell's ViewTransition can crossfade). Unset
+// on the first load, so hydration still matches the static HTML.
+let known: AuthState | null = null;
+
+function remember(state: AuthState, set: (s: AuthState) => void) {
+  known = state;
+  set(state);
+}
+
 export function useAuthGate() {
-  const [isMounted, setIsMounted] = useState(false);
-  const [authState, setAuthState] = useState<AuthState>('loading');
+  const [isMounted, setIsMounted] = useState(() => known !== null);
+  const [authState, setAuthState] = useState<AuthState>(() => known ?? 'loading');
   const hint = useSyncExternalStore(noSubscribe, readUidHint, () => '');
   const isE2EMode =
     process.env.NODE_ENV !== 'production' &&
@@ -28,7 +39,7 @@ export function useAuthGate() {
     setIsMounted(true);
 
     if (isE2EMode) {
-      setAuthState('authenticated');
+      remember('authenticated', setAuthState);
       return;
     }
 
@@ -36,22 +47,22 @@ export function useAuthGate() {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!hasAllowlistConfig()) {
         writeUidHint(user?.uid ?? null);
-        setAuthState(user ? 'authenticated' : 'unauthorized');
+        remember(user ? 'authenticated' : 'unauthorized', setAuthState);
         return;
       }
       if (!user) {
         writeUidHint(null);
-        setAuthState('unauthorized');
+        remember('unauthorized', setAuthState);
         return;
       }
       if (isAllowedUser(user)) {
         writeUidHint(user.uid);
-        setAuthState('authenticated');
+        remember('authenticated', setAuthState);
         return;
       }
       writeUidHint(null);
       await signOut(auth);
-      setAuthState('unauthorized');
+      remember('unauthorized', setAuthState);
     });
     return () => unsub();
   }, [isE2EMode]);
@@ -59,7 +70,7 @@ export function useAuthGate() {
   const logout = useCallback(async () => {
     writeUidHint(null);
     await signOut(getFirebaseAuth());
-    setAuthState('unauthorized');
+    remember('unauthorized', setAuthState);
   }, []);
 
   const shownState: AuthState = authState === 'loading' && hint ? 'authenticated' : authState;

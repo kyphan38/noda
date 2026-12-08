@@ -129,6 +129,38 @@
 }
 
 /* Keep last: the system "reduce motion" setting turns all of it off. */
+/* Tab tap (shared/motion/tabTransition): the page crossfades, the tab bar and
+   rail stay still. Leaving is shorter than coming. */
+::view-transition {
+  pointer-events: none;
+}
+:root[data-vt='tab']::view-transition-old(root) {
+  animation: 120ms ease-in both vt-fade-out;
+}
+:root[data-vt='tab']::view-transition-new(root) {
+  animation: 180ms var(--ease-soft) both vt-fade-in;
+}
+::view-transition-group(tab-bar),
+::view-transition-group(tab-rail),
+::view-transition-new(tab-bar),
+::view-transition-new(tab-rail) {
+  animation: none;
+}
+::view-transition-old(tab-bar),
+::view-transition-old(tab-rail) {
+  display: none;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
