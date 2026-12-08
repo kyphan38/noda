@@ -9,7 +9,8 @@
       ]
     },
     "errors",
-    "safety"
+    "safety",
+    "theme"
   ],
   "functions": [
     {
