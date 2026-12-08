@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   GoogleAuthProvider,
+  browserPopupRedirectResolver,
   getRedirectResult,
   signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
+  type Auth,
 } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/auth/firebase-client";
 import { EMULATOR_EMAIL, USE_EMULATORS } from "@/lib/emulator";
@@ -44,6 +46,40 @@ function signInMessage(err: unknown): string {
   }
 }
 
+// Set right before a redirect sign-in and cleared once its result is in, so
+// the login page skips getRedirectResult (and the iframe it loads) otherwise.
+const REDIRECT_FLAG = "noda.authRedirect";
+
+function hasRedirectFlag(): boolean {
+  try {
+    return sessionStorage.getItem(REDIRECT_FLAG) === "1";
+  } catch {
+    return true; // no storage: check, as before
+  }
+}
+
+function clearRedirectFlag() {
+  try {
+    sessionStorage.removeItem(REDIRECT_FLAG);
+  } catch {
+    // No storage: nothing to clear.
+  }
+}
+
+async function redirectSignIn(auth: Auth, provider: GoogleAuthProvider) {
+  try {
+    sessionStorage.setItem(REDIRECT_FLAG, "1");
+  } catch {
+    // No storage: hasRedirectFlag already returns true.
+  }
+  try {
+    await signInWithRedirect(auth, provider, browserPopupRedirectResolver);
+  } catch (err) {
+    clearRedirectFlag();
+    throw err;
+  }
+}
+
 type LoginViewProps = {
   appName: string;
   subtitle?: string;
@@ -56,10 +92,18 @@ export function LoginView({ appName, subtitle }: LoginViewProps) {
   // Back from a redirect sign-in: success goes through onAuthStateChanged in
   // app/page.tsx, only errors need showing here.
   useEffect(() => {
-    getRedirectResult(getFirebaseAuth()).catch((err) => {
-      console.warn("[auth] redirect result failed", err);
-      setError(signInMessage(err));
-    });
+    // Only after our own redirect: the resolver loads the Google sign-in iframe.
+    if (!hasRedirectFlag()) return;
+    setLoading(true);
+    getRedirectResult(getFirebaseAuth(), browserPopupRedirectResolver)
+      .catch((err) => {
+        console.warn("[auth] redirect result failed", err);
+        setError(signInMessage(err));
+      })
+      .finally(() => {
+        clearRedirectFlag();
+        setLoading(false);
+      });
   }, []);
 
   const onGoogleSignIn = async () => {
@@ -86,14 +130,14 @@ export function LoginView({ appName, subtitle }: LoginViewProps) {
     const sameDomainHandler = auth.config.authDomain === window.location.host;
     try {
       if (sameDomainHandler && prefersRedirect()) {
-        await signInWithRedirect(auth, provider);
+        await redirectSignIn(auth, provider);
         return; // the page navigates away
       }
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
     } catch (err) {
       if (sameDomainHandler && errorCode(err) === "auth/popup-blocked") {
         try {
-          await signInWithRedirect(auth, provider);
+          await redirectSignIn(auth, provider);
           return;
         } catch (redirectErr) {
           setError(signInMessage(redirectErr));

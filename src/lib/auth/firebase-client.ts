@@ -1,7 +1,16 @@
 "use client";
 
 import { FirebaseApp, FirebaseOptions, getApp, getApps, initializeApp } from "firebase/app";
-import { Auth, connectAuthEmulator, getAuth, onAuthStateChanged } from "firebase/auth";
+import {
+  Auth,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  connectAuthEmulator,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  onAuthStateChanged,
+} from "firebase/auth";
 import {
   Firestore,
   connectFirestoreEmulator,
@@ -90,9 +99,27 @@ export function getFirebaseApp(): FirebaseApp {
   return cachedApp;
 }
 
+/**
+ * Auth without a popup/redirect resolver (same as logi): with one, every open
+ * loads the Google sign-in iframe (~135KB) and waits for it before reporting
+ * the signed-in user. LoginView passes the resolver to sign-in calls.
+ * Persistence is the list getAuth uses, so existing sessions stay.
+ */
+function createAuth(firebase: FirebaseApp): Auth {
+  if (typeof window === "undefined") return getAuth(firebase);
+  try {
+    return initializeAuth(firebase, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+    });
+  } catch {
+    // Hot reload: auth already exists for this app.
+    return getAuth(firebase);
+  }
+}
+
 export function getFirebaseAuth(): Auth {
   if (cachedAuth) return cachedAuth;
-  cachedAuth = getAuth(getFirebaseApp());
+  cachedAuth = createAuth(getFirebaseApp());
   const auth = cachedAuth;
   connectOnce(auth, () => connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }));
   // From auth's first answer on, data access stops using last session's uid.
