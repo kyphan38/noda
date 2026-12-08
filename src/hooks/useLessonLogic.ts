@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
-import { getFirebaseAuth } from '@/lib/auth/firebase-client';
+import { watchUid } from '@/lib/auth/uid-hint';
 import { AppMode, ExpandedSections } from '@/types';
 import { DEFAULT_APP_MODE, DICTATION_SAVE_DEBOUNCE_MS, SAVE_PROGRESS_DELAY_MS } from '@/constants';
 import { parseTranscript } from '@/lib/utils';
@@ -94,14 +93,13 @@ export function useLessonLogic(
   const transcript = useMemo(() => parseTranscript(transcriptText), [transcriptText]);
 
   useEffect(() => {
-    const auth = getFirebaseAuth();
     let listUnsubscribe: (() => void) | null = null;
 
-    const unsubAuth = onAuthStateChanged(auth, (user) => {
+    const unsubAuth = watchUid((uid) => {
       listUnsubscribe?.();
       listUnsubscribe = null;
 
-      if (!user) {
+      if (!uid) {
         setLessonsList([]);
         setIsListLoading(false);
         return;

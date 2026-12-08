@@ -20,3 +20,9 @@ functions/lib/
 
 # Background music sources (uploaded to Storage defaults/bgm)
 media/
+
+# emulator (npm run emu)
+/.emulator/
+/.emulator-data/
+firebase-debug.log*
+firestore-debug.log*
