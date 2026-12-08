@@ -5,10 +5,12 @@ import Image from "next/image";
 import {
   GoogleAuthProvider,
   getRedirectResult,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
 } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/auth/firebase-client";
+import { EMULATOR_EMAIL, USE_EMULATORS } from "@/lib/emulator";
 
 /** iPhone, iPad (iPadOS says "Macintosh") or the home-screen app. */
 function prefersRedirect(): boolean {
@@ -64,6 +66,19 @@ export function LoginView({ appName, subtitle }: LoginViewProps) {
     setLoading(true);
     setError(null);
     const auth = getFirebaseAuth();
+    // Emulator: sign in at once with a fake Google token (the emulator accepts
+    // unsigned JSON). No popup, no real account.
+    if (USE_EMULATORS) {
+      try {
+        const token = JSON.stringify({ sub: "dev-noda", email: EMULATOR_EMAIL, email_verified: true });
+        await signInWithCredential(auth, GoogleAuthProvider.credential(token));
+      } catch (err) {
+        setError(signInMessage(err));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     // Redirect only works when the auth handler is on this same domain

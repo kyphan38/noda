@@ -1,20 +1,33 @@
 "use client";
 
 import { FirebaseApp, FirebaseOptions, getApp, getApps, initializeApp } from "firebase/app";
-import { Auth, getAuth, onAuthStateChanged } from "firebase/auth";
+import { Auth, connectAuthEmulator, getAuth, onAuthStateChanged } from "firebase/auth";
 import {
   Firestore,
+  connectFirestoreEmulator,
   getFirestore,
   initializeFirestore,
   memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from "firebase/firestore";
-import { FirebaseStorage, getStorage } from "firebase/storage";
-import { Functions, getFunctions } from "firebase/functions";
+import { FirebaseStorage, connectStorageEmulator, getStorage } from "firebase/storage";
+import { Functions, connectFunctionsEmulator, getFunctions } from "firebase/functions";
 
 import { markAuthKnown } from "@/lib/auth/uid-hint";
 import { DB_ID } from "@/lib/firebase-db-id";
+import { EMULATOR_PROJECT_ID, USE_EMULATORS } from "@/lib/emulator";
+
+// Hot reload re-runs this module but the SDK keeps its instances, and a second
+// connect*Emulator call on a started instance throws: connect each one once.
+const emulatorConnected: WeakSet<object> = ((globalThis as { __nodaEmu?: WeakSet<object> }).__nodaEmu ??=
+  new WeakSet());
+
+function connectOnce(target: object, connect: () => void): void {
+  if (!USE_EMULATORS || emulatorConnected.has(target)) return;
+  emulatorConnected.add(target);
+  connect();
+}
 
 /**
  * On the real domain, authDomain is the app's own host (vercel.json proxies
@@ -31,6 +44,16 @@ function resolveAuthDomain(fallback: string | undefined): string | undefined {
 }
 
 function readFirebaseConfig(): FirebaseOptions {
+  // Emulator mode needs no real project config (see lib/emulator.ts).
+  if (USE_EMULATORS) {
+    return {
+      apiKey: "demo-key",
+      authDomain: `${EMULATOR_PROJECT_ID}.firebaseapp.com`,
+      projectId: EMULATOR_PROJECT_ID,
+      appId: "demo-app",
+      storageBucket: `${EMULATOR_PROJECT_ID}.appspot.com`,
+    };
+  }
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
   const authDomain = resolveAuthDomain(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim());
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
@@ -70,6 +93,8 @@ export function getFirebaseApp(): FirebaseApp {
 export function getFirebaseAuth(): Auth {
   if (cachedAuth) return cachedAuth;
   cachedAuth = getAuth(getFirebaseApp());
+  const auth = cachedAuth;
+  connectOnce(auth, () => connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }));
   // From auth's first answer on, data access stops using last session's uid.
   if (typeof window !== "undefined") onAuthStateChanged(cachedAuth, markAuthKnown);
   return cachedAuth;
@@ -81,13 +106,16 @@ export function getFirebaseFirestore(): Firestore {
   // cache is keyed by database id, so switching ids starts from an empty
   // cache and refetches from the network on first load.
   const app = getFirebaseApp();
-  if (typeof window === "undefined") {
-    cachedFirestore = getFirestore(app, DB_ID);
-    return cachedFirestore;
-  }
+  const db = typeof window === "undefined" ? getFirestore(app, DB_ID) : createBrowserFirestore(app);
+  connectOnce(db, () => connectFirestoreEmulator(db, "127.0.0.1", 8080));
+  cachedFirestore = db;
+  return db;
+}
+
+function createBrowserFirestore(app: FirebaseApp): Firestore {
   try {
     // Offline cache shared by every open tab.
-    cachedFirestore = initializeFirestore(
+    return initializeFirestore(
       app,
       { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) },
       DB_ID,
@@ -96,17 +124,18 @@ export function getFirebaseFirestore(): Firestore {
     // Safari private mode blocks IndexedDB: in-memory cache.
     console.warn("[firebase] persistent cache unavailable, using memory cache", err);
     try {
-      cachedFirestore = initializeFirestore(app, { localCache: memoryLocalCache() }, DB_ID);
+      return initializeFirestore(app, { localCache: memoryLocalCache() }, DB_ID);
     } catch {
-      cachedFirestore = getFirestore(app, DB_ID);
+      return getFirestore(app, DB_ID);
     }
   }
-  return cachedFirestore;
 }
 
 export function getFirebaseStorage(): FirebaseStorage {
   if (cachedStorage) return cachedStorage;
   cachedStorage = getStorage(getFirebaseApp());
+  const storage = cachedStorage;
+  connectOnce(storage, () => connectStorageEmulator(storage, "127.0.0.1", 9199));
   return cachedStorage;
 }
 
@@ -124,5 +153,9 @@ const FUNCTIONS_REGION = "asia-southeast1";
 export function getFirebaseFunctions(): Functions {
   if (cachedFunctions) return cachedFunctions;
   cachedFunctions = getFunctions(getFirebaseApp(), FUNCTIONS_REGION);
+  // Never send emulator tokens to the real functions. AI calls need the
+  // Functions emulator, which npm run emu does not start.
+  const fns = cachedFunctions;
+  connectOnce(fns, () => connectFunctionsEmulator(fns, "127.0.0.1", 5001));
   return cachedFunctions;
 }

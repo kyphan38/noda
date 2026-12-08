@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "dev:e2e": "PORT=3010 NEXT_PUBLIC_E2E_MODE=true next dev",
+    "dev:emu": "NEXT_PUBLIC_USE_EMULATORS=1 NEXT_PUBLIC_ALLOWED_EMAIL=dev@noda.test NEXT_PUBLIC_ALLOWED_USER_UID= next dev",
+    "emu": "node scripts/emu-rules.mjs && firebase --config firebase.emu.json emulators:start --only auth,firestore,storage --project demo-noda --import=.emulator-data --export-on-exit=.emulator-data",
+    "seed": "node scripts/seed-emu.mjs",
     "build": "next build",
     "preview": "npx serve@latest out",
     "lint": "eslint .",
