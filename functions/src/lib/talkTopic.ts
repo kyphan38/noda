@@ -1,4 +1,4 @@
-import { findInternalData } from "./internalData";
+import { findInternalData } from "../shared/safety/internal-data";
 
 /**
  * Talk topic: the pure parts of `talkTopic` (request check, prompt, parsing).

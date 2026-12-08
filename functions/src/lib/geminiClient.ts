@@ -13,7 +13,7 @@ import { GoogleGenAI, MediaResolution, ThinkingLevel, type Content, type Schema 
 import { SHADOWING_ANALYSIS_RESPONSE_SCHEMA } from "../prompts/shadowingAnalysisPrompt";
 import { summarizeUsage } from "./geminiUsage";
 import { noLongDash } from "./text";
-import { logAiCost } from "./aiCostLog";
+import { logAiCost } from "../shared/server/ai-cost-log";
 
 let genAI: GoogleGenAI | null = null;
 

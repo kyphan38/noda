@@ -1,7 +1,7 @@
+// Generated from _shared/modules/safety/internal-data.ts. Edit there, then run: ws kit sync
 // Signs of real company or customer data in text the learner sends to AI.
-// The learner works at a bank: internal names, card and account numbers must never
-// leave their machine. Copied from navi/functions/src/internalData.ts; the same code as
-// src/lib/talk/internal-data.ts in this app (src/lib/talk/internal-data.test.ts keeps them equal).
+// Internal names, card and account numbers must never leave their machine.
+// Pure: usable in both browser ("modules") and Cloud Functions ("functions").
 
 /** Luhn checksum, the check digit rule of card numbers. */
 function luhn(digits: string): boolean {

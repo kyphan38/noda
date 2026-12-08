@@ -1,3 +1,4 @@
+// Generated from _shared/modules/ai/ai-cost.ts. Edit there, then run: ws kit sync
 /**
  * Cost of Gemini calls, kept per month in the `aiUsage/{YYYY-MM}` doc.
  * Pure: no Firebase, no React. The same file is copied into every ws/app app

@@ -8,6 +8,27 @@
         "allowed-user.ts"
       ]
     },
-    "errors"
+    "errors",
+    "safety"
+  ],
+  "functions": [
+    {
+      "name": "ai",
+      "files": [
+        "ai-cost.ts"
+      ]
+    },
+    {
+      "name": "server",
+      "files": [
+        "ai-cost-log.ts"
+      ]
+    },
+    {
+      "name": "safety",
+      "files": [
+        "internal-data.ts"
+      ]
+    }
   ]
 }
