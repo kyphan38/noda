@@ -1,5 +1,6 @@
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
+import './motion.css';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import { ErrorReporter } from '@/shared/errors/reportErrors';
