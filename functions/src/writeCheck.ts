@@ -47,7 +47,7 @@ export const writeCheck = onCall(
     } catch (e) {
       throw new HttpsError("invalid-argument", e instanceof Error ? e.message : "Bad request.");
     }
-    const found = findInternalData(`${req.promptText}\n${req.text}`);
+    const found = findInternalData([req.promptText, req.prior, ...req.goals, req.text].join("\n"));
     if (found.length > 0) throw new HttpsError("invalid-argument", `Remove ${found.join(", ")} first.`);
 
     const db = getFirestore(getApp(), NODA_DB_ID);
@@ -79,7 +79,7 @@ export const writeCheck = onCall(
             thinkingLow: true,
             label: "writeCheck",
           });
-          const parsed = parseWriteCheck(raw, req.text);
+          const parsed = parseWriteCheck(raw, req);
           if (attempt === 1 && tooManyLost(parsed.check.marks.length, parsed.lost)) throw new WriteShapeError(`${parsed.lost} marks did not fit.`);
           check = parsed.check;
         } catch (e) {
@@ -94,7 +94,9 @@ export const writeCheck = onCall(
         if (doc?.check && doc.first) return { first: doc.first, check: doc.check };
         const now = Date.now();
         // "My text" stays on the device until this moment, so the piece may be new here: write it whole.
-        const { writingId: id, text, ...about } = req;
+        // Goals, earlier parts and the usual mistake only serve the prompt.
+        const { writingId: id, text, kind, channel, promptText, level } = req;
+        const about = { kind, ...(channel ? { channel } : {}), promptText, level };
         tx.set(
           ref,
           { id, ...about, text, ...done, status: "checked", createdAt: doc?.createdAt ?? now, updatedAt: now, checkedAt: now, checkingUntil: FieldValue.delete(), claimId: FieldValue.delete() },

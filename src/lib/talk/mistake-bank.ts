@@ -38,13 +38,15 @@ export const PATTERN_LABELS: Record<string, string> = {
   collocation: 'Word partners',
   vietlish: 'Word-for-word from Vietnamese',
   tone: 'Tone',
+  spelling: 'Spelling',
+  linking: 'Linking ideas',
   punctuation: 'Punctuation',
   run_on: 'Two sentences stuck together',
   register: 'Too formal or too casual',
 };
 
 /** Only from writing. A typed or spoken answer cannot show them, so they are not in the warm-up. */
-const WRITE_ONLY = new Set(['punctuation', 'run_on', 'register']);
+const WRITE_ONLY = new Set(['spelling', 'linking', 'punctuation', 'run_on', 'register']);
 
 export const patternLabel = (p: string) => PATTERN_LABELS[p] ?? p;
 

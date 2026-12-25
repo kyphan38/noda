@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { findInternalData } from '@/lib/talk/internal-data';
 import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, scoreOf } from './marks';
 import { finishedPieces, helpOffer, ownWords, paragraphs, partAfter, pickNewer, redoOffer, waitingParts, withPrior } from './progress';
-import { joinParts, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
+import { checkExtras, joinParts, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
 import { findSmells } from './smell';
 import type { Outcome, WriteCheck, WriteHelp, WriteMark, Writing } from './types';
 
@@ -167,5 +167,16 @@ describe('prompts', () => {
   it('uses the same smell list as the server', () => {
     const app = readFileSync('src/lib/write/smell.ts', 'utf8');
     expect(app.slice(app.indexOf('\n') + 1)).toBe(readFileSync('functions/src/lib/smell.ts', 'utf8'));
+  });
+});
+
+describe('checkExtras', () => {
+  const w = { promptId: 'late-migration', kind: 'work' as const };
+  it('sends the goals for a whole text and the last small part, never for one part or paragraph', () => {
+    expect(checkExtras(w).goals).toHaveLength(3);
+    expect(checkExtras({ ...w, step: 1, prior: 'a' })).toEqual({ goals: [] });
+    expect(checkExtras({ ...w, step: 2, prior: 'a b' })).toMatchObject({ prior: 'a b', goals: expect.arrayContaining(['Put the new date first.']) });
+    expect(checkExtras({ ...w, part: 1 })).toEqual({ goals: [] });
+    expect(checkExtras({ kind: 'own' })).toEqual({ goals: [] });
   });
 });

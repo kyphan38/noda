@@ -10,7 +10,12 @@ export type Span = { start: number; end: number };
 export type WriteMark = { sentence: Span; at: Span; pattern: string; hint: string; right: string; why: string };
 export type WritePolish = { sentence: Span; better: string; why: string };
 export type WriteGap = { sentence: Span; vi: string; en: string; example: string };
-export type WriteCheck = { marks: WriteMark[]; polish: WritePolish[]; gaps: WriteGap[]; order: string; question: string; good: string };
+/** `ask`: a question that helps to add a missing goal. */
+export type WriteGoal = { goal: string; met: boolean; ask: string };
+/** `quote` (from the text) says something else than `task` (from the task). */
+export type WriteFact = { quote: string; task: string };
+/** `goals` and `facts` are missing on older checks. */
+export type WriteCheck = { marks: WriteMark[]; polish: WritePolish[]; gaps: WriteGap[]; goals?: WriteGoal[]; facts?: WriteFact[]; order: string; question: string; good: string };
 
 /**
  * How much to write at once, and how much help there is. 1: one or two sentences, checked

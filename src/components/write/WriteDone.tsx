@@ -16,7 +16,14 @@ export function WriteDone({ piece, before, onNext, onAgain }: { piece: Writing; 
   const offer = redoOffer(piece);
   const next = partAfter(piece);
   const whole = withPrior(piece);
-  const line = [score.marks > 0 ? `${score.self} of ${score.marks} fixed by yourself` : 'Nothing to fix', `${ownWords(piece)}% your own words`].join(' · ');
+  const goals = piece.check?.goals ?? [];
+  const met = goals.filter((g) => g.met).length;
+  const clean = met === goals.length && !piece.check?.facts?.length;
+  const line = [
+    score.marks > 0 ? `${score.self} of ${score.marks} fixed by yourself` : clean ? 'Nothing to fix' : 'No mistakes marked',
+    ...(goals.length > 0 ? [`${met} of ${goals.length} goals in the first try`] : []),
+    `${ownWords(piece)}% your own words`,
+  ].join(' · ');
 
   const copy = async () => {
     try {

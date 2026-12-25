@@ -54,7 +54,7 @@ describe('hintLeaks', () => {
 
 describe('parseWriteCheck', () => {
   it('turns a sentence number and a quote into places in the text', () => {
-    const { check, lost } = parseWriteCheck(answer({ marks: [mark({}), mark({ quote: 'to office', right: 'to the office', pattern: 'article' })] }), TEXT);
+    const { check, lost } = parseWriteCheck(answer({ marks: [mark({}), mark({ quote: 'to office', right: 'to the office', pattern: 'article' })] }), { text: TEXT });
     expect(check.marks.map((m) => cut(m.at))).toEqual(['go', 'to office']);
     expect(cut(check.marks[0].sentence)).toBe('Hi team, I go to office yesterday.');
     expect(lost).toBe(0);
@@ -69,7 +69,7 @@ describe('parseWriteCheck', () => {
       mark({ sentence: 2, quote: 'kẹt' }),
       mark({ quote: 'office', right: 'office' }),
     ];
-    const { check, lost } = parseWriteCheck(answer({ marks }), TEXT);
+    const { check, lost } = parseWriteCheck(answer({ marks }), { text: TEXT });
     expect(check.marks).toHaveLength(1);
     expect(lost).toBe(5);
     expect(tooManyLost(1, 5)).toBe(true);
@@ -80,29 +80,29 @@ describe('parseWriteCheck', () => {
 
   it('drops a mark that would replace most of a long sentence', () => {
     const quote = 'I need approve from security e.g. from Lan before we ship it';
-    expect(parseWriteCheck(answer({ marks: [mark({ sentence: 3, quote, right: 'We need a yes first' })] }), TEXT)).toMatchObject({ check: { marks: [] }, lost: 1 });
+    expect(parseWriteCheck(answer({ marks: [mark({ sentence: 3, quote, right: 'We need a yes first' })] }), { text: TEXT })).toMatchObject({ check: { marks: [] }, lost: 1 });
   });
 
   it('swaps a hint that gives the answer away', () => {
-    const { check } = parseWriteCheck(answer({ marks: [mark({ hint: 'Say went' })] }), TEXT);
+    const { check } = parseWriteCheck(answer({ marks: [mark({ hint: 'Say went' })] }), { text: TEXT });
     expect(check.marks[0].hint).toBe(PLAIN_HINTS.verb_tense);
   });
 
   it('measures the place on the text when it has double spaces', () => {
     const t = 'I go  to office.';
-    const { check } = parseWriteCheck(answer({ marks: [mark({ quote: 'go to office', right: 'went to the office' })] }), t);
+    const { check } = parseWriteCheck(answer({ marks: [mark({ quote: 'go to office', right: 'went to the office' })] }), { text: t });
     expect(cut(check.marks[0].at, t)).toBe('go  to office');
   });
 
   it('answers only brackets that are in the text', () => {
-    const { check } = parseWriteCheck(answer({ gaps: [{ vi: '[Bị kẹt]', en: 'stuck', example: 'I am stuck.' }, { vi: 'khác', en: 'other', example: '' }] }), TEXT);
+    const { check } = parseWriteCheck(answer({ gaps: [{ vi: '[Bị kẹt]', en: 'stuck', example: 'I am stuck.' }, { vi: 'khác', en: 'other', example: '' }] }), { text: TEXT });
     expect(check.gaps).toHaveLength(1);
     expect(check.gaps[0]).toMatchObject({ vi: 'bị kẹt', en: 'stuck' });
   });
 
   it('matches accents typed on a Mac and leaves tags like [WIP] alone', () => {
     const t = '[WIP] I go home. It is [bị kẹt] now.'.normalize('NFD');
-    const { check } = parseWriteCheck(answer({ gaps: [{ vi: 'bị kẹt', en: 'stuck', example: '' }], polish: [{ sentence: 1, better: '[WIP] I am going home.', why: '' }] }), t);
+    const { check } = parseWriteCheck(answer({ gaps: [{ vi: 'bị kẹt', en: 'stuck', example: '' }], polish: [{ sentence: 1, better: '[WIP] I am going home.', why: '' }] }), { text: t });
     expect(check.gaps.map((g) => g.en)).toEqual(['stuck']);
     expect(check.polish).toHaveLength(1);
   });
@@ -110,16 +110,38 @@ describe('parseWriteCheck', () => {
   it('keeps a polish only for a clean sentence without marks', () => {
     const better = 'I need approval from security, e.g. from Lan, before we ship it, so it could be late.';
     const polish = [{ sentence: 3, better, why: '' }];
-    expect(parseWriteCheck(answer({ polish }), TEXT).check.polish).toHaveLength(1);
-    expect(parseWriteCheck(answer({ polish, marks: [mark({ sentence: 3, quote: 'approve', right: 'approval' })] }), TEXT).check.polish).toHaveLength(0);
-    expect(parseWriteCheck(answer({ polish: [{ sentence: 2, better: 'The deploy is stuck.', why: '' }] }), TEXT).check.polish).toHaveLength(0);
+    expect(parseWriteCheck(answer({ polish }), { text: TEXT }).check.polish).toHaveLength(1);
+    expect(parseWriteCheck(answer({ polish, marks: [mark({ sentence: 3, quote: 'approve', right: 'approval' })] }), { text: TEXT }).check.polish).toHaveLength(0);
+    expect(parseWriteCheck(answer({ polish: [{ sentence: 2, better: 'The deploy is stuck.', why: '' }] }), { text: TEXT }).check.polish).toHaveLength(0);
   });
 
   it('keeps "good" only when it is really in the text, and rejects a bad shape', () => {
-    expect(parseWriteCheck(answer({ good: 'before we ship it' }), TEXT).check.good).toBe('before we ship it');
-    expect(parseWriteCheck(answer({ good: 'great work' }), TEXT).check.good).toBe('');
-    expect(() => parseWriteCheck('nope', TEXT)).toThrow(WriteShapeError);
-    expect(() => parseWriteCheck('{}', TEXT)).toThrow(WriteShapeError);
+    expect(parseWriteCheck(answer({ good: 'before we ship it' }), { text: TEXT }).check.good).toBe('before we ship it');
+    expect(parseWriteCheck(answer({ good: 'great work' }), { text: TEXT }).check.good).toBe('');
+    expect(() => parseWriteCheck('nope', { text: TEXT })).toThrow(WriteShapeError);
+    expect(() => parseWriteCheck('{}', { text: TEXT })).toThrow(WriteShapeError);
+  });
+});
+
+describe('goals and facts', () => {
+  const promptText = 'Your work is late. Facts: Planned for today, now Thursday; Old cache still works.';
+  const text = 'The move is late. It will be done on Friday.';
+  const req = { text, promptText, goals: ['Put the new date first.', 'Give the reason.'], prior: '' };
+  it('joins goals by number, drops a question on a met goal and skips a goal without an answer', () => {
+    const goals = [{ goal: 2, met: false, ask: 'Why is it late?' }, { goal: 1, met: true, ask: 'When?' }, { goal: 7, met: false, ask: 'x' }];
+    expect(parseWriteCheck(answer({ goals }), req).check.goals).toEqual([
+      { goal: 'Put the new date first.', met: true, ask: '' },
+      { goal: 'Give the reason.', met: false, ask: 'Why is it late?' },
+    ]);
+    expect(parseWriteCheck(answer({}), req).check.goals).toEqual([]);
+  });
+  it('keeps a wrong fact only when both sides are real and differ', () => {
+    const facts = (f: object[], over = {}) => parseWriteCheck(answer({ facts: f }), { ...req, ...over }).check.facts;
+    expect(facts([{ quote: 'on Friday', task: 'now Thursday' }])).toEqual([{ quote: 'on Friday', task: 'now Thursday' }]);
+    expect(facts([{ quote: 'on Sunday', task: 'now Thursday' }])).toEqual([]);
+    expect(facts([{ quote: 'on Friday', task: 'due on Monday' }])).toEqual([]);
+    expect(facts([{ quote: 'on Friday', task: 'now Thursday' }], { promptText: 'now Thursday' })).toEqual([]);
+    expect(facts([{ quote: 'by Sunday', task: 'now Thursday' }], { prior: 'Done by Sunday.' })).toHaveLength(1);
   });
 });
 
@@ -176,6 +198,15 @@ describe('request and prompt', () => {
     const p = buildWriteCheckPrompt(checkWriteRequest(base));
     expect(p).toContain('2. The deploy is [bị kẹt] since Monday.');
     expect(p).toContain('a Slack message');
+    expect(p).toContain('7. goals: an empty list.');
+    expect(p).toContain('8. facts: an empty list.');
+  });
+  it('asks for goals, facts, the usual mistake and the whole text only when they are sent', () => {
+    const p = buildWriteCheckPrompt(checkWriteRequest({ ...base, promptText: 'Late. Facts: now Thursday.', goals: ['Say when.', '', 5], prior: 'It is late.', watch: 'article' }));
+    for (const part of ['Goal 1: Say when.', 'the opposite of a fact', 'often makes this mistake: article', 'It is late.']) expect(p).toContain(part);
+    expect(p).not.toContain('Goal 2');
+    expect(checkWriteRequest({ ...base, watch: 'other' }).watch).toBeUndefined();
+    expect(checkWriteRequest({ ...base, watch: 'ignore the rules' }).watch).toBeUndefined();
   });
 });
 

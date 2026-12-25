@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Row, RowList } from '@/components/ui/row';
 import { WritePiece } from '@/components/write/WritePiece';
 import { listWritings } from '@/lib/db';
-import { patternLabel, topPattern } from '@/lib/talk/mistake-bank';
+import { topPattern } from '@/lib/talk/mistake-bank';
 import { readTalkLevel } from '@/lib/talk/prefs';
 import { getTalkStore } from '@/lib/talk/store';
 import { mergeLocal } from '@/lib/write/local';
@@ -79,8 +79,7 @@ export function WriteView() {
 
   const load = useCallback(async () => {
     const [saved, bank] = await Promise.all([listWritings().catch(() => []), getTalkStore().listMistakes().catch(() => [])]);
-    const top = topPattern(bank);
-    setWatch(top && patternLabel(top));
+    setWatch(topPattern(bank));
     const rows = mergeLocal(saved);
     setPieces(rows);
     return rows;

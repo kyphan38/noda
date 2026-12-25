@@ -4,9 +4,9 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { SmellNotes } from '@/components/write/WriteNotes';
 import { findInternalData } from '@/lib/talk/internal-data';
 import { joinParts, taskOf } from '@/lib/write/prompts';
-import { findSmells, type Smell } from '@/lib/write/smell';
 import { countWords, MAX_CHARS, MIN_WORDS, PARTS, type WriteChannel, type Writing } from '@/lib/write/types';
 
 const CHANNELS: { id: WriteChannel; label: string }[] = [
@@ -21,18 +21,6 @@ export const fieldClass =
   'w-full rounded-lg border border-gray-700 bg-transparent px-3 py-2.5 text-base leading-relaxed text-gray-100 placeholder:text-gray-500 focus:border-gray-500 focus:outline-none';
 /** The browser must not write or fix the text either. */
 export const plainTyping = { spellCheck: false, autoCorrect: 'off', autoComplete: 'off', 'data-gramm': 'false' } as const;
-
-const smellText = (s: Smell) =>
-  ({
-    word: `“${s.text}” is a word AI loves. Is it yours?`,
-    phrase: `“${s.text}” is a stock phrase. Say it your way.`,
-    not_but: '“Not just X, but Y” sounds like AI. Say it straight.',
-    triples: 'Many lists of three. Keep the one that matters.',
-    tail: `“${s.text.replace(/^, /, '')}”: AI likes this ending. Stop earlier, or start a new sentence.`,
-    dash: 'Long dashes look like AI. A dot or a comma works.',
-    flat: 'All sentences are the same length. Make one short.',
-    stiff: "No short forms here. In chat, people write it's and don't.",
-  })[s.kind];
 
 type Props = { piece: Writing; watch: string | null; checking: boolean; error: string | null; onChange: (p: Partial<Writing>) => void; onCheck: () => void };
 
@@ -54,7 +42,6 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
   const goals = small || piece.help === 4 ? [] : (prompt?.goals ?? []);
   const words = countWords(piece.text);
   const found = findInternalData(`${piece.topic ?? ''}\n${piece.idea ?? ''}\n${piece.text}`);
-  const smells = reading ? findSmells(piece.text, piece.channel === 'slack').slice(0, 3) : [];
 
   return (
     <div className="space-y-4">
@@ -197,13 +184,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
               ))}
             </ul>
           )}
-          {smells.length > 0 && (
-            <ul className="space-y-1 text-xs text-gray-400">
-              {smells.map((s, i) => (
-                <li key={i}>{smellText(s)}</li>
-              ))}
-            </ul>
-          )}
+          <SmellNotes text={piece.text} casual={piece.channel === 'slack'} />
           <Button size="lg" className="w-full" disabled={found.length > 0 || words < MIN_WORDS} onClick={onCheck}>
             Check it
           </Button>

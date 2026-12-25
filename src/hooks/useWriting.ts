@@ -18,7 +18,7 @@ const isEmpty = (w: Writing) => w.status === 'draft' && !w.text.trim() && !w.ide
 const maySave = (w: Writing) => (w.kind !== 'own' || !!w.check) && findInternalData(`${w.topic ?? ''}\n${w.idea ?? ''}\n${w.text}`).length === 0;
 
 /** One open piece: on this device at once, in Firestore after a short pause. */
-export function useWriting(initial: Writing) {
+export function useWriting(initial: Writing, watch: string | null) {
   const [piece, setPiece] = useState(initial);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +85,7 @@ export function useWriting(initial: Writing) {
     };
     try {
       await Promise.race([flush(), new Promise((r) => setTimeout(r, SAVE_WAIT_MS))]);
-      done(await requestWriteCheck(latest.current));
+      done(await requestWriteCheck(latest.current, watch));
     } catch (e) {
       // The reply may be lost while the server did save the check.
       const saved = isConnectionError(e) ? await getWriting(latest.current.id).catch(() => null) : null;
@@ -94,7 +94,7 @@ export function useWriting(initial: Writing) {
     } finally {
       setChecking(false);
     }
-  }, [change, flush]);
+  }, [change, flush, watch]);
 
   const remove = useCallback(async () => {
     gone.current = true;

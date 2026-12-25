@@ -7,6 +7,7 @@ import { WRITE_CHECK_FUNCTION_NAME } from '@/constants';
 import { getFirebaseFirestore, getFirebaseFunctions } from '@/lib/auth/firebase-client';
 import { addFixes, type TalkMistake } from '@/lib/talk/mistake-bank';
 import { marksToFixes } from '@/lib/write/marks';
+import { checkExtras } from '@/lib/write/prompts';
 import type { WriteCheck, Writing } from '@/lib/write/types';
 import { getCurrentUidOrThrow, stripUndefinedForFirestore } from './shared';
 
@@ -59,8 +60,9 @@ export async function bankWriting(w: Writing): Promise<void> {
   });
 }
 
-export async function requestWriteCheck(w: Writing): Promise<{ first: string; check: WriteCheck }> {
+/** `watch`: the mistake to look for first. */
+export async function requestWriteCheck(w: Writing, watch: string | null): Promise<{ first: string; check: WriteCheck }> {
   const call = httpsCallable<object, { first: string; check: WriteCheck }>(getFirebaseFunctions(), WRITE_CHECK_FUNCTION_NAME, { timeout: CHECK_CLIENT_TIMEOUT_MS });
   const { id: writingId, kind, channel, promptText, level, text } = w;
-  return (await call({ writingId, kind, ...(channel ? { channel } : {}), promptText, level, text })).data;
+  return (await call({ writingId, kind, ...(channel ? { channel } : {}), promptText, level, text, ...checkExtras(w), ...(watch ? { watch } : {}) })).data;
 }

@@ -4,7 +4,7 @@
 // Every text here goes through findSmells in a test.
 import { LIFE_FORMS } from './forms-life';
 import { WORK_FORMS } from './forms-work';
-import type { WriteChannel, WriteHelp, Writing } from './types';
+import { PARTS, type WriteChannel, type WriteHelp, type Writing } from './types';
 
 export type WriteGroup = 'daily' | 'people' | 'services' | 'chat' | 'email' | 'plain' | 'code' | 'tickets' | 'incidents' | 'ops' | 'plans' | 'career';
 export const WRITE_GROUPS: { id: WriteGroup; label: string; side: 'Life' | 'Work' }[] = [
@@ -76,3 +76,13 @@ export function promptTextOf(p: WritePrompt, step?: number, prior = ''): string 
 /** Parts go on one line in a chat, and on their own lines in an email, a PR or a ticket. */
 export const joinParts = (parts: readonly string[], channel?: WriteChannel) =>
   parts.map((t) => t.trim()).filter(Boolean).join(channel === undefined || channel === 'slack' ? ' ' : '\n');
+
+/**
+ * What the check needs besides the text: the goals, and for the last small part the parts
+ * before it. An earlier part, or one paragraph written again, is not judged on the whole task.
+ */
+export function checkExtras(w: Pick<Writing, 'promptId' | 'topic' | 'kind' | 'step' | 'prior' | 'part'>): { goals: string[]; prior?: string } {
+  const last = w.step === undefined || w.step === PARTS - 1;
+  if (!last || w.part !== undefined) return { goals: [] };
+  return { goals: taskOf(w)?.goals ?? [], ...(w.prior ? { prior: w.prior } : {}) };
+}

@@ -344,9 +344,13 @@ nặng, và hay lỗi bàn phím trên iPhone.
 |---|---|---|
 | **B1** (xong 2026-12-25) | `writeCheck`, bộ lọc mùi AI, task ai-evals. Chưa có UI | 10 bài mẫu (tự soạn, có lỗi kiểu người Việt): mọi dấu đặt đúng chỗ, không gợi ý nào lộ đáp án, không gợi ý nào dính bộ lọc |
 | **B2** (xong 2026-12-25) | Trang Write: 3 nhóm, khoảng 40 đề có mục tiêu, 3 mức trợ giúp, dòng ý chính, tự đọc lại, viết, Check, tự sửa, bản cuối, lưu, tiếp tục bài dở | Viết trọn một bài trên điện thoại và máy tính; tắt tab ở mỗi bước rồi mở lại vẫn còn |
-| **B3** (xong 2026-12-25, trừ việc chấm lỗi `Watch:` trước) | Lỗi vào kho chung, dòng `Watch:`, Today có bài viết dở | Sai mạo từ khi viết thì gặp lại trong Today |
+| **B3** (xong 2026-12-25) | Lỗi vào kho chung, dòng `Watch:`, Today có bài viết dở | Sai mạo từ khi viết thì gặp lại trong Today |
 | **B4** | Tóm tắt bài nghe, viết lại cùng loại sau 7 ngày, ghép câu, link bài mẫu, xu hướng, cụm từ gắn sao, từ tiếng Việt thiếu, giọng của bạn | Sau 4 bài thấy được xu hướng |
 | **B5** | Viết rồi nói lại trong Talk | Từ một bài viết đi được tới nói |
+
+**Chấm nội dung (xong 2026-12-25).** `writeCheck` nhận thêm `goals`, `prior`, `watch` và trả thêm `goals` (`Done` / `Missing` kèm câu hỏi)
+và `facts` (chỗ viết khác dữ kiện của đề). Thêm loại lỗi `spelling`, `linking`. Lỗi ở `Watch:` được tìm trước. Ở Small steps, lần chấm phần 3
+xem luôn cả bài (gửi kèm `prior`), nên không tốn thêm lượt AI, và sửa được cả hai phần trước. Vẫn không có điểm số.
 
 Sau B3 nên **dừng, dùng thật khoảng 2 tuần**, rồi mới quyết định B4 và B5.
 

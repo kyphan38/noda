@@ -10,6 +10,7 @@ import { WriteEditor } from '@/components/write/WriteEditor';
 import { WriteFinal } from '@/components/write/WriteFinal';
 import { useNavFocus } from '@/hooks/useNavFocus';
 import { useWriting } from '@/hooks/useWriting';
+import { patternLabel } from '@/lib/talk/mistake-bank';
 import { assemble, buildCards } from '@/lib/write/marks';
 import { titleOf } from '@/lib/write/title';
 import type { CardResult, Writing } from '@/lib/write/types';
@@ -20,7 +21,7 @@ type Props = { initial: Writing; watch: string | null; before?: Writing; onAgain
 export function WritePiece({ initial, watch, before, onAgain, onNext, onPieces, onBack }: Props) {
   useNavFocus(true);
   const confirm = useConfirm();
-  const { piece, checking, error, change, check, remove } = useWriting(initial);
+  const { piece, checking, error, change, check, remove } = useWriting(initial, watch);
   const cards = useMemo(() => (piece.first && piece.check ? buildCards(piece.first, piece.check) : []), [piece.first, piece.check]);
   const results = piece.results ?? [];
 
@@ -47,12 +48,12 @@ export function WritePiece({ initial, watch, before, onAgain, onNext, onPieces, 
 
       {(piece.kind !== 'own' || piece.check) && <h2 className="text-base font-medium text-gray-100">{titleOf(piece)}</h2>}
 
-      {piece.status === 'draft' && <WriteEditor piece={piece} watch={watch} checking={checking} error={error} onChange={change} onCheck={() => void check()} />}
+      {piece.status === 'draft' && <WriteEditor piece={piece} watch={watch && patternLabel(watch)} checking={checking} error={error} onChange={change} onCheck={() => void check()} />}
       {piece.status === 'checked' && results.length < cards.length && (
         <WriteCards key={results.length} card={cards[results.length]} at={results.length} total={cards.length} free={piece.help === 4} onDone={finishCard} />
       )}
       {piece.status === 'checked' && results.length >= cards.length && (
-        <WriteFinal piece={piece} onChange={(text) => change({ text })} onFinish={() => change({ status: 'done', doneAt: Date.now() })} />
+        <WriteFinal piece={piece} onChange={change} onFinish={() => change({ status: 'done', doneAt: Date.now() })} />
       )}
       {piece.status === 'done' && (
         <WriteDone
