@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+
+import { findSmells, newSmells } from '../../../functions/src/lib/smell';
+import {
+  buildWriteCheckPrompt,
+  checkWriteRequest,
+  findOnce,
+  hintLeaks,
+  parseWriteCheck,
+  PLAIN_HINTS,
+  polishKeepsVoice,
+  splitSentences,
+  tooManyLost,
+  WriteShapeError,
+} from '../../../functions/src/lib/writeCheck';
+
+const TEXT = "Hi team, I go to office yesterday. The deploy is [bị kẹt] since Monday.\nI need approve from security e.g. from Lan before we ship it, so it can be late.";
+const cut = (s: { start: number; end: number }, t = TEXT) => t.slice(s.start, s.end);
+const answer = (over: object = {}) => JSON.stringify({ marks: [], polish: [], gaps: [], question: '', good: '', ...over });
+const mark = (over: object) => ({ sentence: 1, quote: 'go', right: 'went', hint: 'When was this?', why: 'Past', pattern: 'verb_tense', ...over });
+
+describe('splitSentences', () => {
+  it('splits on ends and new lines, not on short forms, versions or list numbers', () => {
+    expect(splitSentences(TEXT).map((s) => cut(s))).toEqual([
+      'Hi team, I go to office yesterday.',
+      'The deploy is [bị kẹt] since Monday.',
+      'I need approve from security e.g. from Lan before we ship it, so it can be late.',
+    ]);
+    const list = '1. Restart v1.2 now.\n- check logs\n\n...';
+    expect(splitSentences(list).map((s) => cut(s, list))).toEqual(['Restart v1.2 now.', 'check logs']);
+  });
+});
+
+describe('findOnce', () => {
+  it('finds whole words that appear exactly once', () => {
+    expect(findOnce('I have a plan', 'a')).toBe(7);
+    expect(findOnce('a dog and a cat', 'a')).toBeNull();
+    expect(findOnce("it's its own", 'it')).toBeNull();
+    expect(findOnce('I don\u2019t know', "don't know")).toBe(2);
+    expect(findOnce('it\u2019s its own', 'it')).toBeNull();
+    expect(findOnce('Go now', 'go now')).toBe(0);
+    expect(findOnce('abc', '')).toBeNull();
+  });
+});
+
+describe('hintLeaks', () => {
+  it('blocks a content word of the answer but allows small words', () => {
+    expect(hintLeaks('Use approval here', 'approve', 'approval')).toBe(true);
+    expect(hintLeaks("Use 'approval' here", 'approve', 'approval')).toBe(true);
+    expect(hintLeaks('a, an or the?', 'to office', 'to the office')).toBe(false);
+    expect(hintLeaks('approve is a verb', 'approve', 'approval')).toBe(false);
+  });
+});
+
+describe('parseWriteCheck', () => {
+  it('turns a sentence number and a quote into places in the text', () => {
+    const { check, lost } = parseWriteCheck(answer({ marks: [mark({}), mark({ quote: 'to office', right: 'to the office', pattern: 'article' })] }), TEXT);
+    expect(check.marks.map((m) => cut(m.at))).toEqual(['go', 'to office']);
+    expect(cut(check.marks[0].sentence)).toBe('Hi team, I go to office yesterday.');
+    expect(lost).toBe(0);
+  });
+
+  it('drops what does not fit: bad number, unknown quote, overlap, brackets, no change', () => {
+    const marks = [
+      mark({ quote: 'I go' }),
+      mark({}),
+      mark({ sentence: 9 }),
+      mark({ quote: 'walked' }),
+      mark({ sentence: 2, quote: 'kẹt' }),
+      mark({ quote: 'office', right: 'office' }),
+    ];
+    const { check, lost } = parseWriteCheck(answer({ marks }), TEXT);
+    expect(check.marks).toHaveLength(1);
+    expect(lost).toBe(5);
+    expect(tooManyLost(1, 5)).toBe(true);
+    expect(tooManyLost(3, 1)).toBe(false);
+    expect(tooManyLost(0, 1)).toBe(true);
+    expect(tooManyLost(0, 0)).toBe(false);
+  });
+
+  it('drops a mark that would replace most of a long sentence', () => {
+    const quote = 'I need approve from security e.g. from Lan before we ship it';
+    expect(parseWriteCheck(answer({ marks: [mark({ sentence: 3, quote, right: 'We need a yes first' })] }), TEXT)).toMatchObject({ check: { marks: [] }, lost: 1 });
+  });
+
+  it('swaps a hint that gives the answer away', () => {
+    const { check } = parseWriteCheck(answer({ marks: [mark({ hint: 'Say went' })] }), TEXT);
+    expect(check.marks[0].hint).toBe(PLAIN_HINTS.verb_tense);
+  });
+
+  it('measures the place on the text when it has double spaces', () => {
+    const t = 'I go  to office.';
+    const { check } = parseWriteCheck(answer({ marks: [mark({ quote: 'go to office', right: 'went to the office' })] }), t);
+    expect(cut(check.marks[0].at, t)).toBe('go  to office');
+  });
+
+  it('answers only brackets that are in the text', () => {
+    const { check } = parseWriteCheck(answer({ gaps: [{ vi: '[Bị kẹt]', en: 'stuck', example: 'I am stuck.' }, { vi: 'khác', en: 'other', example: '' }] }), TEXT);
+    expect(check.gaps).toHaveLength(1);
+    expect(check.gaps[0]).toMatchObject({ vi: 'bị kẹt', en: 'stuck' });
+  });
+
+  it('matches accents typed on a Mac and leaves tags like [WIP] alone', () => {
+    const t = '[WIP] I go home. It is [bị kẹt] now.'.normalize('NFD');
+    const { check } = parseWriteCheck(answer({ gaps: [{ vi: 'bị kẹt', en: 'stuck', example: '' }], polish: [{ sentence: 1, better: '[WIP] I am going home.', why: '' }] }), t);
+    expect(check.gaps.map((g) => g.en)).toEqual(['stuck']);
+    expect(check.polish).toHaveLength(1);
+  });
+
+  it('keeps a polish only for a clean sentence without marks', () => {
+    const better = 'I need approval from security, e.g. from Lan, before we ship it, so it could be late.';
+    const polish = [{ sentence: 3, better, why: '' }];
+    expect(parseWriteCheck(answer({ polish }), TEXT).check.polish).toHaveLength(1);
+    expect(parseWriteCheck(answer({ polish, marks: [mark({ sentence: 3, quote: 'approve', right: 'approval' })] }), TEXT).check.polish).toHaveLength(0);
+    expect(parseWriteCheck(answer({ polish: [{ sentence: 2, better: 'The deploy is stuck.', why: '' }] }), TEXT).check.polish).toHaveLength(0);
+  });
+
+  it('keeps "good" only when it is really in the text, and rejects a bad shape', () => {
+    expect(parseWriteCheck(answer({ good: 'before we ship it' }), TEXT).check.good).toBe('before we ship it');
+    expect(parseWriteCheck(answer({ good: 'great work' }), TEXT).check.good).toBe('');
+    expect(() => parseWriteCheck('nope', TEXT)).toThrow(WriteShapeError);
+    expect(() => parseWriteCheck('{}', TEXT)).toThrow(WriteShapeError);
+  });
+});
+
+describe('polishKeepsVoice', () => {
+  const mine = 'We can not ship it today because the test is still red.';
+  it('allows a small change and stops a rewrite, a longer text or a machine phrase', () => {
+    expect(polishKeepsVoice(mine, "We can't ship it today because the test is still red.")).toBe(true);
+    expect(polishKeepsVoice(mine, 'Unfortunately, our release has been postponed owing to failing checks.')).toBe(false);
+    expect(polishKeepsVoice(mine, `${mine} We will fix the test and try to ship it again tomorrow.`)).toBe(false);
+    expect(polishKeepsVoice(mine, 'It is crucial that we can not ship it today because the test is red.')).toBe(false);
+    expect(polishKeepsVoice(mine, mine)).toBe(false);
+    expect(polishKeepsVoice('Is it ok?', 'Would it be ok for you if we moved it to tomorrow?')).toBe(false);
+    expect(polishKeepsVoice('It is crucial that we can not ship it today because of the red test.', 'Sorry, no release now, checks keep failing.')).toBe(false);
+  });
+  it('lets a stock phrase go', () => {
+    expect(polishKeepsVoice('Please do not hesitate to contact me if you have any questions.', 'Let me know if you have any questions.')).toBe(true);
+  });
+});
+
+describe('smells', () => {
+  const kinds = (t: string, casual = false) => findSmells(t, casual).map((s) => s.kind);
+  it('finds machine words, phrases and patterns', () => {
+    expect(kinds('Furthermore, this is crucial.')).toEqual(['word', 'word']);
+    expect(kinds('I hope this message finds you well.')).toEqual(['phrase']);
+    expect(kinds("This is not just a fix, it's a new start.")).toContain('not_but');
+    expect(kinds('It is fast, safe, and simple. We plan, build, and ship.')).toEqual(['triples']);
+    expect(kinds(`Done ${String.fromCharCode(0x2014)} finally`)).toEqual(['dash']);
+  });
+  it('leaves normal text alone', () => {
+    expect(kinds("Hey, the build broke again. I'm looking at it, should be ok by 3pm. Can you wait, or do you need it now?", true)).toEqual([]);
+    expect(kinds('I bought eggs, milk and bread.')).toEqual([]);
+  });
+  it('calls a chat message without short forms stiff', () => {
+    const t = 'I am late. I will not join. It is a bad day.';
+    expect(kinds(t, true)).toEqual(['stiff']);
+    expect(kinds(t)).toEqual([]);
+  });
+  it('does not blame a suggestion for the words the learner used', () => {
+    expect(newSmells('It is crucial.', "It's crucial.")).toEqual([]);
+    expect(newSmells('It is big.', "It's crucial.")).toHaveLength(1);
+  });
+});
+
+describe('request and prompt', () => {
+  const base = { writingId: 'w-abc', kind: 'work', channel: 'slack', promptText: 'Say it is late', level: 'B2', text: TEXT };
+  it('checks the id, kind and size, and keeps the text as it is', () => {
+    expect(checkWriteRequest({ ...base, text: `  ${TEXT}` }).text).toBe(`  ${TEXT}`);
+    expect(() => checkWriteRequest({ ...base, writingId: '../x' })).toThrow();
+    expect(() => checkWriteRequest({ ...base, kind: 'poem' })).toThrow();
+    expect(() => checkWriteRequest({ ...base, text: 'too short' })).toThrow(/25 words/);
+    expect(() => checkWriteRequest({ ...base, text: 'word '.repeat(700) })).toThrow(/3000/);
+  });
+  it('numbers the sentences and names the channel', () => {
+    const p = buildWriteCheckPrompt(checkWriteRequest(base));
+    expect(p).toContain('2. The deploy is [bị kẹt] since Monday.');
+    expect(p).toContain('a Slack message');
+  });
+});

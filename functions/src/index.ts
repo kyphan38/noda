@@ -22,3 +22,4 @@ export { talkWrap } from "./talkWrap";
 export { talkHint } from "./talkHint";
 export { talkSpeech } from "./talkSpeech";
 export { talkSpeak } from "./talkSpeak";
+export { writeCheck } from "./writeCheck";
