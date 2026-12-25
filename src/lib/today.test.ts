@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { reviewText, suggestLesson, suggestTalk } from './today';
+import { reviewText, suggestLesson, suggestTalk, suggestWriting } from './today';
 import type { TalkSession, TalkTopic } from './talk/types';
+import { WRITE_PROMPTS } from './write/prompts';
+import type { Writing } from './write/types';
 
 const NOW = Date.UTC(2026, 11, 25, 5);
 const lesson = (id: string, lastAccessed: number, extra = {}) => ({ id, name: `Lesson ${id}`, lastAccessed, totalSentences: 4, ...extra });
@@ -37,5 +39,25 @@ describe('reviewText', () => {
     expect(reviewText(8, 4)).toBe('8 lines · 4 mistakes');
     expect(reviewText(1, 0)).toBe('1 line');
     expect(reviewText(0, 0)).toBeNull();
+  });
+});
+
+describe('suggestWriting', () => {
+  const piece = (over: Partial<Writing>) => ({ id: 'w-1', promptId: 'cafe', promptText: '', text: '', status: 'draft', updatedAt: 1, ...over }) as Writing;
+  it('goes on with the last unfinished piece', () => {
+    expect(suggestWriting([piece({ status: 'done', updatedAt: 9 }), piece({ id: 'w-2', promptId: 'dish', updatedAt: 5 })], NOW)).toEqual({ text: 'Food you miss', href: '/write/?id=w-2' });
+  });
+  it('goes on with the next small part', () => {
+    expect(suggestWriting([piece({ status: 'done', step: 0, help: 1 })], NOW)).toEqual({ text: 'A place you go to often, part 2', href: '/write/?prompt=cafe' });
+  });
+  it('gives a task not written yet, from another group each day', () => {
+    const first = suggestWriting([], NOW);
+    const id = new URLSearchParams(first.href.split('?')[1]).get('prompt')!;
+    expect(suggestWriting([piece({ promptId: id, status: 'done' })], NOW).href).not.toBe(first.href);
+    const groupOf = (href: string) => WRITE_PROMPTS.find((p) => href.endsWith(`=${p.id}`))?.group;
+    expect(new Set([0, 1, 2].map((d) => groupOf(suggestWriting([], NOW + d * 86_400_000).href))).size).toBe(3);
+  });
+  it('starts over when every task is written', () => {
+    expect(suggestWriting(WRITE_PROMPTS.map((p) => piece({ promptId: p.id, status: 'done' })), NOW).href).toMatch(/prompt=/);
   });
 });

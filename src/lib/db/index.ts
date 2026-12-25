@@ -18,3 +18,4 @@ export * from './missed-words';
 export * from './bgm';
 export * from './translations';
 export * from './days';
+export * from './writings';

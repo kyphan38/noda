@@ -9,11 +9,11 @@ import { Tabs } from '@/components/ui/tabs';
 type Source = 'all' | 'talk' | 'dictation';
 const SOURCES: { id: Source; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'talk', label: 'Talk' },
+  { id: 'talk', label: 'Speaking and writing' },
   { id: 'dictation', label: 'Dictation' },
 ];
 
-/** Your Talk mistakes by type, and the dictation lines you missed most. */
+/** Your speaking and writing mistakes by type, and the dictation lines you missed most. */
 export function AllMistakesView() {
   const [source, setSource] = useState<Source>('all');
   return (

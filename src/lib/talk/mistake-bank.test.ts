@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSessionFixes, applyWarmupAnswer, GRADUATE_STREAK, patternLabel, pickWarmup, type TalkMistake } from './mistake-bank';
+import { addSessionFixes, applyWarmupAnswer, GRADUATE_STREAK, patternLabel, pickWarmup, topPattern, type TalkMistake } from './mistake-bank';
 import type { TalkFix, TalkTurn } from './types';
 
 const fix = (wrong: string, pattern: string): TalkFix => ({ kind: 'grammar', wrong, right: `${wrong}!`, why: 'because', pattern });
@@ -72,5 +72,15 @@ describe('applyWarmupAnswer', () => {
     expect(applyWarmupAnswer(m, true, day(9)).graduated).toBe(true);
     expect(patternLabel('article')).toBe('a / an / the');
     expect(patternLabel('new_one')).toBe('new_one');
+  });
+});
+
+describe('writing patterns', () => {
+  const m = (pattern: string, hits: number, graduated = false): TalkMistake => ({ pattern, hits, cleanStreak: 0, graduated, updatedAt: 1, examples: [{ wrong: 'a', right: 'b', why: '', sessionId: 's', at: 1 }] });
+  it('are named and watched, but not in the warm-up', () => {
+    const bank = [m('article', 2), m('punctuation', 5), m('tone', 9, true)];
+    expect(topPattern(bank)).toBe('punctuation');
+    expect(topPattern([])).toBeNull();
+    expect(pickWarmup(bank).map((w) => w.pattern)).toEqual(['article']);
   });
 });

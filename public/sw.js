@@ -11,8 +11,8 @@
 const BASE = new URL('./', self.location.href).pathname.replace(/\/$/, '');
 
 self.SW = {
-  version: 'noda-v3',
-  pages: ['/', '/today/', '/talk/', '/mistakes/', '/phrases/', '/progress/', '/speaking/', '/review/', '/guide/'].map((p) => BASE + p),
+  version: 'noda-v4',
+  pages: ['/', '/today/', '/talk/', '/write/', '/mistakes/', '/phrases/', '/progress/', '/speaking/', '/review/', '/guide/'].map((p) => BASE + p),
   assets: ['/favicon.svg', '/branding/noda-icon.svg', '/manifest.webmanifest'].map((p) => BASE + p),
   staticPrefixes: ['/_next/static/', '/icons/'].map((p) => BASE + p),
   skipPrefixes: ['/api/', '/__/'].map((p) => BASE + p),

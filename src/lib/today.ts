@@ -3,6 +3,10 @@ import { buildItemSearchString } from './item-url';
 import { TALK_PRESETS } from './talk/presets';
 import { isReopenable } from './talk/session';
 import type { TalkSession, TalkTopic } from './talk/types';
+import { partAfter, waitingParts } from './write/progress';
+import { WRITE_GROUPS, WRITE_PROMPTS } from './write/prompts';
+import { titleOf } from './write/title';
+import type { Writing } from './write/types';
 
 export type Suggestion = { text: string; href: string };
 
@@ -35,6 +39,22 @@ export function suggestTalk(topics: readonly TalkTopic[], sessions: readonly Tal
   if (oldest) return { text: oldest.title, href: topicHref(oldest.id) };
   const p = TALK_PRESETS[Math.floor(now / 86_400_000) % TALK_PRESETS.length];
   return { text: p.title, href: `/talk/#preset=${p.id}` };
+}
+
+/** A piece left halfway; else a task not written yet, from another group each day. */
+export function suggestWriting(pieces: readonly Writing[], now: number): Suggestion {
+  const open = pieces.filter((w) => w.status !== 'done').sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  if (open) return { text: titleOf(open), href: `/write/?id=${open.id}` };
+  const waiting = waitingParts(pieces)[0];
+  if (waiting) return { text: `${titleOf(waiting)}, part ${partAfter(waiting)!.step + 1}`, href: `/write/?prompt=${waiting.promptId}` };
+  const day = Math.floor(now / 86_400_000);
+  const written = new Set(pieces.map((w) => w.promptId));
+  const fresh = WRITE_PROMPTS.filter((p) => !written.has(p.id));
+  const all = fresh.length > 0 ? fresh : WRITE_PROMPTS;
+  const group = WRITE_GROUPS[day % WRITE_GROUPS.length].id;
+  const inGroup = all.filter((p) => p.group === group);
+  const pick = (inGroup.length > 0 ? inGroup : all)[0];
+  return { text: pick.title, href: `/write/?prompt=${pick.id}` };
 }
 
 /** "8 lines · 4 mistakes", or null when nothing waits. */

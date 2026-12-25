@@ -8,19 +8,20 @@ import { DailyView, loadDailyPlan, type DailyPlan, type DailyResult } from '@/co
 import { Button } from '@/components/ui/button';
 import { Row, RowList } from '@/components/ui/row';
 import { dayStreak, doneToday, nextSkill, WEEK_DOTS, weekDots, withOldTalks, type Days, type Skill } from '@/lib/days';
-import { listDays, listLessonsFirestore, markPracticed } from '@/lib/db';
+import { listDays, listLessonsFirestore, listWritings, markPracticed } from '@/lib/db';
 import { getTalkStore } from '@/lib/talk/store';
-import { reviewText, suggestLesson, suggestTalk, type Suggestion } from '@/lib/today';
+import { mergeLocal } from '@/lib/write/local';
+import { reviewText, suggestLesson, suggestTalk, suggestWriting, type Suggestion } from '@/lib/today';
 
 /** Long enough back for any real streak, short enough to stay a small read. */
 const LOOK_BACK_MS = 120 * 86_400_000;
 
-type Shown = Exclude<Skill, 'write'>;
-type Data = { days: Days; now: number; lesson: Suggestion; talk: Suggestion };
+type Data = { days: Days; now: number; lesson: Suggestion; talk: Suggestion; write: Suggestion };
 
-const ROWS: { skill: Shown; label: string; start: string }[] = [
+const ROWS: { skill: Skill; label: string; start: string }[] = [
   { skill: 'listen', label: 'Listen', start: 'Start listening' },
   { skill: 'talk', label: 'Speak', start: 'Start speaking' },
+  { skill: 'write', label: 'Write', start: 'Start writing' },
   { skill: 'review', label: 'Review', start: 'Start review' },
 ];
 const LINKS = [
@@ -33,13 +34,14 @@ async function loadData(): Promise<Data> {
   const now = Date.now();
   const store = getTalkStore();
   // One part that fails must not hide the others.
-  const [days, lessons, topics, sessions] = await Promise.all([
+  const [days, lessons, topics, sessions, writings] = await Promise.all([
     listDays(now - LOOK_BACK_MS).catch((): Days => new Map()),
     listLessonsFirestore().catch(() => []),
     store.listTopics().catch(() => []),
     store.listSessions(now - LOOK_BACK_MS).catch(() => []),
+    listWritings().catch(() => []),
   ]);
-  return { days: withOldTalks(days, sessions), now, lesson: suggestLesson(lessons), talk: suggestTalk(topics, sessions, now) };
+  return { days: withOldTalks(days, sessions), now, lesson: suggestLesson(lessons), talk: suggestTalk(topics, sessions, now), write: suggestWriting(mergeLocal(writings), now) };
 }
 
 /** The first page: one row for each skill, all equal, and one button for the skill practiced least. */
@@ -76,19 +78,20 @@ export function TodayView() {
     );
 
   const waiting = reviewText(plan.lines.length, plan.fixes);
-  const texts: Record<Shown, string> = {
+  const texts: Record<Skill, string> = {
     listen: data.lesson.text,
     talk: data.talk.text,
+    write: data.write.text,
     review: waiting ?? (doneToday(data.days, 'review', data.now) ? 'Done for today' : 'Nothing to review'),
   };
-  const open = (skill: Shown) => {
+  const open = (skill: Skill) => {
     if (skill === 'review') {
       setResult(null);
       setReviewing(true);
-    } else router.push(skill === 'listen' ? data.lesson.href : data.talk.href);
+    } else router.push({ listen: data.lesson, talk: data.talk, write: data.write }[skill].href);
   };
   // On a tie, what is waiting for review comes first.
-  const next = nextSkill(data.days, waiting ? ['review', 'talk', 'listen'] : ['talk', 'listen'], data.now) as Shown;
+  const next = nextSkill(data.days, waiting ? ['review', 'write', 'talk', 'listen'] : ['write', 'talk', 'listen'], data.now) as Skill;
   const streak = dayStreak(data.days, data.now);
   const weekday = new Date(data.now).toLocaleDateString('en-US', { weekday: 'long' });
 

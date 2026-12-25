@@ -10,6 +10,7 @@ describe('spaceForPath', () => {
     expect(spaceForPath(null)).toBe('listen');
     expect(spaceForPath('/talk/')).toBe('talk');
     expect(spaceForPath('/talk')).toBe('talk');
+    expect(spaceForPath('/write/')).toBe('write');
     expect(spaceForPath('/today/')).toBe('today');
   });
 

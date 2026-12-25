@@ -1,0 +1,236 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Row, RowList } from '@/components/ui/row';
+import { WritePiece } from '@/components/write/WritePiece';
+import { listWritings } from '@/lib/db';
+import { patternLabel, topPattern } from '@/lib/talk/mistake-bank';
+import { readTalkLevel } from '@/lib/talk/prefs';
+import { getTalkStore } from '@/lib/talk/store';
+import { mergeLocal } from '@/lib/write/local';
+import { finishedPieces, helpOffer, partAfter, waitingParts } from '@/lib/write/progress';
+import { findPrompt, HELP_LEVELS, promptTextOf, WRITE_GROUPS, WRITE_PROMPTS, type WriteGroup, type WritePrompt } from '@/lib/write/prompts';
+import { titleOf } from '@/lib/write/title';
+import type { WriteHelp, Writing } from '@/lib/write/types';
+
+const GROUP_KEY = 'noda.write.group';
+const HELP_KEY = 'noda.write.help';
+/** Finished pieces shown before "Show all". */
+const RECENT = 5;
+
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const save = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Private mode: kept for this visit only.
+  }
+};
+
+function newPiece(over: Pick<Writing, 'kind' | 'promptText'> & Partial<Writing>): Writing {
+  const now = Date.now();
+  return { id: `w-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, level: readTalkLevel(), text: '', status: 'draft', createdAt: now, updatedAt: now, ...over };
+}
+
+const fromPrompt = (p: WritePrompt, help: WriteHelp, part = { step: 0, prior: '' }) =>
+  newPiece({
+    kind: p.group === 'daily' ? 'daily' : 'work',
+    ...(p.channel ? { channel: p.channel } : {}),
+    promptId: p.id,
+    help,
+    ...(help === 1 ? { ...part, promptText: promptTextOf(p, part.step, part.prior) } : { promptText: promptTextOf(p) }),
+  });
+
+/** A task opens where you left it: its draft, its next small part, or a new piece. */
+function openTask(p: WritePrompt, pieces: Writing[], help: WriteHelp): Writing {
+  const draft = pieces.find((w) => w.promptId === p.id && w.status !== 'done');
+  if (draft) return draft;
+  const next = partAfter(waitingParts(pieces).find((w) => w.promptId === p.id));
+  return next ? fromPrompt(p, 1, next) : fromPrompt(p, help);
+}
+
+const select = 'min-w-0 rounded-lg border border-gray-800 bg-transparent py-1 pl-2.5 pr-1 text-sm text-gray-300 hover:text-gray-100 focus:border-gray-500 focus:outline-none';
+
+/** The tasks, your own text, and what you wrote before. An open piece takes the whole page. */
+export function WriteView() {
+  const [pieces, setPieces] = useState<Writing[] | null>(null);
+  const [open, setOpenState] = useState<Writing | null>(null);
+  const [group, setGroup] = useState<WriteGroup>('daily');
+  const [help, setHelp] = useState<WriteHelp>(1);
+  const [all, setAll] = useState(false);
+  const [watch, setWatch] = useState<string | null>(null);
+
+  // The open piece lives in the URL (?id=), so a reload opens it again.
+  const setOpen = useCallback((w: Writing | null) => {
+    setOpenState(w);
+    window.history.replaceState(null, '', window.location.pathname + (w ? `?id=${w.id}` : ''));
+    document.querySelector('main')?.scrollTo(0, 0);
+  }, []);
+
+  const load = useCallback(async () => {
+    const [saved, bank] = await Promise.all([listWritings().catch(() => []), getTalkStore().listMistakes().catch(() => [])]);
+    const top = topPattern(bank);
+    setWatch(top && patternLabel(top));
+    const rows = mergeLocal(saved);
+    setPieces(rows);
+    return rows;
+  }, []);
+
+  useEffect(() => {
+    const g = WRITE_GROUPS.find((x) => x.id === read(GROUP_KEY))?.id;
+    const h = HELP_LEVELS.find((x) => String(x.id) === read(HELP_KEY))?.id ?? 1;
+    if (g) setGroup(g);
+    setHelp(h);
+    const q = new URLSearchParams(window.location.search);
+    let alive = true;
+    void load().then((rows) => {
+      if (!alive) return;
+      const prompt = findPrompt(q.get('prompt') ?? undefined);
+      const wanted = rows.find((w) => w.id === q.get('id')) ?? (prompt && openTask(prompt, rows, h));
+      if (wanted) setOpen(wanted);
+      else if (q.size > 0) setOpen(null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [load, setOpen]);
+
+  if (!pieces) return <p className="breathe text-sm text-gray-500">Loading…</p>;
+
+  if (open)
+    return (
+      <WritePiece
+        key={open.id}
+        initial={open}
+        watch={watch}
+        before={pieces.find((w) => w.id === open.redoOf)}
+        onAgain={(w, part) =>
+          setOpen(newPiece({ kind: w.kind, channel: w.channel, promptId: w.promptId, promptText: w.promptText, help: w.help, step: w.step, prior: w.prior, redoOf: w.id, part }))
+        }
+        onNext={(w) => {
+          const p = findPrompt(w.promptId);
+          const next = partAfter(w);
+          if (p && next) setOpen(fromPrompt(p, 1, next));
+        }}
+        onPieces={load}
+        onBack={(deleted) => {
+          setPieces(pieces.filter((w) => w.id !== deleted));
+          setOpen(null);
+          void load();
+        }}
+      />
+    );
+
+  const start = (p: WritePrompt) => setOpen(openTask(p, pieces, help));
+  const pickHelp = (h: WriteHelp) => {
+    setHelp(h);
+    save(HELP_KEY, String(h));
+  };
+  const drafts = pieces.filter((w) => w.status !== 'done');
+  const waiting = waitingParts(pieces);
+  const finished = finishedPieces(pieces);
+  const written = new Set(finished.map((w) => w.promptId));
+  const offer = helpOffer(pieces, help);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-2">
+        <select
+          aria-label="Category"
+          value={group}
+          onChange={(e) => {
+            setGroup(e.target.value as WriteGroup);
+            save(GROUP_KEY, e.target.value);
+          }}
+          className={select}
+        >
+          {WRITE_GROUPS.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+        <select aria-label="How much at once" value={help} onChange={(e) => pickHelp(Number(e.target.value) as WriteHelp)} className={select}>
+          {HELP_LEVELS.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.label}
+            </option>
+          ))}
+        </select>
+        <Button variant="quiet" size="sm" className="ml-auto max-md:h-9" onClick={() => setOpen(newPiece({ kind: 'own', promptText: '' }))}>
+          My text
+        </Button>
+      </div>
+
+      {offer && (
+        <p className="flex items-center justify-between gap-3 text-sm text-gray-400">
+          {offer > help ? 'You fix most of it alone now.' : 'The last ones were hard.'}
+          <Button variant="quiet" size="sm" className="max-md:h-9" onClick={() => pickHelp(offer)}>
+            Try {HELP_LEVELS.find((h) => h.id === offer)?.label}
+          </Button>
+        </p>
+      )}
+
+      {drafts.length + waiting.length > 0 && (
+        <PieceList
+          title="Continue"
+          pieces={[...drafts, ...waiting]}
+          onOpen={(w) => {
+            const p = findPrompt(w.promptId);
+            if (w.status !== 'done') setOpen(w);
+            else if (p) start(p);
+          }}
+        />
+      )}
+
+      <RowList aria-label="Tasks">
+        {WRITE_PROMPTS.filter((p) => p.group === group).map((p) => (
+          <li key={p.id}>
+            <Row onClick={() => start(p)}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-gray-100">{p.title}</span>
+                <span className="block truncate text-xs text-gray-500">{p.situation}</span>
+              </span>
+              {written.has(p.id) && <span className="shrink-0 text-xs text-gray-500">Done</span>}
+            </Row>
+          </li>
+        ))}
+      </RowList>
+
+      {finished.length > 0 && <PieceList title="Your writing" pieces={all ? finished : finished.slice(0, RECENT)} onOpen={setOpen} />}
+      {!all && finished.length > RECENT && (
+        <Button variant="word" size="sm" className="-ml-2.5 max-md:h-9" onClick={() => setAll(true)}>
+          Show all {finished.length}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function PieceList({ title, pieces, onOpen }: { title: string; pieces: Writing[]; onOpen: (w: Writing) => void }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</h2>
+      <RowList>
+        {pieces.map((w) => (
+          <li key={w.id}>
+            <Row onClick={() => onOpen(w)}>
+              <span className="min-w-0 flex-1 truncate text-sm text-gray-100">{titleOf(w)}</span>
+              <span className="shrink-0 text-xs text-gray-500">
+                {partAfter(w) ? `Part ${partAfter(w)!.step + 1}` : w.status === 'checked' ? 'To fix' : new Date(w.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+              </span>
+            </Row>
+          </li>
+        ))}
+      </RowList>
+    </section>
+  );
+}

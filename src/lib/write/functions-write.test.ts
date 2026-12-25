@@ -169,7 +169,7 @@ describe('request and prompt', () => {
     expect(checkWriteRequest({ ...base, text: `  ${TEXT}` }).text).toBe(`  ${TEXT}`);
     expect(() => checkWriteRequest({ ...base, writingId: '../x' })).toThrow();
     expect(() => checkWriteRequest({ ...base, kind: 'poem' })).toThrow();
-    expect(() => checkWriteRequest({ ...base, text: 'too short' })).toThrow(/25 words/);
+    expect(() => checkWriteRequest({ ...base, text: 'too short' })).toThrow(/6 words/);
     expect(() => checkWriteRequest({ ...base, text: 'word '.repeat(700) })).toThrow(/3000/);
   });
   it('numbers the sentences and names the channel', () => {

@@ -1,6 +1,5 @@
 // noda - What was practiced on each day, for every skill: week dots, the streak and what to do next. Pure.
 
-/** 'write' is counted already, and gets its own row with the Write page. */
 export const SKILLS = ['listen', 'talk', 'write', 'review'] as const;
 export type Skill = (typeof SKILLS)[number];
 

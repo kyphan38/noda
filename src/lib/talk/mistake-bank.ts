@@ -1,4 +1,4 @@
-// noda - Talk: the mistake bank. Fixes from every talk, grouped by pattern
+// noda - The mistake bank. Fixes from every talk and every piece of writing, grouped by pattern
 // (verb tense, articles...). The next talk warms up on the top patterns;
 // GRADUATE_STREAK right answers in a row, on different days, and a pattern is done. Pure.
 
@@ -38,7 +38,13 @@ export const PATTERN_LABELS: Record<string, string> = {
   collocation: 'Word partners',
   vietlish: 'Word-for-word from Vietnamese',
   tone: 'Tone',
+  punctuation: 'Punctuation',
+  run_on: 'Two sentences stuck together',
+  register: 'Too formal or too casual',
 };
+
+/** Only from writing. A typed or spoken answer cannot show them, so they are not in the warm-up. */
+const WRITE_ONLY = new Set(['punctuation', 'run_on', 'register']);
 
 export const patternLabel = (p: string) => PATTERN_LABELS[p] ?? p;
 
@@ -47,17 +53,28 @@ export const patternLabel = (p: string) => PATTERN_LABELS[p] ?? p;
  * bank. "other" is left out: it groups nothing. Returns only changed entries.
  */
 export function addSessionFixes(bank: Map<string, TalkMistake>, turns: TalkTurn[], sessionId: string, now: number): TalkMistake[] {
+  return addFixes(bank, turns.flatMap((t) => t.review.fixes.filter((_, i) => !(t.dismissedFixes ?? []).includes(i))), sessionId, now);
+}
+
+type Fix = { pattern: string; wrong: string; right: string; why: string };
+
+/** Adds fixes from one talk or one piece of writing (`sourceId`). */
+export function addFixes(bank: Map<string, TalkMistake>, fixes: readonly Fix[], sourceId: string, now: number): TalkMistake[] {
   const changed = new Map<string, TalkMistake>();
-  turns.forEach((t) =>
-    t.review.fixes.forEach((f, i) => {
-      if ((t.dismissedFixes ?? []).includes(i) || !PATTERN_LABELS[f.pattern]) return;
-      const prev = changed.get(f.pattern) ?? bank.get(f.pattern);
-      const example = { wrong: f.wrong, right: f.right, why: f.why, sessionId, at: now };
-      const examples = [example, ...(prev?.examples ?? []).filter((e) => e.wrong.toLowerCase() !== f.wrong.toLowerCase())].slice(0, MAX_EXAMPLES);
-      changed.set(f.pattern, { pattern: f.pattern, hits: (prev?.hits ?? 0) + 1, cleanStreak: 0, graduated: false, examples, updatedAt: now, tries: 0, rightDay: '' });
-    }),
-  );
+  for (const f of fixes) {
+    if (!PATTERN_LABELS[f.pattern]) continue;
+    const prev = changed.get(f.pattern) ?? bank.get(f.pattern);
+    const example = { wrong: f.wrong, right: f.right, why: f.why, sessionId: sourceId, at: now };
+    const examples = [example, ...(prev?.examples ?? []).filter((e) => e.wrong.toLowerCase() !== f.wrong.toLowerCase())].slice(0, MAX_EXAMPLES);
+    changed.set(f.pattern, { pattern: f.pattern, hits: (prev?.hits ?? 0) + 1, cleanStreak: 0, graduated: false, examples, updatedAt: now, tries: 0, rightDay: '' });
+  }
   return [...changed.values()];
+}
+
+/** The open pattern you get wrong most: what to look out for while writing. */
+export function topPattern(bank: readonly TalkMistake[]): string | null {
+  const open = bank.filter((m) => !m.graduated).sort((a, b) => b.hits - a.hits || b.updatedAt - a.updatedAt);
+  return open[0]?.pattern ?? null;
 }
 
 export type WarmupItem = { pattern: string; wrong: string; right: string; why: string };
@@ -65,7 +82,7 @@ export type WarmupItem = { pattern: string; wrong: string; right: string; why: s
 /** One example from each of the most frequent open patterns; the newest first, then a different one each time. */
 export function pickWarmup(bank: TalkMistake[], n = WARMUP_COUNT): WarmupItem[] {
   return bank
-    .filter((m) => !m.graduated && m.examples.length > 0)
+    .filter((m) => !m.graduated && m.examples.length > 0 && !WRITE_ONLY.has(m.pattern))
     .sort((a, b) => b.hits - a.hits || b.updatedAt - a.updatedAt)
     .slice(0, n)
     .map((m) => {

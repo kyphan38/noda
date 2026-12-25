@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'noda',
     short_name: 'noda',
-    description: 'noda - audio dictation and listening app.',
+    description: 'Learn English: listen, speak, write and review.',
     start_url: `${basePath}/today/`,
     scope: `${basePath}/`,
     display: 'standalone',

@@ -1,12 +1,13 @@
 // The spaces of the app and which one a path belongs to.
 
-export type NavSpace = 'today' | 'listen' | 'talk';
+export type NavSpace = 'today' | 'listen' | 'talk' | 'write';
 
 export const NAV_SPACES: { id: NavSpace; label: string; href: string }[] = [
   { id: 'today', label: 'Today', href: '/today/' },
   // The bare `/` goes to Today (useOpenToday), so the lessons say what they want.
   { id: 'listen', label: 'Listen', href: '/?view=listen' },
   { id: 'talk', label: 'Speak', href: '/talk/' },
+  { id: 'write', label: 'Write', href: '/write/' },
 ];
 
 /** Listen tapped while a lesson is open on the same page: the page closes the lesson. */
@@ -16,7 +17,7 @@ export const OPEN_LIBRARY_EVENT = 'noda:open-library';
 export function spaceForPath(pathname: string | null | undefined): NavSpace | null {
   const first = (pathname ?? '/').split('/').filter(Boolean)[0] ?? '';
   if (first === '') return 'listen';
-  if (first === 'talk') return 'talk';
+  if (first === 'talk' || first === 'write') return first;
   if (['today', 'mistakes', 'phrases', 'progress', 'review', 'speaking'].includes(first)) return 'today';
   return null;
 }

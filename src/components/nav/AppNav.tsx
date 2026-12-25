@@ -60,7 +60,7 @@ export function NavBar({ onLogout }: { onLogout: () => void }) {
     <nav
       aria-label="Main"
       style={{ viewTransitionName: 'tab-bar' }}
-      className="relative z-30 grid shrink-0 grid-cols-4 gap-1 border-t border-gray-800 bg-gray-950 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
+      className="relative z-30 grid shrink-0 grid-cols-5 gap-1 border-t border-gray-800 bg-gray-950 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <NavLinks active={active} />
       <SettingsMenu placement="bar" onLogout={onLogout} />

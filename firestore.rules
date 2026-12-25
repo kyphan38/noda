@@ -24,6 +24,16 @@ service cloud.firestore {
     match /users/{userId}/days/{day} {
       allow read, write: if isOwner(userId);
     }
+    // Write: the app saves the learner's side of a piece; the check comes from writeCheck only.
+    match /users/{userId}/writings/{writingId} {
+      function serverOnly() {
+        return ['first', 'check', 'checkedAt', 'checkingUntil', 'claimId'];
+      }
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && !request.resource.data.keys().hasAny(serverOnly());
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOnly());
+    }
     // Dictation misses per lesson, for the Mistakes page.
     match /users/{userId}/misses/{lessonId} {
       allow read, write: if isOwner(userId);

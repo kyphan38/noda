@@ -1,6 +1,6 @@
 # PLAN-write - noda: dọn lại khung app, rồi thêm kĩ năng Viết
 
-Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. A1, A2 xong. Tiếp theo: A4, rồi B2.
+Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. A1, A2, B2, B3 xong (A4 bỏ). Tiếp theo: A3, rồi dùng thật 2 tuần.
 
 Hai phần. **Thứ tự làm: B1, A1, A2, A4, B2, B3, A3**, rồi dùng thật 2 tuần. B1 đi trước vì là phần dễ sai nhất
 (AI đánh dấu có đúng không) và chưa cần UI.
@@ -112,9 +112,7 @@ Lưu ở Firestore `users/{uid}/days/{YYYY-MM-DD}`, nên máy nào cũng thấy:
   `Surprise me`.
 - Category và Level nằm chung một dòng chữ nhỏ. Bỏ nhãn "New" ở mỗi topic; topic đã mở có chấm nhỏ.
 
-### A4. Export đủ dữ liệu
-- "Export data" hiện thiếu câu sai, từ đã tra và toàn bộ Talk. Thêm chúng, và thêm bài viết khi có B2.
-- Làm trước B2 để dữ liệu mới có backup ngay từ đầu. Chỉ xuất chữ, không xuất file âm thanh.
+### A4. Export đủ dữ liệu - bỏ (owner, 2026-12-25)
 
 ---
 
@@ -184,17 +182,22 @@ phần lớn viết tiếng mẹ đẻ, nên chỉ dùng để xếp ưu tiên, 
 
 `level` sẵn có (dùng chung với Talk) chỉnh **độ khó của tiếng Anh**. Thêm một trục khác: **mức trợ giúp**, giảm dần khi bạn khá lên.
 
-| Mức | Trước khi viết | Khi tự sửa |
-|---|---|---|
-| **1 Guided** | Dữ kiện, mục tiêu, dàn ý 3 dòng, 3 cụm hay dùng | Tô đúng chỗ sai và có gợi ý |
-| **2 Goals** (bắt đầu ở đây) | Dữ kiện và mục tiêu | Tô đúng chỗ sai và có gợi ý |
-| **3 Free** | Chỉ có tình huống | Chỉ biết câu nào có lỗi, bấm mới thấy gợi ý |
+**Owner (2026-12-25): viết từng phần nhỏ, ngắn trước, không viết nguyên một đoạn.** Bốn mức thay cho ba mức cũ:
 
+| Mức | Viết thế nào | Khi tự sửa |
+|---|---|---|
+| **1 Small steps** (bắt đầu ở đây) | Đề chia 3 phần, mỗi phần 1-2 câu. Chấm và sửa xong một phần mới sang phần sau | Tô đúng chỗ sai và có gợi ý |
+| **2 Three parts** | 3 ô nhỏ, chấm một lần | Như trên |
+| **3 Whole text** | Một ô, có dữ kiện và mục tiêu | Như trên |
+| **4 Free** | Một ô, chỉ có tình huống | Chỉ biết câu nào có lỗi, bấm mới thấy gợi ý |
+
+- Mỗi phần nhỏ là một `Writing` riêng (`step`, `prior`). Số từ tối thiểu để chấm giảm từ 25 xuống 6.
+- Ở mức 1, cần 6 phần (2 đề) dễ thì app mới đề nghị lên mức.
 - App **đề nghị** lên mức khi 3 bài liền tự sửa được từ 70%, và xuống mức khi 2 bài liền dưới 40%. Bạn quyết định, app không tự đổi.
   Các ngưỡng này là phỏng đoán, chỉnh sau 2 tuần dùng thật.
 - `My text` không có mức: dữ kiện là của bạn.
 - Không gọi là A2/B1/B2, vì AI chấm trình độ mỗi lần một khác.
-- Chỉ làm ở app, không đổi `writeCheck`. Thêm trường `help: 1 | 2 | 3` vào `Writing`.
+- Chỉ làm ở app, không đổi `writeCheck`. Trường `help: 1 | 2 | 3 | 4` trong `Writing`.
 
 ---
 
@@ -338,9 +341,9 @@ nặng, và hay lỗi bàn phím trên iPhone.
 
 | Phase | Làm gì | Xong khi |
 |---|---|---|
-| **B1** (code xong 2026-12-25, deploy cùng B2) | `writeCheck`, bộ lọc mùi AI, task ai-evals. Chưa có UI | 10 bài mẫu (tự soạn, có lỗi kiểu người Việt): mọi dấu đặt đúng chỗ, không gợi ý nào lộ đáp án, không gợi ý nào dính bộ lọc |
-| **B2** | Trang Write: 3 nhóm, khoảng 40 đề có mục tiêu, 3 mức trợ giúp, dòng ý chính, tự đọc lại, viết, Check, tự sửa, bản cuối, lưu, tiếp tục bài dở | Viết trọn một bài trên điện thoại và máy tính; tắt tab ở mỗi bước rồi mở lại vẫn còn |
-| **B3** | Lỗi vào kho chung, dòng `Watch:`, Today có bài viết dở | Sai mạo từ khi viết thì gặp lại trong Today |
+| **B1** (xong 2026-12-25) | `writeCheck`, bộ lọc mùi AI, task ai-evals. Chưa có UI | 10 bài mẫu (tự soạn, có lỗi kiểu người Việt): mọi dấu đặt đúng chỗ, không gợi ý nào lộ đáp án, không gợi ý nào dính bộ lọc |
+| **B2** (xong 2026-12-25) | Trang Write: 3 nhóm, khoảng 40 đề có mục tiêu, 3 mức trợ giúp, dòng ý chính, tự đọc lại, viết, Check, tự sửa, bản cuối, lưu, tiếp tục bài dở | Viết trọn một bài trên điện thoại và máy tính; tắt tab ở mỗi bước rồi mở lại vẫn còn |
+| **B3** (xong 2026-12-25, trừ việc chấm lỗi `Watch:` trước) | Lỗi vào kho chung, dòng `Watch:`, Today có bài viết dở | Sai mạo từ khi viết thì gặp lại trong Today |
 | **B4** | Tóm tắt bài nghe, viết lại cùng loại sau 7 ngày, ghép câu, link bài mẫu, xu hướng, cụm từ gắn sao, từ tiếng Việt thiếu, giọng của bạn | Sau 4 bài thấy được xu hướng |
 | **B5** | Viết rồi nói lại trong Talk | Từ một bài viết đi được tới nói |
 

@@ -18,7 +18,8 @@ export const WRITE_PATTERNS = [...FIX_PATTERNS, "punctuation", "run_on", "regist
 export type WritePattern = (typeof WRITE_PATTERNS)[number];
 
 export const MAX_WRITE_CHARS = 3000;
-export const MIN_WRITE_WORDS = 25;
+/** One short sentence: learners write in small steps. */
+export const MIN_WRITE_WORDS = 6;
 export const MAX_MARKS = 6;
 /** A longer quote is a rewrite of the sentence, not a mark. */
 const MAX_QUOTE_WORDS = 10;

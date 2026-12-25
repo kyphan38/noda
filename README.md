@@ -1,6 +1,6 @@
 # noda
 
-noda is a static-export Next.js app focused on dictation, listening, shadowing, and flashcards.
+noda is a static-export Next.js app for learning English: listening, speaking, writing and review.
 
 ## Environment
 
