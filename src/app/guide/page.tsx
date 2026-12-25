@@ -102,7 +102,7 @@ const BLOCKS: Block[] = [
     title: 'Speak',
     lines: [
       'Learn useful phrases for a topic, then speak them with an AI partner. Everything is in English.',
-      'Topics cover work, daily life, friends, family and travel. Pick a category and your level (B1, B2, C1). Random opens any topic. New makes your own. A new topic takes up to a minute to make, then it is saved.',
+      'Topics cover work, DevOps and SRE, explaining things to other teams, daily life, friends, family and travel. Pick a category and your level (B1, B2, C1). Random opens any topic. New makes your own. A new topic takes up to a minute to make, then it is saved.',
       'Each topic has 4 sets of 10 phrases. Open a set to see its phrases. Hide one that sounds odd.',
       'Learn a set: read the cards (tap to hear), match phrases to meanings, then fill the blanks and say each phrase from its meaning. Everything is in English.',
       'A wrong answer comes back a few items later. The set is done when nothing is wrong.',

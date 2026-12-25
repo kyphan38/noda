@@ -115,6 +115,16 @@ export const EXPLAIN_LISTENERS: Record<string, string> = {
   "explain-pm": "a project manager who cares about dates, options and risk, not tech details",
   "explain-business": "a payment operations lead or a business lead at a bank who cares about customers and money",
   "explain-exec-audit": "an engineering manager or a compliance officer who asks about risk, controls and proof",
+  "explain-qe": "a QE engineer who tests the app and needs to know if a failure comes from the app or from the environment",
+  "explain-dev": "an app developer who wants to ship today and does not follow platform news",
+  "explain-vendor": "a support person at a vendor who knows their own product but nothing about the learner's setup",
+  "explain-stakeholders": "a project stakeholder from the business side who wants status, dates and the decision they must make",
+  "explain-finance": "a finance partner who watches the budget and sees only the total of the cloud bill",
+  "explain-support": "a customer support lead whose team is getting calls and needs words to give to customers",
+  "explain-sales": "a salesperson who wants to promise something to a new customer",
+  "explain-client": "a client whose own work stopped during the outage: polite, but not happy",
+  "explain-security": "a security officer who asks who has access, how it is checked and what is still open",
+  "explain-job": "someone from HR or a relative who has never heard of DevOps",
 };
 
 /** Extra rules for an explain-* preset; empty for any other topic. */
@@ -122,10 +132,10 @@ export function explainRules(presetId?: string): string {
   const who = presetId ? EXPLAIN_LISTENERS[presetId] : undefined;
   if (!who) return "";
   return [
-    "This topic trains the learner to explain DevOps problems to someone outside DevOps.",
+    "This topic trains the learner to explain DevOps work and problems to someone outside DevOps.",
     `- persona: ${who}. They do not know infra words. Their style: friendly, but they stop the learner when an infra word gets in the way, for example "Hold on, in plain English, are customer payments failing right now?"`,
     "- facts: raw technical notes with numbers, the way an engineer writes in chat (for example \"DB pool hit 100/100 after deploy v42\", \"No duplicate charges, 3% of checkouts timed out\", \"Rollback takes 4 min\"). These only show the style: write new facts for each scenario, never these. The learner must say them in plain English.",
-    "- opening: the persona asks what happened and what it means for them.",
+    "- opening: the persona asks what is going on and what it means for them.",
     "- Invent every name and number. Never write a company name, host name, IP address, account id, card number or customer data, not even a made-up one.",
     "- phrases: plain ways to explain impact, risk, safety, next steps and timing, not infra terms.",
   ].join("\n");

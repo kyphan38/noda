@@ -5,7 +5,8 @@ import { buildTurnPrompt, checkTurnRequest, frameFor, type TurnContext } from '.
 import { PENDING_KEY, parsePrefill, stashPrefill, takePrefill } from './prefill';
 import { TALK_PRESETS, isExplainPreset } from './presets';
 
-const EXPLAIN = ['explain-dev-qe', 'explain-pm', 'explain-business', 'explain-exec-audit'];
+// navi links to these.
+const LINKED = ['explain-dev-qe', 'explain-pm', 'explain-business', 'explain-exec-audit'];
 
 function memoryStore() {
   const m = new Map<string, string>();
@@ -13,14 +14,15 @@ function memoryStore() {
 }
 
 describe('explain presets', () => {
-  it('adds 4 Work presets with unique ids, each with a listener and a BLUF frame', () => {
+  it('have unique ids, their own category, and each has a listener and a BLUF frame', () => {
     const ids = TALK_PRESETS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     const explain = TALK_PRESETS.filter((p) => isExplainPreset(p.id));
-    expect(explain.map((p) => p.id)).toEqual(EXPLAIN);
-    expect(explain.every((p) => p.category === 'Work')).toBe(true);
-    expect(Object.keys(EXPLAIN_LISTENERS)).toEqual(EXPLAIN);
-    for (const id of EXPLAIN) expect(frameFor(id)).toBe('bluf');
+    const own = explain.map((p) => p.id);
+    expect(own).toEqual(expect.arrayContaining(LINKED));
+    expect(TALK_PRESETS.filter((p) => p.category === 'Explain it simply').map((p) => p.id)).toEqual(own);
+    expect(Object.keys(EXPLAIN_LISTENERS)).toEqual(own);
+    for (const id of own) expect(frameFor(id)).toBe('bluf');
   });
 });
 

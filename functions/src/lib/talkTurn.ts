@@ -59,14 +59,20 @@ const FRAME_BY_PRESET: Record<string, Frame> = {
   pipeline: "bluf",
   standup: "bluf",
   change: "bluf",
+  planning: "bluf",
+  alerts: "bluf",
+  "slow-service": "bluf",
+  release: "bluf",
+  capacity: "bluf",
+  "cloud-cost": "bluf",
+  migration: "bluf",
+  "db-restore": "bluf",
+  "security-fix": "bluf",
+  "design-review": "bluf",
   "one-on-one": "bluf",
-  "explain-dev-qe": "bluf",
-  "explain-pm": "bluf",
-  "explain-business": "bluf",
-  "explain-exec-audit": "bluf",
   interview: "star",
 };
-export const frameFor = (presetId?: string): Frame | undefined => (presetId ? FRAME_BY_PRESET[presetId] : undefined);
+export const frameFor = (presetId?: string): Frame | undefined => (presetId?.startsWith("explain-") ? "bluf" : presetId ? FRAME_BY_PRESET[presetId] : undefined);
 
 const FRAME_RULES: Record<Frame, string> = {
   bluf: "BLUF: the main point or answer first, then the reasons and details.",
