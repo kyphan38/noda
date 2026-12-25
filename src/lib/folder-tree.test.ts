@@ -9,6 +9,7 @@ import {
   subtreeCounts,
   topLevelFolders,
   wouldCreateCycle,
+  foldersOnPath,
 } from './folder-tree';
 
 const folder = (id: string, parentId: string | null, sortKey = 0) =>
@@ -84,5 +85,13 @@ describe('subtreeCounts', () => {
     const loop = [folder('p', 'q'), folder('q', 'p')];
     const counts = subtreeCounts(loop, new Map(), childrenByParent(loop));
     expect(counts.get('p')).toBe(0);
+  });
+});
+
+describe('foldersOnPath', () => {
+  it('opens the folder of each hit and the ones above it', () => {
+    const f = (id: string, parentId: string | null) => ({ id, parentId }) as Parameters<typeof foldersOnPath>[1][number];
+    const tree = [f('a', null), f('b', 'a'), f('c', 'b'), f('d', null)];
+    expect([...foldersOnPath(['c', null, undefined, 'gone'], tree)].sort()).toEqual(['a', 'b', 'c']);
   });
 });

@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useCallback, useRef, useState } from 'react';
-import { PanelLeft, Trash2, MoreVertical, Edit2, RotateCcw, MessageSquareQuote } from 'lucide-react';
+import React, { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppMode, LessonItem, Sentence } from '@/types';
 import { LessonTalkModal } from '@/components/LessonTalkModal';
 import { Menu, MenuItem } from '@/components/ui/menu';
 import { cn } from '@/lib/utils';
 import { LESSON_MODES } from '@/constants';
+import { DICTATION_VIEWS, dictationViewStore } from '@/lib/dictation-view';
 import { useIndicator } from '@/hooks/useIndicator';
 
 /** The mode tabs with one shared pill that slides to the active tab. */
@@ -44,9 +44,8 @@ export type HeaderSelectedItem = {
 };
 
 export interface AppHeaderProps {
-  isSidebarOpen: boolean;
-  onOpenSidebar: () => void;
-  isMobile?: boolean;
+  /** Closes the lesson and shows the library. */
+  onBack: () => void;
   selectedItem: HeaderSelectedItem | null;
   appMode: AppMode;
   onModeChange: (mode: AppMode) => void | Promise<void>;
@@ -63,9 +62,7 @@ export interface AppHeaderProps {
 }
 
 export function AppHeader({
-  isSidebarOpen,
-  onOpenSidebar,
-  isMobile = false,
+  onBack,
   selectedItem,
   appMode,
   onModeChange,
@@ -81,26 +78,16 @@ export function AppHeader({
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setHeaderItemMenuOpen(false), [setHeaderItemMenuOpen]);
   const modeLabel = LESSON_MODES.find((m) => m.mode === appMode)?.label ?? appMode;
-  // On a phone the start page puts the sidebar button in its own title row.
-  if (isMobile && !selectedItem) return null;
+  const dictationView = useSyncExternalStore(dictationViewStore.subscribe, dictationViewStore.get, dictationViewStore.getServer);
+  if (!selectedItem) return null;
   return (
-    // With no lesson open, the header only holds the sidebar button; on a computer it floats
-    // so the start page title lines up with the other pages.
-    <header className={cn('app-header', !selectedItem && 'app-header-floating')}>
+    <header className="app-header">
       <div className="header-left">
-        {!isSidebarOpen && (
-          <button
-            type="button"
-            onClick={onOpenSidebar}
-            className="p-2 -ml-2 text-gray-400 hover:text-white rounded-lg hover:bg-gray-800 transition-colors"
-            title="Open Sidebar"
-          >
-            <PanelLeft size={24} />
-          </button>
-        )}
+        <button type="button" onClick={onBack} className="py-2 pr-2 text-sm text-gray-400 hover:text-gray-100 max-md:-ml-3 max-md:px-4 max-md:py-2.5 max-md:text-lg max-md:leading-5" aria-label="Back to lessons">
+          ← <span className="max-md:hidden">Lessons</span>
+        </button>
       </div>
 
-      {selectedItem && (
         <div className="mode-tabs-container">
           <ModeTabs appMode={appMode} onModeChange={onModeChange} />
           <p className="max-w-full truncate text-xs text-gray-500" title={selectedItem.data.name}>
@@ -111,30 +98,45 @@ export function AppHeader({
                 · {modeProgress}%
               </span>
             )}
+            {appMode === 'dictation' && dictationView !== 'sentence' && ` · ${dictationView === 'gaps' ? 'gaps' : 'paragraphs'}`}
           </p>
         </div>
-      )}
 
       <div
-        className={`relative z-20 flex items-center justify-end shrink-0 ${
-          selectedItem ? 'w-auto min-w-[44px]' : 'md:w-[150px]'
-        }`}
+        className="relative z-20 flex shrink-0 items-center justify-end"
       >
-        {selectedItem ? (
-          <>
+        <>
             <button
               ref={menuButton}
               type="button"
               onClick={() => setHeaderItemMenuOpen((o) => !o)}
-              className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+              className="py-2.5 pl-3 text-sm text-gray-400 hover:text-gray-100"
               aria-expanded={headerItemMenuOpen}
               aria-label="Lesson actions"
             >
-              <MoreVertical size={22} aria-hidden />
+              More
             </button>
             <Menu open={headerItemMenuOpen} anchorRef={menuButton} onClose={closeMenu}>
+              {appMode === 'dictation' && transcript.length > 0 && (
+                <div role="group" aria-label="Dictation by" className="mb-1 border-b border-gray-800 pb-1">
+                  {DICTATION_VIEWS.map((v) => (
+                    <MenuItem
+                      key={v.id}
+                      role="menuitemradio"
+                      aria-checked={dictationView === v.id}
+                      strong={dictationView === v.id}
+                      onClick={() => {
+                        closeMenu();
+                        dictationViewStore.set(v.id);
+                      }}
+                    >
+                      {v.label}
+                      {dictationView === v.id && <span className="ml-auto text-xs font-normal text-gray-500">on</span>}
+                    </MenuItem>
+                  ))}
+                </div>
+              )}
               <MenuItem
-                icon={<Edit2 size={14} aria-hidden />}
                 onClick={() => {
                   closeMenu();
                   onRenameCurrent();
@@ -144,7 +146,6 @@ export function AppHeader({
               </MenuItem>
               {transcript.length > 0 && (
                 <MenuItem
-                  icon={<MessageSquareQuote size={14} aria-hidden />}
                   onClick={() => {
                     setHeaderItemMenuOpen(false);
                     setRetellOpen(true);
@@ -154,18 +155,17 @@ export function AppHeader({
                 </MenuItem>
               )}
               {onResetProgress && (
-                <MenuItem icon={<RotateCcw size={14} aria-hidden />} aria-label={`Reset ${appMode} progress`} onClick={onResetProgress}>
+                <MenuItem aria-label={`Reset ${appMode} progress`} onClick={onResetProgress}>
                   Reset {modeLabel.toLowerCase()}
                 </MenuItem>
               )}
-              <MenuItem icon={<Trash2 size={14} aria-hidden />} strong onClick={onDeleteCurrent}>
+              <MenuItem strong onClick={onDeleteCurrent}>
                 Delete
               </MenuItem>
             </Menu>
-          </>
-        ) : null}
+        </>
       </div>
-      {retellOpen && selectedItem && (
+      {retellOpen && (
         <LessonTalkModal
           lesson={{ id: selectedItem.id, name: selectedItem.data.name }}
           transcript={transcript}

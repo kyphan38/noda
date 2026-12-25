@@ -1,0 +1,142 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+import { DailyView, loadDailyPlan, type DailyPlan, type DailyResult } from '@/components/DailyView';
+import { Button } from '@/components/ui/button';
+import { Row, RowList } from '@/components/ui/row';
+import { dayStreak, doneToday, nextSkill, WEEK_DOTS, weekDots, withOldTalks, type Days, type Skill } from '@/lib/days';
+import { listDays, listLessonsFirestore, markPracticed } from '@/lib/db';
+import { getTalkStore } from '@/lib/talk/store';
+import { reviewText, suggestLesson, suggestTalk, type Suggestion } from '@/lib/today';
+
+/** Long enough back for any real streak, short enough to stay a small read. */
+const LOOK_BACK_MS = 120 * 86_400_000;
+
+type Shown = Exclude<Skill, 'write'>;
+type Data = { days: Days; now: number; lesson: Suggestion; talk: Suggestion };
+
+const ROWS: { skill: Shown; label: string; start: string }[] = [
+  { skill: 'listen', label: 'Listen', start: 'Start listening' },
+  { skill: 'talk', label: 'Speak', start: 'Start speaking' },
+  { skill: 'review', label: 'Review', start: 'Start review' },
+];
+const LINKS = [
+  { href: '/mistakes/', label: 'Mistakes' },
+  { href: '/phrases/', label: 'Phrases' },
+  { href: '/progress/', label: 'Progress' },
+];
+
+async function loadData(): Promise<Data> {
+  const now = Date.now();
+  const store = getTalkStore();
+  // One part that fails must not hide the others.
+  const [days, lessons, topics, sessions] = await Promise.all([
+    listDays(now - LOOK_BACK_MS).catch((): Days => new Map()),
+    listLessonsFirestore().catch(() => []),
+    store.listTopics().catch(() => []),
+    store.listSessions(now - LOOK_BACK_MS).catch(() => []),
+  ]);
+  return { days: withOldTalks(days, sessions), now, lesson: suggestLesson(lessons), talk: suggestTalk(topics, sessions, now) };
+}
+
+/** The first page: one row for each skill, all equal, and one button for the skill practiced least. */
+export function TodayView() {
+  const router = useRouter();
+  const [data, setData] = useState<Data | null>(null);
+  const [plan, setPlan] = useState<DailyPlan | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const [result, setResult] = useState<DailyResult | null>(null);
+
+  const load = useCallback(async () => {
+    const [d, p] = await Promise.all([loadData(), loadDailyPlan()]);
+    setData(d);
+    setPlan(p);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (!data || !plan) return <p className="breathe text-sm text-gray-500">Loading…</p>;
+
+  if (reviewing)
+    return (
+      <DailyView
+        plan={plan}
+        onDone={(r) => {
+          markPracticed('review', 'daily');
+          setResult(r);
+          setReviewing(false);
+          void load();
+        }}
+      />
+    );
+
+  const waiting = reviewText(plan.lines.length, plan.fixes);
+  const texts: Record<Shown, string> = {
+    listen: data.lesson.text,
+    talk: data.talk.text,
+    review: waiting ?? (doneToday(data.days, 'review', data.now) ? 'Done for today' : 'Nothing to review'),
+  };
+  const open = (skill: Shown) => {
+    if (skill === 'review') {
+      setResult(null);
+      setReviewing(true);
+    } else router.push(skill === 'listen' ? data.lesson.href : data.talk.href);
+  };
+  // On a tie, what is waiting for review comes first.
+  const next = nextSkill(data.days, waiting ? ['review', 'talk', 'listen'] : ['talk', 'listen'], data.now) as Shown;
+  const streak = dayStreak(data.days, data.now);
+  const weekday = new Date(data.now).toLocaleDateString('en-US', { weekday: 'long' });
+
+  return (
+    <div className="space-y-6">
+      <p className="-mt-6 text-sm text-gray-400 tabular-nums">
+        {weekday}
+        {streak > 0 && ` · ${streak}-day streak`}
+      </p>
+
+      {result && result.total > 0 && (
+        <p role="status" className="text-sm text-gray-100 tabular-nums">
+          Review done: {result.right}/{result.total} lines right.
+        </p>
+      )}
+
+      <RowList>
+        {ROWS.map(({ skill, label }) => {
+          const dots = weekDots(data.days, skill, data.now);
+          return (
+            <li key={skill}>
+              <Row onClick={() => open(skill)} disabled={skill === 'review' && !waiting} className="py-3.5 disabled:cursor-default">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-gray-100">{label}</span>
+                  <span className="block truncate text-xs text-gray-500">{texts[skill]}</span>
+                </span>
+                <span role="img" aria-label={`${dots} of ${WEEK_DOTS} days this week`} className="flex shrink-0 gap-1">
+                  {Array.from({ length: WEEK_DOTS }, (_, i) => (
+                    <span key={i} className={`h-1.5 w-1.5 rounded-full ${i < dots ? 'bg-gray-100' : 'bg-gray-700'}`} />
+                  ))}
+                </span>
+              </Row>
+            </li>
+          );
+        })}
+      </RowList>
+
+      <Button size="lg" className="w-full" onClick={() => open(next)}>
+        {ROWS.find((r) => r.skill === next)?.start}
+      </Button>
+
+      <nav aria-label="Look back" className="flex gap-5 text-sm">
+        {LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className="max-md:py-2 text-gray-400 hover:text-gray-100">
+            {l.label} ›
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

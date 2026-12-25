@@ -1,16 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Shuffle } from 'lucide-react';
 
 import { NewTopicForm } from '@/components/talk/NewTopicForm';
 import { TalkCaptureBox } from '@/components/talk/TalkCaptureBox';
 import { TalkTopicView } from '@/components/talk/TalkTopicView';
 import { TalkDrills } from '@/components/talk/drills/TalkDrills';
-import { TalkWeekCard } from '@/components/talk/TalkWeekCard';
 import { Notice } from '@/components/ui/notice';
 import { Button } from '@/components/ui/button';
-import { Tabs } from '@/components/ui/tabs';
 import { Row, RowList } from '@/components/ui/row';
 import { TALK_CATEGORIES, TALK_PRESETS, presetTopicId, randomPreset, type TalkPreset } from '@/lib/talk/presets';
 import { PREFILL_EVENT, pendingStore, takePrefill } from '@/lib/talk/prefill';
@@ -23,12 +20,6 @@ import { userMessage } from '@/shared/errors/networkError';
 import { cn } from '@/lib/utils';
 
 const TAB_KEY = 'noda.talk.tab';
-const SECTION_KEY = 'noda.talk.section';
-type Section = 'topics' | 'drills';
-const SECTIONS: { id: Section; label: string }[] = [
-  { id: 'topics', label: 'Topics' },
-  { id: 'drills', label: 'Drills' },
-];
 
 function save(key: string, value: string) {
   try {
@@ -56,21 +47,22 @@ export function TalkView() {
   const [making, setMaking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState('Work');
-  const [section, setSection] = useState<Section>('topics');
+  const [drilling, setDrilling] = useState(false);
   const [showNew, setShowNew] = useState(false);
   // From a navi link: a preset row to point at, or a draft for the new topic form.
   const [mark, setMark] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ title: string; notes: string; n: number } | null>(null);
   const markRef = useRef<HTMLLIElement>(null);
   const openRef = useRef(false);
+  // A linked topic keeps its own category open, not the one from last time.
+  const linked = useRef(false);
 
   useEffect(() => {
     setLevel(readTalkLevel());
     try {
       const t = localStorage.getItem(TAB_KEY) ?? 'Work';
       // Drills used to be a tab next to the categories.
-      setTab(t === 'drills' || t === 'starred' ? 'Work' : t);
-      setSection(localStorage.getItem(SECTION_KEY) === 'drills' || t === 'drills' ? 'drills' : 'topics');
+      if (!linked.current) setTab(t === 'drills' || t === 'starred' ? 'Work' : t);
     } catch {
       // Private mode: start on Work.
     }
@@ -83,7 +75,7 @@ export function TalkView() {
       if (openRef.current || !store) return;
       const pre = takePrefill(store);
       if (pre?.kind === 'preset') {
-        setSection('topics');
+        linked.current = true;
         setTab(TALK_PRESETS.find((p) => p.id === pre.presetId)?.category ?? 'Work');
         setMark(pre.presetId);
       } else if (pre?.kind === 'draft') {
@@ -122,11 +114,6 @@ export function TalkView() {
   const pickTab = (id: string) => {
     setTab(id);
     save(TAB_KEY, id);
-  };
-
-  const pickSection = (s: Section) => {
-    setSection(s);
-    save(SECTION_KEY, s);
   };
 
   const openTopic = async (req: TopicRequest): Promise<TalkTopic | null> => {
@@ -178,32 +165,43 @@ export function TalkView() {
 
   return (
     <div className="mx-auto w-full max-w-xl pb-10 sm:pb-16 space-y-5">
-      <TalkWeekCard />
-
-      <div className="flex items-center gap-2">
-        <Tabs items={SECTIONS} value={section} onChange={pickSection} />
-        <div className="ml-auto flex gap-1">
-          <Button
-            variant="quiet"
-            size="sm"
-            title="Surprise me"
-            aria-label="Surprise me"
-            disabled={making !== null}
-            onClick={() => void openPreset(randomPreset())}
-            className="max-md:h-9"
-          >
-            <Shuffle className="h-3.5 w-3.5" aria-hidden />
-          </Button>
-          <Button variant="quiet" size="sm" aria-expanded={showNew} onClick={() => {
-              if (showNew) setDraft(null);
-              setShowNew(!showNew);
-            }} className="max-md:h-9">
-            <Plus className="h-3.5 w-3.5" aria-hidden /> New
-          </Button>
+      {!drilling && (
+        <div className="flex items-center gap-2">
+          <select aria-label="Category" value={current} onChange={(e) => pickTab(e.target.value)} className={`${select} min-w-0`}>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Level" value={level} onChange={(e) => pickLevel(e.target.value as TalkLevel)} className={`${select} min-w-0`}>
+            {TALK_LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <div className="ml-auto flex shrink-0 gap-1">
+            <Button variant="quiet" size="sm" title="Open any topic" disabled={making !== null} onClick={() => void openPreset(randomPreset())} className="max-md:h-9">
+              Random
+            </Button>
+            <Button
+              variant="quiet"
+              size="sm"
+              aria-expanded={showNew}
+              onClick={() => {
+                if (showNew) setDraft(null);
+                setShowNew(!showNew);
+              }}
+              className="max-md:h-9"
+            >
+              New
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
-      {showNew && (
+      {!drilling && showNew && (
         <div className="space-y-3">
           <NewTopicForm
             key={draft?.n ?? 'empty'}
@@ -227,26 +225,8 @@ export function TalkView() {
 
       {error && <Notice className="text-sm">{error}</Notice>}
 
-      {section === 'drills' && <TalkDrills />}
-      {section === 'topics' && (
-        <div className="space-y-2">
-          <div className="flex min-w-0 gap-2">
-            <select aria-label="Category" value={current} onChange={(e) => pickTab(e.target.value)} className={`${select} min-w-0 max-w-[60%]`}>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <select aria-label="Level" value={level} onChange={(e) => pickLevel(e.target.value as TalkLevel)} className={`${select} min-w-0 max-w-full`}>
-              {TALK_LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </div>
-
+      {!drilling && (
+        <>
           {current === 'yours' ? (
             <RowList>
               {custom.map((t) => (
@@ -276,8 +256,13 @@ export function TalkView() {
               })}
             </RowList>
           )}
-        </div>
+        </>
       )}
+
+      <section className="space-y-2 pt-3">
+        {!drilling && <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Drills</h2>}
+        <TalkDrills onOpenChange={setDrilling} />
+      </section>
     </div>
   );
 }

@@ -1,11 +1,14 @@
 'use client';
 
 import type React from 'react';
-import { useCallback, useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, type MutableRefObject, type RefObject } from 'react';
 import { buildItemSearchString, parseItemFromSearch, pickLatestLessonId } from '@/lib/item-url';
+import { OPEN_LIBRARY_EVENT } from '@/lib/nav';
 import type { LessonRow } from '@/lib/lessonRows';
 import type { AppToast } from '@/components/AppModals';
 import type { AppMode, ExpandedSections, LessonItem, LessonSource, SidebarFolder } from '@/types';
+
+const LIBRARY_SEARCH = '?view=listen';
 
 function pushItemHistoryState(row: { id: string; name: string }) {
   const qs = buildItemSearchString(row);
@@ -26,7 +29,6 @@ interface UseLessonNavigationOptions {
   effectiveFolders: SidebarFolder[];
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   transcriptScrollByItemIdRef: MutableRefObject<Map<string, number>>;
-  expandSidebarForItem: () => void;
   setExpandedSections: React.Dispatch<React.SetStateAction<ExpandedSections>>;
   handleLoadLesson: (id: string) => Promise<'loaded' | 'failed' | 'superseded'>;
   handleNewLesson: () => void;
@@ -43,8 +45,8 @@ interface UseLessonNavigationOptions {
 }
 
 /**
- * Owns lesson selection, URL query hydration, browser popstate history, sidebar active-row
- * scroll, transcript scroll memory across lesson switches, and the dev-only E2E lesson seed.
+ * Owns lesson selection, URL query hydration, browser popstate history, transcript
+ * scroll memory across lesson switches, and the dev-only E2E lesson seed.
  */
 export function useLessonNavigation({
   selectedItem,
@@ -57,7 +59,6 @@ export function useLessonNavigation({
   effectiveFolders,
   scrollContainerRef,
   transcriptScrollByItemIdRef,
-  expandSidebarForItem,
   setExpandedSections,
   handleLoadLesson,
   handleNewLesson,
@@ -98,6 +99,17 @@ export function useLessonNavigation({
     setSelectedItem(null);
   }, [handleNewLesson, saveTranscriptScrollForCurrentLesson, setSelectedItem]);
 
+  /** Closes the lesson and shows the library, as a step Back can undo. */
+  const openLibrary = useCallback(() => {
+    handleNewLessonWrapper();
+    if (window.location.search !== LIBRARY_SEARCH) window.history.pushState({}, '', `${window.location.pathname}${LIBRARY_SEARCH}`);
+  }, [handleNewLessonWrapper]);
+
+  useEffect(() => {
+    window.addEventListener(OPEN_LIBRARY_EVENT, openLibrary);
+    return () => window.removeEventListener(OPEN_LIBRARY_EVENT, openLibrary);
+  }, [openLibrary]);
+
   const applySelectionFromRow = useCallback(
     (
       row: {
@@ -127,7 +139,6 @@ export function useLessonNavigation({
         source: row.source,
         type: 'lesson',
       };
-      expandSidebarForItem();
       if (row.folderId) {
         setExpandedSections((prev) => {
           const next = { ...prev, [`folder:${row.folderId}`]: true };
@@ -149,7 +160,6 @@ export function useLessonNavigation({
       if (pushHistory) pushItemHistoryState(row);
     },
     [
-      expandSidebarForItem,
       handleLoadLesson,
       handleNewLesson,
       handleModeChange,
@@ -171,20 +181,6 @@ export function useLessonNavigation({
   );
 
   useEffect(() => {
-    const id = selectedItem?.id;
-    if (!id) return;
-    const raf = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.querySelector(`[data-sidebar-item="${id}"]`)?.scrollIntoView({
-          block: 'nearest',
-          behavior: 'smooth',
-        });
-      });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [selectedItem?.id, lessonsList]);
-
-  useEffect(() => {
     if (isListLoading) return;
     if (urlHydratedRef.current) return;
     urlHydratedRef.current = true;
@@ -203,26 +199,20 @@ export function useLessonNavigation({
     );
   }, [isListLoading, lessonsList, recentLessonIds, applySelectionFromRow]);
 
+  const onPop = useEffectEvent(() => {
+    // The address says which lesson: Next may drop our own history state.
+    const parsed = parseItemFromSearch(window.location.search);
+    const id = parsed && parsed.kind !== 'latest' ? parsed.id : null;
+    const row = id ? lessonsListRef.current.find((l) => l.id === id && !l.isTrashed) : undefined;
+    if (row) applySelectionFromRow(row, { pushHistory: false });
+    else handleNewLessonWrapper();
+  });
+  // Added once: Next renders in the middle of a popstate, and a listener swapped then misses it.
   useEffect(() => {
-    const onPop = () => {
-      const st = window.history.state as { itemId?: string; itemType?: string } | null;
-      const hid = st?.itemId;
-      if (!hid) {
-        handleNewLessonWrapper();
-        setSelectedItem(null);
-        return;
-      }
-      const row = lessonsListRef.current.find((l) => l.id === hid && !l.isTrashed);
-      if (row) {
-        applySelectionFromRow(row, { pushHistory: false });
-      } else {
-        handleNewLessonWrapper();
-        setSelectedItem(null);
-      }
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, [applySelectionFromRow, handleNewLessonWrapper, setSelectedItem]);
+    const listener = () => onPop();
+    window.addEventListener('popstate', listener);
+    return () => window.removeEventListener('popstate', listener);
+  }, []);
 
   // Load a synthetic lesson from localStorage when running under E2E mode.
   // The test script seeds `__e2e_lesson__` before navigation.
@@ -280,6 +270,7 @@ export function useLessonNavigation({
   return {
     getTakenAudioLessonNames,
     handleNewLessonWrapper,
+    openLibrary,
     handleItemSelect,
     handleHeaderRenameCurrent,
   };

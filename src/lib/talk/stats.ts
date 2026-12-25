@@ -1,41 +1,12 @@
-// noda - Talk: numbers across talks (streak, this week, old vs new). Pure.
+// noda - Talk: numbers across talks (this week, old vs new). Pure.
 
 import { PATTERN_LABELS } from './mistake-bank';
 import { countFillers, wordsPerMinute } from './session';
 import type { TalkSession } from './types';
 
-/** Missed days that do not break a streak, per 7 days. */
-export const REST_DAYS_PER_WEEK = 2;
 const DAY = 86_400_000;
 
-/** Local calendar day, so the streak follows the user's own midnight. */
-export function dayKey(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-}
-
 const practiced = (sessions: TalkSession[]) => sessions.filter((s) => s.turns.length > 0);
-
-/**
- * Days in a row with at least one answer. Today does not count against you
- * until it is over. A missed day is a rest day while there are fewer than
- * REST_DAYS_PER_WEEK misses in the 7 days ending on it; rest days add nothing.
- */
-export function streak(sessions: TalkSession[], now: number): number {
-  const days = new Set(practiced(sessions).map((s) => dayKey(s.startedAt)));
-  let count = 0;
-  const misses: number[] = [];
-  for (let d = 0; d < 366; d++) {
-    if (days.has(dayKey(now - d * DAY))) {
-      count++;
-      continue;
-    }
-    if (d === 0) continue;
-    if (misses.filter((m) => m > d - 7).length >= REST_DAYS_PER_WEEK) break;
-    misses.push(d);
-  }
-  return count;
-}
 
 export type WeekSummary = {
   talks: number;

@@ -11,8 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'noda',
     short_name: 'noda',
     description: 'noda - audio dictation and listening app.',
-    // Open straight into the main screen. That is why the app exists.
-    start_url: `${basePath}/`,
+    start_url: `${basePath}/today/`,
     scope: `${basePath}/`,
     display: 'standalone',
     orientation: 'portrait',

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, Volume2 } from 'lucide-react';
+import { Volume2 } from 'lucide-react';
 
 import { useListen } from '@/hooks/useListen';
 import { answerItem, buildQueue, currentItem, isQueueDone, type DrillItem, type LearnQueue } from '@/lib/talk/learn-queue';

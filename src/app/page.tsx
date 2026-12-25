@@ -4,7 +4,6 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { findActiveTranscriptIndex } from '@/lib/transcript-scroll';
 import { completionPercent } from '@/lib/progress';
 import { LoginView } from '@/components/auth/LoginView';
-import { Sidebar } from '@/components/Sidebar';
 import { AppShell } from '@/components/nav/AppNav';
 import { AppHeader } from '@/components/AppHeader';
 import { AppModals, type AppToast } from '@/components/AppModals';
@@ -21,7 +20,8 @@ import { useResumePositionSaver } from '@/hooks/useResumePositionSaver';
 import { useLessonPlaybackLoop } from '@/hooks/useLessonPlaybackLoop';
 import { useAutoScrollActiveSentence } from '@/hooks/useAutoScrollActiveSentence';
 import { useGlobalPlaybackShortcuts } from '@/hooks/useGlobalPlaybackShortcuts';
-import { useSidebarOnResize } from '@/hooks/useSidebarOnResize';
+import { useListenDay } from '@/hooks/useListenDay';
+import { useOpenToday } from '@/hooks/useOpenToday';
 import { useMobileViewport } from '@/hooks/use-mobile';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import { useLessonTrash } from '@/hooks/useLessonTrash';
@@ -31,8 +31,11 @@ import { useDictationHandlers } from '@/hooks/useDictationHandlers';
 import { useWelcomeLists } from '@/hooks/useWelcomeLists';
 import { LessonItem, Sentence } from '@/types';
 
+const countDone = (done: Record<number, boolean>) => Object.values(done).filter(Boolean).length;
+
 export default function NodaApp() {
   const viewport = useMobileViewport();
+  const toToday = useOpenToday();
 
   const [uploadMode, setUploadMode] = useState<'idle' | 'lesson'>('idle');
   const [toast, setToast] = useState<AppToast | null>(null);
@@ -69,12 +72,11 @@ export default function NodaApp() {
     lessonsList, recentLessonIds, listenAgain, isListLoading, isLessonLoading,
     currentLessonId, mediaStoragePath, youtubeVideoId, setYoutubeVideoId,
     setLessonName,
-    isSidebarOpen, setIsSidebarOpen, lessonToDelete, setLessonToDelete,
+    lessonToDelete, setLessonToDelete,
     expandedSections, setExpandedSections,
     appModeRef, completedSentencesRef, transcript,
     handleLoadLesson, handleNewLesson, handleRenameLesson, handleDeletePermanently,
     handleModeChange: applyLessonAppMode,
-    expandSidebarForItem,
   } = useLessonLogic(setMediaFile, setMediaURL);
 
   const { effectiveFolders, folderLabelById, lessonsListEffective, folderActions } = useFolderView(lessonsList);
@@ -119,11 +121,11 @@ export default function NodaApp() {
   }, [selectedItem?.id]);
 
   const {
-    getTakenAudioLessonNames, handleNewLessonWrapper, handleItemSelect, handleHeaderRenameCurrent,
+    getTakenAudioLessonNames, handleNewLessonWrapper, openLibrary, handleItemSelect, handleHeaderRenameCurrent,
   } = useLessonNavigation({
     selectedItem, selectedItemRef, setSelectedItem, lessonsList, lessonsListEffective,
     recentLessonIds, isListLoading, effectiveFolders, scrollContainerRef,
-    transcriptScrollByItemIdRef, expandSidebarForItem, setExpandedSections,
+    transcriptScrollByItemIdRef, setExpandedSections,
     handleLoadLesson, handleNewLesson, handleRenameLesson, handleModeChange,
     setHeaderItemMenuOpen, setToast, isE2EMode, setTranscriptText,
     setIsStarted, setLessonName, setMediaURL, setYoutubeVideoId,
@@ -135,8 +137,7 @@ export default function NodaApp() {
     handleModeChange,
     setUploadMode,
     setToast,
-    getTakenAudioLessonNames,
-    expandSidebarForItem
+    getTakenAudioLessonNames
   );
 
   const openNewLessonModal = useCallback(() => {
@@ -164,8 +165,6 @@ export default function NodaApp() {
     },
     [setExpandedSections]
   );
-
-  useSidebarOnResize(viewport.isMobile, viewport.decided, isSidebarOpen, setIsSidebarOpen);
 
   const { showCleanupModal, setShowCleanupModal } = useLessonCompletionModal(
     selectedItem,
@@ -280,6 +279,13 @@ export default function NodaApp() {
     isStarted && !!selectedItem && selectedItem.id === currentLessonId
   );
 
+  useListenDay(
+    selectedItem?.id ?? null,
+    isStarted && !isLessonLoading && selectedItem?.id === currentLessonId,
+    isPlaying,
+    countDone(completedSentences) + countDone(shadowingCompleted)
+  );
+
   const { resumeTarget, dismissResume, handleResume } = useResumePrompt({
     loadedProgress,
     selectedId: selectedItem?.id,
@@ -300,7 +306,7 @@ export default function NodaApp() {
     window.history.replaceState({}, '', window.location.pathname);
   }, [logout]);
 
-  if (!isMounted || !viewport.decided || authState === 'loading') {
+  if (toToday || !isMounted || !viewport.decided || authState === 'loading') {
     return null;
   }
 
@@ -309,31 +315,8 @@ export default function NodaApp() {
   }
 
   return (
-    <AppShell onLogout={handleLogout} railJoined={isSidebarOpen && !viewport.isMobile}>
+    <AppShell onLogout={handleLogout}>
       <div className="flex flex-1 min-h-0 bg-gray-950 text-gray-100 font-sans overflow-hidden selection:bg-gray-500/40">
-        <div>
-          <Sidebar
-            isOpen={isSidebarOpen}
-            onToggle={setIsSidebarOpen}
-            lessons={lessonsListEffective}
-            folders={effectiveFolders}
-            folderActions={folderActions}
-            isListLoading={isListLoading}
-            selectedItemId={selectedItem?.id}
-            expandedSections={expandedSections}
-            onItemSelect={handleItemSelect}
-            onNewLesson={openNewLessonModal}
-            onTrashItem={handleTrashItem}
-            onRestoreItem={handleRestoreItem}
-            onDeleteForever={setLessonToDelete}
-            onDeleteForeverMany={handleDeleteForeverMany}
-            onRenameLesson={handleRenameLesson}
-            onLogout={handleLogout}
-            onToggleSection={handleToggleSection}
-            isMobile={viewport.isMobile}
-          />
-        </div>
-
         <div className="flex-1 flex flex-col h-full overflow-hidden relative">
           <div
             className={`mx-auto w-full p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4 md:pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col h-full min-h-0 transition-[max-width] duration-300 ${
@@ -341,9 +324,7 @@ export default function NodaApp() {
             }`}
           >
             <AppHeader
-              isSidebarOpen={isSidebarOpen}
-              onOpenSidebar={() => setIsSidebarOpen(true)}
-              isMobile={viewport.isMobile}
+              onBack={openLibrary}
               selectedItem={selectedItem}
               appMode={appMode}
               onModeChange={handleModeChange}
@@ -379,11 +360,24 @@ export default function NodaApp() {
               uploadMode={uploadMode}
               isLessonLoading={isLessonLoading}
               isMobile={viewport.isMobile}
-              recentLessons={recentLessons}
-              listenAgainLessons={listenAgainLessons}
-              onSelectLesson={handleItemSelect}
-              onNewLesson={openNewLessonModal}
-              onOpenSidebar={() => setIsSidebarOpen(true)}
+              library={{
+                lessons: lessonsListEffective,
+                folders: effectiveFolders,
+                folderActions,
+                isListLoading,
+                isMobile: viewport.isMobile,
+                recentLessons,
+                listenAgainLessons,
+                expandedSections,
+                onToggleSection: handleToggleSection,
+                onSelectLesson: handleItemSelect,
+                onNewLesson: openNewLessonModal,
+                onRenameLesson: handleRenameLesson,
+                onTrashItem: handleTrashItem,
+                onRestoreItem: handleRestoreItem,
+                onDeleteForever: setLessonToDelete,
+                onDeleteForeverMany: handleDeleteForeverMany,
+              }}
               onCloseUploadModal={closeUploadModal}
               onLessonCreated={handleLessonCreated}
               onLessonsCreated={handleLessonsCreated}

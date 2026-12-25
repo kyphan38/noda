@@ -29,10 +29,10 @@ export function computeDropSortKey(
 }
 
 /**
- * Shared drag-and-drop state and rAF-throttled drop-indicator tracking for SidebarFolderTree.
+ * Shared drag-and-drop state and rAF-throttled drop-indicator tracking for FolderTree.
  * All returned handlers are memoized so React.memo on tree branches stays effective.
  */
-export function useSidebarTreeDnd() {
+export function useTreeDnd() {
   const dragRef = useRef<DragPayload | null>(null);
   const [overTarget, setOverTarget] = useState<OverTarget | null>(null);
 
@@ -97,4 +97,4 @@ export function useSidebarTreeDnd() {
   };
 }
 
-export type SidebarTreeDnd = ReturnType<typeof useSidebarTreeDnd>;
+export type TreeDnd = ReturnType<typeof useTreeDnd>;

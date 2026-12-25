@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Mic, Square } from 'lucide-react';
 
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { stopSpeaking } from '@/lib/talk/speak';

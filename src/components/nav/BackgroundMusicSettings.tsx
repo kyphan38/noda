@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { Music } from 'lucide-react';
 
 import { BgMyTracks } from '@/components/nav/BgMyTracks';
 import { BgWords } from '@/components/nav/BgWords';
@@ -30,7 +29,6 @@ export function BackgroundMusicSettings() {
   return (
     <div className="px-3 py-2 text-sm text-gray-300">
       <div className="flex items-center gap-2.5">
-        <Music size={16} aria-hidden />
         <span className="flex-1">Background music</span>
         <BgWords
           label="Background music"

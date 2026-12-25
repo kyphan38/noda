@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Mic, Square } from 'lucide-react';
 
 import { useListen } from '@/hooks/useListen';
 import { checkParagraph, type ParagraphCheck } from '@/lib/paragraph-dictation';

@@ -15,8 +15,12 @@ const DRILLS = [
 type DrillId = (typeof DRILLS)[number]['id'];
 
 /** Extra speaking drills beside the topic talks. */
-export function TalkDrills() {
-  const [open, setOpen] = useState<DrillId | null>(null);
+export function TalkDrills({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+  const [open, setOpenState] = useState<DrillId | null>(null);
+  const setOpen = (id: DrillId | null) => {
+    setOpenState(id);
+    onOpenChange?.(id !== null);
+  };
 
   if (open) {
     return (

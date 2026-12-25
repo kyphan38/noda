@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Mic } from 'lucide-react';
 
 import { useListen } from '@/hooks/useListen';
 import { Button } from '@/components/ui/button';

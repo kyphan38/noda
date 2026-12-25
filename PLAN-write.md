@@ -1,6 +1,6 @@
 # PLAN-write - noda: dọn lại khung app, rồi thêm kĩ năng Viết
 
-Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. A1 xong. Tiếp theo: A2.
+Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. A1, A2 xong. Tiếp theo: A4, rồi B2.
 
 Hai phần. **Thứ tự làm: B1, A1, A2, A4, B2, B3, A3**, rồi dùng thật 2 tuần. B1 đi trước vì là phần dễ sai nhất
 (AI đánh dấu có đúng không) và chưa cần UI.
@@ -46,33 +46,33 @@ rail trái và thanh dưới (nav riêng của noda theo `DESIGN.md`), tông xá
 
 ## 2. Khung mới
 
-### 2.1. Nav: từ 3 chỗ thành 4 chỗ
+### 2.1. Nav (owner đổi hướng ngày 2026-12-25: cân bằng các kĩ năng, bớt tab, bỏ sidebar)
 
 | Trước | Sau | Đường dẫn |
 |---|---|---|
-| | **Today** | `/today/` (app cài trên điện thoại mở vào đây) |
-| Listen | **Listen** | `/` giữ nguyên, để link bài học và E2E không hỏng |
-| Talk | **Talk** | `/talk/` giữ nguyên (navi đang link tới) |
-| | **Write** | `/write/` |
-| Review | nhập vào Today | `/review/`, `/mistakes/`, `/speaking/` tự chuyển về đúng chỗ mới |
-| Bánh răng | Bánh răng | |
+| | **Today**, trang mở đầu trên mọi máy | `/today/`; mở `/` mà không có `?lesson=` hay `?view=` thì sang đây |
+| Listen | **Listen**: trang thư viện, thay cho sidebar | `/?view=listen`, bài học vẫn ở `/` để link cũ và E2E không hỏng |
+| Talk | **Speak** | `/talk/` giữ nguyên (navi đang link tới) |
+| | **Write** (từ B2) | `/write/` |
+| Review | bỏ, nhập vào Today | `/mistakes/`, `/phrases/`, `/progress/`; `/review/?tab=...` và `/speaking/` tự chuyển về đó |
 
-Thanh dưới trên điện thoại có 5 ô. Ở máy 360px mỗi ô khoảng 70px, vẫn đủ rộng để bấm.
+- **Không còn sidebar.** Tìm kiếm, thư mục, thùng rác, nút `+` nằm ở trang Listen. Trong bài có nút quay lại ở góc trái trên.
+- **Speak** không có tab: các bài tập (drills) là một nhóm trong cùng danh sách.
+- **Dictation** `sentence / gaps / paragraph` chuyển vào menu của bài.
+- Chưa làm tab Reading. Xem lại sau khi Write xong.
 
 ### 2.2. Trang Today
 
-Từ trên xuống, không có tab:
-
-1. **Ôn hôm nay:** `8 lines · 4 mistakes`, nút đen `Start`. Nút đen duy nhất của trang.
-2. **Tiếp tục:** tối đa 3 dòng, mỗi kĩ năng một dòng: bài nghe dở, cuộc Talk dở, bài viết dở.
-   Không có gì dở thì gợi ý một việc cho kĩ năng lâu chưa tập nhất.
-3. **Tuần này:** một dòng chữ nhỏ: `4 days · 2 lessons · 3 talks · 2 pieces`.
-4. **Nhìn lại:** ba dòng chữ dẫn sang trang con: `Mistakes ›`, `Speaking scores ›`, `Phrases ›`.
+1. Bốn dòng ngang nhau: **Listen, Speak, Write, Review** (Write từ B2). Mỗi dòng có một việc gợi ý sẵn và chấm số ngày đã tập
+   trong tuần (tối đa 4 chấm). Bấm dòng nào vào việc đó.
+2. **Một nút đen** cho việc nên làm tiếp: kĩ năng ít tập nhất tuần này.
+3. Một dòng nhỏ: thứ trong tuần và chuỗi ngày.
+4. Ba link nhỏ: `Mistakes ›`, `Phrases ›`, `Progress ›`.
 
 Lưu ở Firestore `users/{uid}/days/{YYYY-MM-DD}`, nên máy nào cũng thấy:
-- Nội dung: `{ review: true, listen: n, talk: n, write: n }`, ghi bằng `merge` và `increment`, nên hai máy không đè nhau.
+- Nội dung: `{ review: n, listen: n, talk: n, write: n }`, ghi bằng `merge` và `increment`, nên hai máy không đè nhau.
 - Ngày tính theo giờ Việt Nam (`usageDay` đã làm vậy), không theo giờ của máy.
-- **Xong hôm nay** = xong phần ôn. **Có tập hôm nay** (tính vào chuỗi ngày) = ít nhất một việc ở bất kì kĩ năng nào.
+- **Có tập hôm nay** (tính vào chuỗi ngày) = ít nhất một việc ở bất kì kĩ năng nào.
 - Chuỗi cũ không mất: ngày trước khi có `days` lấy từ `talkSessions` như hiện nay.
 
 ### 2.3. Bộ thành phần dùng chung (`src/components/ui/`)
@@ -100,14 +100,15 @@ Lưu ở Firestore `users/{uid}/days/{YYYY-MM-DD}`, nên máy nào cũng thấy:
 - Xong khi: không còn nút đen chép tay ngoài `ui/`, không còn `red-` trong `src`, unit và E2E qua,
   ảnh chụp trước/sau của 12 màn hình không có gì lệch ngoài ý muốn.
 
-### A2. Today và nav mới
-- Trang `/today/`, `days/{date}` + rules, `start_url`. Link cũ giữ đúng chỗ: `/review/?tab=mistakes`, `speaking`, `starred` mở đúng trang con.
-- Mở `noda.kyphan38.com` trên máy tính vẫn vào Listen; app đã cài mở vào Today.
-- Chuỗi ngày (streak) tính cho cả app thay vì chỉ Talk. Giữ luật cũ: nghỉ 2 ngày trong 7 ngày không mất chuỗi.
-- Ô Write chưa hiện cho tới B2.
+### A2. Today, nav mới, bỏ sidebar - xong 2026-12-25
+- Owner: **không dùng icon**. Nav, Today, Listen, Speak và các menu chỉ có chữ. Còn icon ở player, nút mic, nút loa: hỏi owner.
+- Trang con của Today là `/mistakes/`, `/phrases/`, `/progress/`.
+- **A2a:** `days/{date}` + rules, trang Today, nav Today / Listen / Speak, bỏ Review, chuyển link cũ, `start_url`.
+- **A2b:** trang Listen là thư viện, bỏ sidebar, nút quay lại trong bài, chế độ dictation vào menu của bài.
+- Chuỗi ngày tính cho cả app. Giữ luật cũ: nghỉ 2 ngày trong 7 ngày không mất chuỗi.
 
 ### A3. Gọn Talk
-- Một hàng: `Topics · Drills` bên trái, `+` bên phải. `+` mở menu: `Your own topic`, `Something I got stuck on`,
+- Không có tab: drills là một nhóm trong cùng danh sách. `+` bên phải. `+` mở menu: `Your own topic`, `Something I got stuck on`,
   `Surprise me`.
 - Category và Level nằm chung một dòng chữ nhỏ. Bỏ nhãn "New" ở mỗi topic; topic đã mở có chấm nhỏ.
 
@@ -138,7 +139,13 @@ Chọn đề -> Viết (AI tắt) -> Check -> Tự sửa theo dấu -> Xem đáp
    Ngoặc `[bị kẹt]` cũng là một thẻ, có sẵn cụm tiếng Anh để bạn tự viết lại câu.
    Không có dấu nào thì bỏ qua bước này: hiện `good`, câu hỏi, rồi tới bản cuối.
 5. **Xem đáp án:** cách sửa, lý do (dưới 15 từ), và tối đa 2 câu "tự nhiên hơn".
+   **Câu sửa rồi vẫn sai:** xem đáp án xong thì đáp án ẩn đi, viết lại đúng câu đó theo trí nhớ, một lần. Vẫn sai thì đi tiếp,
+   lỗi vào kho và gặp lại ở Today. Code chỉ kiểm tra chỗ sai, không tốn AI.
 6. **Bản cuối** là chữ của bạn. Có `Copy`. Dưới cùng là một dòng kết quả: `4 of 6 fixed by yourself`.
+
+**Viết lại từ đầu** (`Write it again`): bài dưới 80 từ mà phải xem đáp án từ nửa số lỗi trở lên thì app mời viết lại với ô trống,
+chỉ thấy đề và mục tiêu. Bài dài chỉ viết lại đoạn nhiều lỗi nhất. Luôn bỏ qua được, `My text` không mời. Đó là một bài mới có `redoOf`,
+tốn thêm một lần chấm; xong thì đặt hai bản cạnh nhau (`6 → 2`). Các ngưỡng là phỏng đoán, chỉnh sau 2 tuần.
 
 **7 ngày sau**, Today mời viết **cùng loại bài với tình huống khác** (ví dụ lại báo trễ, nhưng là chuyện khác), rồi đặt hai bài
 cạnh nhau. Lý do ở mục 4b: lặp lại loại bài có tác dụng rõ hơn lặp lại đúng một đề.
@@ -351,7 +358,8 @@ Sau B3 nên **dừng, dùng thật khoảng 2 tuần**, rồi mới quyết đ�
 
 ## 11. Owner đã chốt (2026-12-25)
 
-1. Nhập Review vào Today. App đã cài mở vào Today.
+1. Nhập Review vào Today. Mọi máy mở vào Today. Bỏ sidebar, đổi Talk thành Speak, bỏ tab Drills. Các kĩ năng ngang nhau.
+   Câu sai thì viết lại, bài ngắn sai nhiều thì mời viết lại từ đầu.
 2. Giấu đáp án cho tới khi tự sửa, có nút `Show`.
 3. Đề có sẵn chia đều cho: Slack và email, PR/ticket/sự cố, chuyện hằng ngày. Có `My text` cho tin nhắn thật.
 4. Làm theo thứ tự ở đầu file. Lỗi viết và lỗi nói chung một kho (theo đề xuất của plan, owner không phản đối).

@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
 
-/** Two thin bars, dictation over shadowing; a check once both reach 100%. */
+/** Two thin bars, dictation over shadowing; "Done" once both reach 100%. */
 export function LessonProgressBars({ dictation, shadowing }: { dictation: number; shadowing: number }) {
   const label = `Dictation ${dictation}% · Shadowing ${shadowing}%`;
 
-  // The check pops only when the lesson completes while it is on screen. A list that loads
-  // with finished lessons mounts them already complete, so they show the check still.
+  // The word pops only when the lesson completes while it is on screen. A list that loads
+  // with finished lessons mounts them already complete, so they show it still.
   const complete = dictation === 100 && shadowing === 100;
   const [prevComplete, setPrevComplete] = useState(complete);
   const [justComplete, setJustComplete] = useState(false);
@@ -18,8 +17,8 @@ export function LessonProgressBars({ dictation, shadowing }: { dictation: number
   if (dictation === 0 && shadowing === 0) return <span className="w-7 shrink-0" />;
   if (complete) {
     return (
-      <span title="Lesson complete" className="inline-flex w-7 shrink-0 justify-end" role="img" aria-label="Lesson complete">
-        <CheckCircle2 size={14} className={`shrink-0 text-gray-300${justComplete ? ' pop' : ''}`} aria-hidden />
+      <span title="Lesson complete" className={`w-7 shrink-0 text-right text-xs text-gray-400${justComplete ? ' pop' : ''}`}>
+        Done
       </span>
     );
   }

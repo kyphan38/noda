@@ -1,19 +1,10 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  MoreVertical,
-  Plus,
-  Trash2,
-  Edit2,
-} from 'lucide-react';
 import type { SidebarFolder } from '@/types';
 import { Menu, MenuItem } from '@/components/ui/menu';
 
-export function SidebarFolderRow({
+export function FolderRow({
   folder,
   depth,
   isExpanded,
@@ -61,15 +52,12 @@ export function SidebarFolderRow({
 
   const menuKey = useMemo(() => `folder-menu-${folder.id}`, [folder.id]);
   const menuOpen = activeMenu === menuKey;
-
-        // Align top-level folders with the AUDIO section content edge.
-  const indent = depth === 0 ? 'ml-0' : depth === 1 ? 'ml-6' : depth === 2 ? 'ml-12' : 'ml-18';
-  const rowPadding = depth === 0 ? 'pl-0 pr-2' : 'px-2';
+  const indent = depth === 0 ? '' : depth === 1 ? 'ml-4' : 'ml-8';
 
   return (
     <div className={`${indent} group relative rounded-md`}>
       <div
-        className={`flex items-center gap-1.5 min-w-0 ${rowPadding} py-1.5 rounded-md hover:bg-gray-800/40 transition-colors`}
+        className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-800/60"
         draggable={folderDrag?.enabled ?? false}
         onDragStart={(e) => {
           if (!folderDrag?.enabled) return;
@@ -85,20 +73,6 @@ export function SidebarFolderRow({
           folderDrag.onDragEnd?.();
         }}
       >
-        <button
-          type="button"
-          onClick={() => onToggleExpanded(!isExpanded)}
-          className="shrink-0 text-gray-500 hover:text-gray-200"
-          aria-label={isExpanded ? 'Collapse folder' : 'Expand folder'}
-          data-noda-no-drag="true"
-        >
-          {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        </button>
-
-        <span className="shrink-0 text-gray-500" aria-hidden>
-          <Folder size={14} />
-        </span>
-
         {isRenaming ? (
           <form
             className="flex-1 min-w-0"
@@ -126,19 +100,22 @@ export function SidebarFolderRow({
                   setIsRenaming(false);
                 }
               }}
-              className="w-full min-w-0 bg-gray-950 border border-gray-700 text-gray-100 text-xs rounded px-1.5 py-0.5 outline-none focus:border-gray-500"
+              className="w-full min-w-0 bg-gray-950 border border-gray-700 text-gray-100 text-sm rounded px-1.5 py-0.5 outline-none focus:border-gray-500"
             />
           </form>
         ) : (
-          <div className="min-w-0 flex-1" title={folder.name}>
-            <span className="block truncate text-xs font-medium text-gray-200">{folder.name}</span>
-          </div>
-        )}
-
-        {!isExpanded && badgeCount > 0 && (
-          <span className="shrink-0 text-[10px] tabular-nums px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">
-            {badgeCount}
-          </span>
+          <button
+            type="button"
+            title={folder.name}
+            aria-expanded={isExpanded}
+            onClick={() => onToggleExpanded(!isExpanded)}
+            className="-my-2.5 flex min-w-0 flex-1 items-baseline gap-3 py-2.5 text-left"
+          >
+            <span className="min-w-0 truncate text-sm font-medium text-gray-100">{folder.name}</span>
+            <span className="shrink-0 text-xs text-gray-500 tabular-nums">
+              {badgeCount} {badgeCount === 1 ? 'lesson' : 'lessons'}
+            </span>
+          </button>
         )}
 
         <button
@@ -148,15 +125,15 @@ export function SidebarFolderRow({
             e.stopPropagation();
             setActiveMenu(menuOpen ? null : menuKey);
           }}
-          className={`shrink-0 rounded p-0.5 transition-colors max-md:-my-2 max-md:p-2.5 ${
+          className={`-my-1 shrink-0 py-2 pl-2 text-xs transition-colors ${
             menuOpen
-              ? 'bg-gray-700 text-white opacity-100'
-              : 'text-gray-400 opacity-0 max-md:opacity-100 pointer-coarse:opacity-100 group-hover:opacity-100 hover:text-white focus-visible:opacity-100'
+              ? 'text-gray-100'
+              : 'text-gray-500 opacity-0 max-md:opacity-100 pointer-coarse:opacity-100 group-hover:opacity-100 hover:text-gray-100 focus-visible:opacity-100'
           }`}
           aria-label="Folder actions"
           data-noda-no-drag="true"
         >
-          <MoreVertical size={14} />
+          More
         </button>
 
         <Menu
@@ -166,7 +143,6 @@ export function SidebarFolderRow({
           onClose={() => setActiveMenu(null)}
         >
           <MenuItem
-            icon={<Edit2 size={14} />}
             onClick={() => {
               setActiveMenu(null);
               setIsRenaming(true);
@@ -176,7 +152,6 @@ export function SidebarFolderRow({
           </MenuItem>
           {depth < 2 && onCreateSubfolder && (
             <MenuItem
-              icon={<Plus size={14} />}
               onClick={() => {
                 setActiveMenu(null);
                 void onCreateSubfolder();
@@ -186,7 +161,6 @@ export function SidebarFolderRow({
             </MenuItem>
           )}
           <MenuItem
-            icon={<Trash2 size={14} />}
             strong
             onClick={() => {
               setActiveMenu(null);

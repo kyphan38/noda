@@ -11,16 +11,15 @@ import {
   topLevelFolders,
   wouldCreateCycle as wouldCreateCycleIn,
 } from '@/lib/folder-tree';
-import { useSidebarTreeDnd } from '@/hooks/useSidebarTreeDnd';
-import { ShowAllToggle, SidebarTreeItemRow } from './SidebarTreeItemRow';
-import { SidebarFolderBranch } from './SidebarFolderBranch';
+import { useTreeDnd } from '@/hooks/useTreeDnd';
+import { ShowAllToggle, TreeItemRow } from './TreeItemRow';
+import { FolderBranch } from './FolderBranch';
 
 const MAX_VISIBLE_PER_CONTAINER = 10;
 
-function SidebarFolderTreeImpl({
+function FolderTreeImpl({
   items,
   folders,
-  selectedItemId,
   expandedSections,
   forcedExpandedFolderIds,
   disableCaps = false,
@@ -39,7 +38,6 @@ function SidebarFolderTreeImpl({
 }: {
   items: LessonItem[];
   folders: SidebarFolder[];
-  selectedItemId?: string;
   expandedSections: Record<string, boolean>;
   forcedExpandedFolderIds?: Set<string>;
   disableCaps?: boolean;
@@ -56,7 +54,7 @@ function SidebarFolderTreeImpl({
   onMoveItem: (itemId: string, folderId: string | null, sortKey: number) => void | Promise<void>;
   onMoveFolder: (folderId: string, parentId: string | null, sortKey: number) => void | Promise<void>;
 }) {
-  const dnd = useSidebarTreeDnd();
+  const dnd = useTreeDnd();
   const [expandedContainers, setExpandedContainers] = useState<Set<string>>(() => new Set());
   const [creatingSubfolderFor, setCreatingSubfolderFor] = useState<string | null>(null);
 
@@ -89,7 +87,7 @@ function SidebarFolderTreeImpl({
   const rootRender = disableCaps || rootShowAll ? rootItems : rootItems.slice(0, MAX_VISIBLE_PER_CONTAINER);
 
   return (
-    <div className="space-y-1">
+    <div className="-mx-2">
       {/* Root items pinned above folders */}
       <div
         onDragOver={(e) => {
@@ -111,14 +109,13 @@ function SidebarFolderTreeImpl({
         }}
       >
         {rootRender.map((it) => (
-          <SidebarTreeItemRow
+          <TreeItemRow
             key={it.id}
             item={it}
             siblings={rootItems}
             containerId={null}
             enableDnd={enableDnd}
             dnd={dnd}
-            selectedItemId={selectedItemId}
             onItemSelect={onItemSelect}
             onTrashItem={onTrashItem}
             onRenameLesson={onRenameLesson}
@@ -133,14 +130,14 @@ function SidebarFolderTreeImpl({
         <ShowAllToggle
           total={rootItems.length}
           expanded={rootShowAll}
-          indentClass="ml-2"
+          indentClass=""
           onToggle={() => toggleContainer(showAllKeyRoot)}
         />
       )}
 
       {/* Folder rows */}
       {topFolders.map((f) => (
-        <SidebarFolderBranch
+        <FolderBranch
           key={f.id}
           folder={f}
           depth={0}
@@ -159,7 +156,6 @@ function SidebarFolderTreeImpl({
           enableDnd={enableDnd}
           dnd={dnd}
           wouldCreateCycle={wouldCreateCycle}
-          selectedItemId={selectedItemId}
           onToggleSection={onToggleSection}
           onItemSelect={onItemSelect}
           onTrashItem={onTrashItem}
@@ -177,4 +173,4 @@ function SidebarFolderTreeImpl({
   );
 }
 
-export const SidebarFolderTree = React.memo(SidebarFolderTreeImpl);
+export const FolderTree = React.memo(FolderTreeImpl);

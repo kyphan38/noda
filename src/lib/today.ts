@@ -1,0 +1,44 @@
+// noda - What each row of the Today page suggests. Pure.
+import { buildItemSearchString } from './item-url';
+import { TALK_PRESETS } from './talk/presets';
+import { isReopenable } from './talk/session';
+import type { TalkSession, TalkTopic } from './talk/types';
+
+export type Suggestion = { text: string; href: string };
+
+type LessonLike = { id: string; name: string; isTrashed?: boolean; lastAccessed: number; totalSentences: number; dictationDone?: number; shadowingDone?: number };
+
+const isFinished = (l: LessonLike) => l.totalSentences > 0 && (l.dictationDone ?? 0) >= l.totalSentences && (l.shadowingDone ?? 0) >= l.totalSentences;
+
+/** The lesson opened last that is not finished; with none, the library. */
+export function suggestLesson(lessons: readonly LessonLike[]): Suggestion {
+  const open = lessons.filter((l) => !l.isTrashed && !isFinished(l)).sort((a, b) => b.lastAccessed - a.lastAccessed)[0];
+  if (open) return { text: open.name, href: `/?${buildItemSearchString(open)}` };
+  return { text: lessons.some((l) => !l.isTrashed) ? 'Pick a lesson' : 'Add your first lesson', href: '/?view=listen' };
+}
+
+const topicHref = (id: string) => `/talk/?topic=${encodeURIComponent(id)}`;
+
+/**
+ * A talk left halfway; else the saved topic talked about longest ago (never counts as
+ * oldest); else a built-in topic that changes each day.
+ */
+export function suggestTalk(topics: readonly TalkTopic[], sessions: readonly TalkSession[], now: number): Suggestion {
+  const byId = new Map(topics.map((t) => [t.id, t]));
+  const halfway = sessions
+    .filter((s) => s.turns.length > 0 && !s.endedAt && isReopenable(s, now) && byId.has(s.topicId))
+    .sort((a, b) => b.startedAt - a.startedAt)[0];
+  if (halfway) return { text: byId.get(halfway.topicId)!.title, href: topicHref(halfway.topicId) };
+  const last = new Map<string, number>();
+  for (const s of sessions) if (s.turns.length > 0) last.set(s.topicId, Math.max(last.get(s.topicId) ?? 0, s.startedAt));
+  const oldest = [...topics].sort((a, b) => (last.get(a.id) ?? 0) - (last.get(b.id) ?? 0))[0];
+  if (oldest) return { text: oldest.title, href: topicHref(oldest.id) };
+  const p = TALK_PRESETS[Math.floor(now / 86_400_000) % TALK_PRESETS.length];
+  return { text: p.title, href: `/talk/#preset=${p.id}` };
+}
+
+/** "8 lines · 4 mistakes", or null when nothing waits. */
+export function reviewText(lines: number, fixes: number): string | null {
+  const parts = [lines > 0 && `${lines} ${lines === 1 ? 'line' : 'lines'}`, fixes > 0 && `${fixes} ${fixes === 1 ? 'mistake' : 'mistakes'}`].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}

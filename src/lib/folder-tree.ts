@@ -1,4 +1,4 @@
-// Pure rules of the sidebar folder tree: grouping, order, counts, drag payload, moves.
+// Pure rules of the library's folder tree: grouping, order, counts, drag payload, moves.
 
 import type { LessonItem, SidebarFolder } from '@/types';
 
@@ -130,5 +130,13 @@ export function subtreeCounts(
   for (const f of folders) {
     out.set(f.id, countSubtree(f.id, new Set()));
   }
+  return out;
+}
+
+/** The folders to open so every item can be seen: each item's folder and the ones above it. */
+export function foldersOnPath(folderIds: readonly (string | null | undefined)[], folders: readonly SidebarFolder[]): Set<string> {
+  const parent = new Map(folders.map((f) => [f.id, f.parentId ?? null]));
+  const out = new Set<string>();
+  for (const id of folderIds) for (let at = id; at && parent.has(at) && !out.has(at); at = parent.get(at)) out.add(at);
   return out;
 }

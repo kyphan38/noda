@@ -1,20 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  AlertTriangle,
-  MoreVertical,
-  Edit2,
-  Trash2,
-  Video,
-  Music2,
-  Youtube,
-} from 'lucide-react';
 import { LessonItem } from '@/types';
 import { Menu, MenuItem } from '@/components/ui/menu';
-import { LessonProgressBars } from './LessonProgressBars';
+import { LessonProgressBars } from '@/components/LessonProgressBars';
 
 interface LessonCardProps {
   lesson: LessonItem;
-  selectedItemId?: string;
   onItemSelect: (item: LessonItem) => void;
   onTrashItem: (id: string) => void;
   onRenameLesson?: (id: string, newName: string) => void;
@@ -24,7 +14,6 @@ interface LessonCardProps {
 
 export function LessonCard({
   lesson,
-  selectedItemId,
   onItemSelect,
   onTrashItem,
   onRenameLesson,
@@ -60,17 +49,13 @@ export function LessonCard({
 
   return (
     <div
-      data-sidebar-item={lesson.id}
+      data-lesson-item={lesson.id}
       onClick={() => {
         if (!isRenaming) onItemSelect(lesson);
       }}
-      className={`lesson-card group relative ml-2 cursor-pointer rounded-md border-l-2 transition-colors duration-200 ${
-        selectedItemId === lesson.id
-          ? 'active border-l-gray-300 bg-gray-800/70'
-          : 'border-l-transparent hover:bg-gray-800/50'
-      }`}
+      className="lesson-card group relative cursor-pointer rounded-lg hover:bg-gray-800/60"
     >
-      <div className="flex items-center gap-2 min-w-0 px-2 py-1.5">
+      <div className="flex items-center min-w-0 gap-3 px-2 py-2.5">
         {isRenaming ? (
           <form
             onSubmit={handleRenameSubmit}
@@ -94,29 +79,12 @@ export function LessonCard({
           </form>
         ) : (
           <>
-            <span
-              className="shrink-0 text-gray-500"
-              aria-hidden
-              title={lesson.source === 'youtube' ? 'YouTube' : lesson.mediaType === 'video' ? 'Video' : 'Audio'}
-            >
-              {lesson.source === 'youtube' ? (
-                <Youtube size={12} className="shrink-0" />
-              ) : lesson.mediaType === 'video' ? (
-                <Video size={12} className="shrink-0" />
-              ) : (
-                <Music2 size={12} className="shrink-0" />
-              )}
-            </span>
             <h4
-              className="min-w-0 flex-1 truncate text-xs font-medium text-gray-200"
+              className="min-w-0 flex-1 truncate text-sm text-gray-100"
               title={lesson.name}
             >
               {lesson.name}
-              {!lesson.hasMedia && (
-                <span title="Media file missing" className="ml-0.5 inline-flex align-middle">
-                  <AlertTriangle size={11} className="inline shrink-0 text-gray-400" />
-                </span>
-              )}
+              {!lesson.hasMedia && <span className="ml-2 text-xs text-gray-500">file missing</span>}
             </h4>
             <LessonProgressBars
               dictation={lesson.dictationProgress}
@@ -130,14 +98,14 @@ export function LessonCard({
                   e.stopPropagation();
                   setActiveMenu(activeMenu === lesson.id ? null : lesson.id);
                 }}
-                className={`rounded p-0.5 transition-colors max-md:-my-2 max-md:p-2.5 ${
+                className={`-my-1 shrink-0 py-2 pl-2 text-xs transition-colors ${
                   mainMenuOpen
-                    ? 'bg-gray-700 text-white opacity-100'
-                    : 'text-gray-400 opacity-100 hover:text-white max-md:opacity-100 md:opacity-0 md:pointer-coarse:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100'
+                    ? 'text-gray-100'
+                    : 'text-gray-500 hover:text-gray-100 max-md:opacity-100 md:opacity-0 md:pointer-coarse:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100'
                 }`}
                 aria-label="Lesson actions"
               >
-                <MoreVertical size={14} />
+                More
               </button>
 
               <Menu
@@ -147,7 +115,6 @@ export function LessonCard({
                 onClose={() => setActiveMenu(null)}
               >
                 <MenuItem
-                  icon={<Edit2 size={14} />}
                   onClick={() => {
                     setIsRenaming(true);
                     setActiveMenu(null);
@@ -156,7 +123,6 @@ export function LessonCard({
                   Rename
                 </MenuItem>
                 <MenuItem
-                  icon={<Trash2 size={14} />}
                   strong
                   onClick={() => {
                     setActiveMenu(null);

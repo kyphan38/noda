@@ -1,5 +1,10 @@
-import { RedirectTo } from '@/components/RedirectTo';
+import { AuthPage } from '@/components/AuthPage';
+import { AllMistakesView } from '@/components/AllMistakesView';
 
 export default function MistakesPage() {
-  return <RedirectTo href="/review/?tab=mistakes" />;
+  return (
+    <AuthPage title="Mistakes" back>
+      <AllMistakesView />
+    </AuthPage>
+  );
 }

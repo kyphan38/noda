@@ -119,8 +119,7 @@ export function useLessonCreateFlow(
   handleModeChange: (mode: AppMode) => void | Promise<void>,
   setUploadMode: (m: 'idle' | 'lesson') => void,
   setToast: SetToast,
-  getTakenAudioLessonNames: () => string[],
-  expandSidebarForItem: () => void
+  getTakenAudioLessonNames: () => string[]
 ) {
   /** Closes the modal and opens a just-created lesson. Returns whether it opened. */
   const openLesson = useCallback(
@@ -138,12 +137,11 @@ export function useLessonCreateFlow(
         type: 'lesson',
       };
       setSelectedItem({ id: lessonId, type: 'lesson', data: lessonItem });
-      expandSidebarForItem();
       const loaded = await handleLoadLesson(lessonId);
       await handleModeChange('listen');
       return loaded !== 'failed';
     },
-    [setUploadMode, setSelectedItem, expandSidebarForItem, handleLoadLesson, handleModeChange]
+    [setUploadMode, setSelectedItem, handleLoadLesson, handleModeChange]
   );
 
   const handleLessonCreated = useCallback(
@@ -155,7 +153,7 @@ export function useLessonCreateFlow(
       setToast(
         opened
           ? { message: 'Lesson created.', type: 'success' }
-          : { message: 'Lesson created, but it could not be opened. Pick it from the sidebar.', type: 'error' }
+          : { message: 'Lesson created, but it could not be opened. Pick it from the list.', type: 'error' }
       );
     },
     [getTakenAudioLessonNames, openLesson, setToast]
@@ -197,7 +195,7 @@ export function useLessonCreateFlow(
       setToast(
         opened
           ? { message: `${created.length} ${created.length === 1 ? 'lesson' : 'lessons'} created.`, type: 'success' }
-          : { message: 'Lessons created, but the first could not be opened. Pick one from the sidebar.', type: 'error' }
+          : { message: 'Lessons created, but the first could not be opened. Pick one from the list.', type: 'error' }
       );
     },
     [getTakenAudioLessonNames, openLesson, setToast]
@@ -211,7 +209,7 @@ export function useLessonCreateFlow(
       setToast(
         opened
           ? { message: 'Lesson created.', type: 'success' }
-          : { message: 'Lesson created, but it could not be opened. Pick it from the sidebar.', type: 'error' }
+          : { message: 'Lesson created, but it could not be opened. Pick it from the list.', type: 'error' }
       );
     },
     [getTakenAudioLessonNames, openLesson, setToast]

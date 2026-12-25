@@ -3,17 +3,16 @@
 import React from 'react';
 import type { LessonItem } from '@/types';
 import type { DragPayload } from '@/lib/folder-tree';
-import { computeDropSortKey, type SidebarTreeDnd } from '@/hooks/useSidebarTreeDnd';
+import { computeDropSortKey, type TreeDnd } from '@/hooks/useTreeDnd';
 import { LessonCard } from './LessonCard';
 
-interface SidebarTreeItemRowProps {
+interface TreeItemRowProps {
   item: LessonItem;
   siblings: LessonItem[];
   containerId: string | null;
   indentClass?: string;
   enableDnd: boolean;
-  dnd: SidebarTreeDnd;
-  selectedItemId?: string;
+  dnd: TreeDnd;
   onItemSelect: (item: LessonItem) => void;
   onTrashItem: (id: string) => void;
   onRenameLesson?: (id: string, newName: string) => void;
@@ -22,21 +21,20 @@ interface SidebarTreeItemRowProps {
   onMoveItem: (itemId: string, folderId: string | null, sortKey: number) => void | Promise<void>;
 }
 
-export function SidebarTreeItemRow({
+export function TreeItemRow({
   item,
   siblings,
   containerId,
   indentClass,
   enableDnd,
   dnd,
-  selectedItemId,
   onItemSelect,
   onTrashItem,
   onRenameLesson,
   activeMenu,
   setActiveMenu,
   onMoveItem,
-}: SidebarTreeItemRowProps) {
+}: TreeItemRowProps) {
   const idx = siblings.findIndex((x) => x.id === item.id);
   const beforeKey = idx > 0 ? siblings[idx - 1]?.sortKey : undefined;
   const afterKey = idx >= 0 ? siblings[idx + 1]?.sortKey : undefined;
@@ -45,7 +43,6 @@ export function SidebarTreeItemRow({
   const card = (
     <LessonCard
       lesson={item}
-      selectedItemId={selectedItemId}
       onItemSelect={onItemSelect}
       onTrashItem={onTrashItem}
       onRenameLesson={onRenameLesson}
@@ -108,7 +105,7 @@ export function ShowAllToggle({ total, expanded, indentClass, onToggle }: ShowAl
     <button
       type="button"
       onClick={onToggle}
-      className={`${indentClass} text-[11px] text-gray-400 hover:text-gray-200 px-2 py-1`}
+      className={`${indentClass} px-2 py-2 text-xs text-gray-500 hover:text-gray-100`}
     >
       {expanded ? 'Show less' : `Show all (${total})`}
     </button>

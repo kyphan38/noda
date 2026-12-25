@@ -27,8 +27,7 @@ function setup() {
       async () => {},
       (m) => calls.uploadMode.push(m),
       (t) => calls.toasts.push(t),
-      () => [],
-      () => {}
+      () => []
     )
   );
   return { ...hook, calls };

@@ -100,14 +100,13 @@ export function Menu({
 
 /** `strong` for the last, destructive line (Delete). */
 export function MenuItem({
-  icon,
   strong = false,
+  role = 'menuitem',
   children,
   ...props
-}: { icon?: ReactNode; strong?: boolean } & Omit<React.ComponentProps<'button'>, 'className' | 'type' | 'role'>) {
+}: { strong?: boolean; role?: 'menuitem' | 'menuitemradio' } & Omit<React.ComponentProps<'button'>, 'className' | 'type' | 'role'>) {
   return (
-    <button type="button" role="menuitem" className={cn(menuItemClass, strong && 'font-medium text-gray-100')} {...props}>
-      {icon}
+    <button type="button" role={role} className={cn(menuItemClass, strong && 'font-medium text-gray-100')} {...props}>
       {children}
     </button>
   );

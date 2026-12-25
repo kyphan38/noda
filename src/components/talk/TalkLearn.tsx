@@ -6,6 +6,7 @@ import { Volume2 } from 'lucide-react';
 import { TalkDrill } from '@/components/talk/TalkDrill';
 import { TalkMatching } from '@/components/talk/TalkMatching';
 import { Button } from '@/components/ui/button';
+import { markPracticed } from '@/lib/db';
 import { matchingRounds } from '@/lib/talk/learn-queue';
 import { addMisses, isUsableState, phraseSetKey, stateLabel, type LearnState } from '@/lib/talk/learn-state';
 import { speak } from '@/lib/talk/speak';
@@ -135,6 +136,7 @@ export function TalkLearn({ topic, setIndex, progress, onProgress, onExit }: Pro
           onDone={(m) => {
             setMisses((prev) => addMisses(prev, m));
             save('recalled');
+            markPracticed('talk', `learn:${topic.id}:${setIndex}`);
             forget();
             setStep('done');
           }}

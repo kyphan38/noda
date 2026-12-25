@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { ParagraphDictation } from './ParagraphDictation';
 import { endSlowNow, openWordStore } from '@/lib/lesson-session';
 import { Sentence, AppMode, DictationInputs, CompletedSentences } from '@/types';
-import { Tabs } from '@/components/ui/tabs';
+import { dictationViewStore } from '@/lib/dictation-view';
 import { MemoTranscriptSentence } from './TranscriptSentence';
 import { personalWords } from '@/lib/cloze';
 import { getMissedWordCounts } from '@/lib/db/missed-words';
@@ -56,8 +56,9 @@ export function Transcript({
   isShadowingPanelOpen,
   translations,
 }: TranscriptProps) {
-  // Dictation one sentence at a time, only its hard words (gaps), or a whole part (N7). Per visit.
-  const [dictationView, setDictationView] = useState<DictationViewId>('sentence');
+  const dictationView = useSyncExternalStore(dictationViewStore.subscribe, dictationViewStore.get, dictationViewStore.getServer);
+  // The next lesson starts with sentences again.
+  useEffect(() => () => dictationViewStore.set('sentence'), []);
   // Words you often miss, also hidden in gaps. Read each time gaps opens, then fixed, so
   // the gaps do not move while you type.
   const [yourWords, setYourWords] = useState<ReadonlySet<string>>(NO_WORDS);
@@ -81,7 +82,6 @@ export function Transcript({
 
   return (
     <div className="h-full min-h-0 bg-gray-900 rounded-xl border border-gray-800 overflow-hidden flex flex-col">
-      {appMode === 'dictation' && <DictationView value={dictationView} onChange={setDictationView} />}
       <div
         ref={scrollContainerRef}
         className="scroll-quiet flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none scroll-smooth p-2 md:p-3"
@@ -126,19 +126,4 @@ export function Transcript({
   );
 }
 
-type DictationViewId = 'sentence' | 'gaps' | 'paragraph';
-const DICTATION_VIEWS: { id: DictationViewId; label: string; title?: string }[] = [
-  { id: 'sentence', label: 'sentence' },
-  { id: 'gaps', label: 'gaps', title: 'Type only the small, fast words' },
-  { id: 'paragraph', label: 'paragraph' },
-];
 const NO_WORDS: ReadonlySet<string> = new Set();
-
-/** Dictation one sentence at a time, only its hard words, or a part of several sentences (N7). */
-function DictationView({ value, onChange }: { value: DictationViewId; onChange: (v: DictationViewId) => void }) {
-  return (
-    <div className="border-b border-gray-800 px-3 py-0.5">
-      <Tabs choice small label="Dictation by" items={DICTATION_VIEWS} value={value} onChange={onChange} />
-    </div>
-  );
-}

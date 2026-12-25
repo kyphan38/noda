@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { navFocusStore, reviewTabFromSearch, spaceForPath } from './nav';
+import { navFocusStore, reviewRedirect, spaceForPath } from './nav';
+import { wantsToday } from './open-today';
 
 describe('spaceForPath', () => {
   it('maps paths to spaces', () => {
@@ -9,12 +10,11 @@ describe('spaceForPath', () => {
     expect(spaceForPath(null)).toBe('listen');
     expect(spaceForPath('/talk/')).toBe('talk');
     expect(spaceForPath('/talk')).toBe('talk');
-    expect(spaceForPath('/review/')).toBe('review');
+    expect(spaceForPath('/today/')).toBe('today');
   });
 
-  it('keeps old review pages in Review', () => {
-    expect(spaceForPath('/mistakes/')).toBe('review');
-    expect(spaceForPath('/speaking')).toBe('review');
+  it('keeps the pages under Today in Today', () => {
+    for (const p of ['/mistakes/', '/phrases/', '/progress/', '/review/', '/speaking']) expect(spaceForPath(p)).toBe('today');
   });
 
   it('returns null for other pages', () => {
@@ -22,13 +22,23 @@ describe('spaceForPath', () => {
   });
 });
 
-describe('reviewTabFromSearch', () => {
-  it('reads a known tab', () => {
-    expect(reviewTabFromSearch('?tab=speaking')).toBe('speaking');
+describe('reviewRedirect', () => {
+  it('sends each old tab to its page', () => {
+    expect(reviewRedirect('?tab=mistakes')).toBe('/mistakes/');
+    expect(reviewRedirect('?tab=speaking')).toBe('/progress/');
+    expect(reviewRedirect('?tab=starred')).toBe('/phrases/');
   });
-  it('ignores unknown or missing tabs', () => {
-    expect(reviewTabFromSearch('?tab=nope')).toBeNull();
-    expect(reviewTabFromSearch('')).toBeNull();
+  it('sends everything else to Today', () => {
+    expect(reviewRedirect('')).toBe('/today/');
+    expect(reviewRedirect('?tab=nope')).toBe('/today/');
+  });
+});
+
+describe('wantsToday', () => {
+  it('is true for the bare address only', () => {
+    expect(wantsToday('')).toBe(true);
+    expect(wantsToday('?utm=x')).toBe(true);
+    for (const q of ['?view=listen', '?lesson=a&id=1', '?open=latest', '?item=1']) expect(wantsToday(q)).toBe(false);
   });
 });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { WelcomeScreen } from '@/components/WelcomeScreen';
+import { LibraryView, type LibraryViewProps } from '@/components/library/LibraryView';
 import { NewLessonModal, type LessonData, type YoutubeLessonData } from '@/components/NewLessonModal';
 import { LessonView } from '@/components/LessonView';
 import type { PlaybackClock } from '@/lib/playbackClock';
@@ -13,11 +13,7 @@ interface LessonStageProps {
   uploadMode: 'idle' | 'lesson';
   isLessonLoading: boolean;
   isMobile: boolean;
-  recentLessons: LessonItem[];
-  listenAgainLessons: LessonItem[];
-  onSelectLesson: (item: LessonItem) => void;
-  onNewLesson: () => void;
-  onOpenSidebar: () => void;
+  library: LibraryViewProps;
   onCloseUploadModal: () => void;
   onLessonCreated: (data: LessonData, onUploadProgress: (fraction: number) => void) => void | Promise<void>;
   onLessonsCreated: (
@@ -66,18 +62,12 @@ interface LessonStageProps {
   onShadowingPanelOpenChange: (open: boolean) => void;
 }
 
-/** Main workspace content area: WelcomeScreen, NewLessonModal, loading skeleton, or LessonView. */
+/** Main workspace content area: LibraryView, NewLessonModal, loading skeleton, or LessonView. */
 export function LessonStage(p: LessonStageProps) {
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
       {!p.selectedItem && p.uploadMode === 'idle' && (
-        <WelcomeScreen
-          recentLessons={p.recentLessons}
-          listenAgainLessons={p.listenAgainLessons}
-          onSelectLesson={p.onSelectLesson}
-          onNewLesson={p.onNewLesson}
-          onOpenSidebar={p.isMobile ? p.onOpenSidebar : undefined}
-        />
+        <LibraryView {...p.library} />
       )}
 
       {p.uploadMode === 'lesson' && (

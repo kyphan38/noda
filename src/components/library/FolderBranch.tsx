@@ -3,21 +3,21 @@
 import React from 'react';
 import type { LessonItem, SidebarFolder } from '@/types';
 import { computeMidSortKey, type DragPayload } from '@/lib/folder-tree';
-import { computeDropSortKey, type SidebarTreeDnd } from '@/hooks/useSidebarTreeDnd';
-import { SidebarFolderRow } from './SidebarFolderRow';
+import { computeDropSortKey, type TreeDnd } from '@/hooks/useTreeDnd';
+import { FolderRow } from './FolderRow';
 import { LessonCard } from './LessonCard';
-import { InlineCreateInput } from './InlineCreateInput';
-import { ShowAllToggle, SidebarTreeItemRow } from './SidebarTreeItemRow';
+import { InlineCreateInput } from '@/components/InlineCreateInput';
+import { ShowAllToggle, TreeItemRow } from './TreeItemRow';
 
 const MAX_VISIBLE_PER_CONTAINER = 10;
 
 const DEPTH_STYLE = {
-  0: { itemIndent: 'ml-4', toggleIndent: 'ml-6', keyPrefix: 'folder', itemDnd: true },
-  1: { itemIndent: 'ml-10', toggleIndent: 'ml-10', keyPrefix: 'subfolder', itemDnd: true },
-  2: { itemIndent: 'ml-16', toggleIndent: 'ml-14', keyPrefix: 'subsubfolder', itemDnd: false },
+  0: { itemIndent: 'ml-4', toggleIndent: 'ml-4', keyPrefix: 'folder', itemDnd: true },
+  1: { itemIndent: 'ml-8', toggleIndent: 'ml-8', keyPrefix: 'subfolder', itemDnd: true },
+  2: { itemIndent: 'ml-12', toggleIndent: 'ml-12', keyPrefix: 'subsubfolder', itemDnd: false },
 } as const;
 
-export interface SidebarFolderBranchProps {
+export interface FolderBranchProps {
   folder: SidebarFolder;
   depth: 0 | 1 | 2;
   parentFolderId: string | null;
@@ -33,9 +33,8 @@ export interface SidebarFolderBranchProps {
   setCreatingSubfolderFor: (id: string | null) => void;
   disableCaps: boolean;
   enableDnd: boolean;
-  dnd: SidebarTreeDnd;
+  dnd: TreeDnd;
   wouldCreateCycle: (folderId: string, newParentId: string | null) => boolean;
-  selectedItemId?: string;
   onToggleSection: (section: string, expanded: boolean) => void;
   onItemSelect: (item: LessonItem) => void;
   onTrashItem: (id: string) => void;
@@ -49,7 +48,7 @@ export interface SidebarFolderBranchProps {
   onMoveFolder: (folderId: string, parentId: string | null, sortKey: number) => void | Promise<void>;
 }
 
-export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
+export function FolderBranch(props: FolderBranchProps) {
   const {
     folder,
     depth,
@@ -68,7 +67,6 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
     enableDnd,
     dnd,
     wouldCreateCycle,
-    selectedItemId,
     onToggleSection,
     onItemSelect,
     onTrashItem,
@@ -95,7 +93,7 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
   const renderItems = disableCaps || showAll ? directItems : directItems.slice(0, MAX_VISIBLE_PER_CONTAINER);
 
   return (
-    <div className="space-y-1">
+    <div>
       <div
         className="relative"
         onDragOver={(e) => {
@@ -143,7 +141,7 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
             style={{ top: dnd.overTarget.position === 'before' ? 0 : '100%' }}
           />
         )}
-        <SidebarFolderRow
+        <FolderRow
           folder={folder}
           depth={depth}
           isExpanded={expanded}
@@ -173,7 +171,7 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
       </div>
 
       {depth === 0 && creatingSubfolderFor === folder.id && (
-        <div className="ml-6 px-2 py-1">
+        <div className="ml-4 px-2 py-1">
           <InlineCreateInput
             placeholder="New subfolder…"
             onCommit={(name) => onCreateFolder({ name, parentId: folder.id })}
@@ -183,10 +181,10 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
       )}
 
       {expanded && (
-        <div className="space-y-1">
+        <div>
           {style.itemDnd
             ? renderItems.map((it) => (
-                <SidebarTreeItemRow
+                <TreeItemRow
                   key={it.id}
                   item={it}
                   siblings={directItems}
@@ -194,7 +192,6 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
                   indentClass={style.itemIndent}
                   enableDnd={enableDnd}
                   dnd={dnd}
-                  selectedItemId={selectedItemId}
                   onItemSelect={onItemSelect}
                   onTrashItem={onTrashItem}
                   onRenameLesson={onRenameLesson}
@@ -207,7 +204,6 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
                 <div key={it.id} className={style.itemIndent}>
                   <LessonCard
                     lesson={it}
-                    selectedItemId={selectedItemId}
                     onItemSelect={onItemSelect}
                     onTrashItem={onTrashItem}
                     onRenameLesson={onRenameLesson}
@@ -228,7 +224,7 @@ export function SidebarFolderBranch(props: SidebarFolderBranchProps) {
 
           {depth < 2 &&
             childFolders.map((child) => (
-              <SidebarFolderBranch
+              <FolderBranch
                 key={child.id}
                 {...props}
                 folder={child}

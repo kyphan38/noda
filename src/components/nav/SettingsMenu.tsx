@@ -2,7 +2,6 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { BookOpen, Download, LogOut, Monitor, Moon, Settings, Sun } from 'lucide-react';
 
 import { BackgroundMusicSettings } from '@/components/nav/BackgroundMusicSettings';
 import { Menu, MenuItem, menuItemClass } from '@/components/ui/menu';
@@ -11,15 +10,17 @@ import { themeStore, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
-const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
 
-/** Gear button with theme, background music, export, guide and log out. */
+/** Look of one place in the nav: a word, on a soft pill when active. */
+export const navItemClass = (on: boolean) =>
+  cn('block w-full rounded-lg px-1 py-2.5 text-center text-[13px]', on ? 'bg-gray-800 font-medium text-gray-100' : 'text-gray-500 hover:text-gray-100');
+
+/** Settings: theme, background music, export, guide and log out. */
 export function SettingsMenu({ placement, onLogout, className }: { placement: 'rail' | 'bar'; onLogout: () => void; className?: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const theme = useSyncExternalStore(themeStore.subscribe, themeStore.get, themeStore.getServer);
-  const ThemeIcon = THEME_ICONS[theme];
   const { exporting, exportAll } = useExportAll();
 
   return (
@@ -27,23 +28,15 @@ export function SettingsMenu({ placement, onLogout, className }: { placement: 'r
       <button
         ref={button}
         type="button"
-        aria-label="Settings"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={cn(
-          'flex w-full flex-col items-center gap-0.5 rounded-lg py-2 text-[11px] transition-colors',
-          open ? 'text-white' : 'text-gray-500 hover:text-gray-100'
-        )}
+        className={navItemClass(open)}
       >
-        <span className={cn('rounded-full px-3 py-0.5', open && 'bg-gray-800')}>
-          <Settings size={20} aria-hidden />
-        </span>
-        {placement === 'bar' && <span>Settings</span>}
+        Settings
       </button>
       <Menu open={open} anchorRef={button} onClose={close} placement={placement === 'rail' ? 'right' : 'above'} className="w-60">
         {/* Shared look: Theme is one row of words, system · light · dark. */}
         <div className="flex items-center gap-2.5 px-3 py-2 text-sm text-gray-300">
-          <ThemeIcon size={16} aria-hidden />
           <span className="flex-1">Theme</span>
           <span role="radiogroup" aria-label="Theme" className="flex gap-1.5 text-xs">
             {THEMES.map((t, i) => (
@@ -63,14 +56,13 @@ export function SettingsMenu({ placement, onLogout, className }: { placement: 'r
           </span>
         </div>
         <BackgroundMusicSettings />
-        <MenuItem icon={<Download size={16} aria-hidden />} disabled={exporting} onClick={() => void exportAll()}>
+        <MenuItem disabled={exporting} onClick={() => void exportAll()}>
           {exporting ? 'Exporting…' : 'Export data'}
         </MenuItem>
         <Link href="/guide" className={cn(menuItemClass, "after:content-['›']")} onClick={() => setOpen(false)}>
-          <BookOpen size={16} aria-hidden /> Guide
+          Guide
         </Link>
         <MenuItem
-          icon={<LogOut size={16} aria-hidden />}
           onClick={() => {
             setOpen(false);
             onLogout();

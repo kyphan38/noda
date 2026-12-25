@@ -1,34 +1,33 @@
-// The three spaces of the app and which one a path belongs to.
+// The spaces of the app and which one a path belongs to.
 
-export type NavSpace = 'listen' | 'talk' | 'review';
+export type NavSpace = 'today' | 'listen' | 'talk';
 
 export const NAV_SPACES: { id: NavSpace; label: string; href: string }[] = [
-  { id: 'listen', label: 'Listen', href: '/' },
-  { id: 'talk', label: 'Talk', href: '/talk/' },
-  { id: 'review', label: 'Review', href: '/review/' },
+  { id: 'today', label: 'Today', href: '/today/' },
+  // The bare `/` goes to Today (useOpenToday), so the lessons say what they want.
+  { id: 'listen', label: 'Listen', href: '/?view=listen' },
+  { id: 'talk', label: 'Speak', href: '/talk/' },
 ];
 
-/** The space a path is in; null for pages outside the three (the guide). */
+/** Listen tapped while a lesson is open on the same page: the page closes the lesson. */
+export const OPEN_LIBRARY_EVENT = 'noda:open-library';
+
+/** The space a path is in; null for pages outside them (the guide). */
 export function spaceForPath(pathname: string | null | undefined): NavSpace | null {
   const first = (pathname ?? '/').split('/').filter(Boolean)[0] ?? '';
   if (first === '') return 'listen';
   if (first === 'talk') return 'talk';
-  if (first === 'review' || first === 'mistakes' || first === 'speaking') return 'review';
+  if (['today', 'mistakes', 'phrases', 'progress', 'review', 'speaking'].includes(first)) return 'today';
   return null;
 }
 
-export type ReviewTab = 'today' | 'mistakes' | 'speaking' | 'starred';
-export const REVIEW_TABS: { id: ReviewTab; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'mistakes', label: 'Mistakes' },
-  { id: 'speaking', label: 'Speaking' },
-  { id: 'starred', label: 'Starred' },
-];
-
-/** Reads ?tab= from a query string; old links land on the right tab. */
-export function reviewTabFromSearch(search: string): ReviewTab | null {
-  const v = new URLSearchParams(search).get('tab');
-  return REVIEW_TABS.find((t) => t.id === v)?.id ?? null;
+/** Where an old /review/?tab= link goes now that Review is part of Today. */
+export function reviewRedirect(search: string): string {
+  const tab = new URLSearchParams(search).get('tab');
+  if (tab === 'mistakes') return '/mistakes/';
+  if (tab === 'speaking') return '/progress/';
+  if (tab === 'starred') return '/phrases/';
+  return '/today/';
 }
 
 // Screens that need the whole phone (a lesson, a talk) hide the bottom bar.

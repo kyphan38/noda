@@ -20,6 +20,10 @@ service cloud.firestore {
     match /users/{userId}/bgmTracks/{trackId} {
       allow read, write: if isOwner(userId);
     }
+    // What was practiced per day (YYYY-MM-DD), for the Today page.
+    match /users/{userId}/days/{day} {
+      allow read, write: if isOwner(userId);
+    }
     // Dictation misses per lesson, for the Mistakes page.
     match /users/{userId}/misses/{lessonId} {
       allow read, write: if isOwner(userId);

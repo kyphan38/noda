@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { markPracticed } from '@/lib/db';
 import { clearAudioDraft, loadAudioDraft, saveAudioDraft } from '@/lib/drafts/audioDraft';
 import { userMessage } from '@/shared/errors/networkError';
 
@@ -30,6 +31,7 @@ export function useDrillTake(key: string, check: (blob: Blob) => Promise<void>, 
     await saveAudioDraft(key, blob);
     try {
       await check(blob);
+      markPracticed('talk', key);
       setKept(null);
       await clearAudioDraft(key);
     } catch (e) {

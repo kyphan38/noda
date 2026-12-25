@@ -12,7 +12,6 @@ import {
   type LessonRow,
 } from '@/lib/lessonRows';
 import { currentLessonStore } from '@/lib/lesson-session';
-import { isMobileViewportNow } from '@/hooks/use-mobile';
 import { listenAgainIds } from '@/lib/listen-again';
 import {
   deleteLessonFirestore,
@@ -59,7 +58,6 @@ export function useLessonLogic(
   const [youtubeVideoId, setYoutubeVideoId] = useState<string | null>(null);
   const [lessonName, setLessonName] = useState<string>('');
   // Start closed on a phone: opening then closing it on mount slides the drawer across the screen.
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => !isMobileViewportNow());
   const [lessonToDelete, setLessonToDelete] = useState<string | null>(null);
   const [expandedSections, setExpandedSections] = useState<ExpandedSections>({
     lessons: true,
@@ -325,7 +323,6 @@ export function useLessonLogic(
 
         // Not worth failing the load over; the lesson is already on screen.
         touchLessonAccessedFirestore(lesson.id).catch((e) => console.warn('Could not mark lesson accessed', e));
-        if (window.innerWidth < 768) setIsSidebarOpen(false);
         return 'loaded';
       }
       return 'failed';
@@ -359,7 +356,6 @@ export function useLessonLogic(
     setDictationInputs({});
     setIsStarted(false);
     setAppMode('listen');
-    if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
   const handleRenameLesson = async (id: string, newName: string) => {
@@ -385,10 +381,6 @@ export function useLessonLogic(
     }
     setLessonToDelete(null);
   };
-
-  const expandSidebarForItem = useCallback(() => {
-    setExpandedSections((prev) => ({ ...prev, lessons: true }));
-  }, []);
 
   const applyAppMode = async (mode: AppMode) => {
     appModeRef.current = mode;
@@ -421,8 +413,6 @@ export function useLessonLogic(
     setYoutubeVideoId,
     lessonName,
     setLessonName,
-    isSidebarOpen,
-    setIsSidebarOpen,
     lessonToDelete,
     setLessonToDelete,
     expandedSections,
@@ -436,6 +426,5 @@ export function useLessonLogic(
     handleRenameLesson,
     handleDeletePermanently,
     handleModeChange: applyAppMode,
-    expandSidebarForItem,
   };
 }

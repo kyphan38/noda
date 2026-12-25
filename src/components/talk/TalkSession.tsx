@@ -14,6 +14,7 @@ import { usePendingTurn } from '@/hooks/usePendingTurn';
 import { useTalkKeys } from '@/hooks/useTalkKeys';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { applyTurnResult, pendingTurnState } from '@/lib/talk/pending-turn';
+import { markPracticed } from '@/lib/db';
 import { blobToBase64 } from '@/lib/speakingCheck';
 import { curveballTurn, hintPhrases, pickScenario, QUICK_TURN_COUNT, replyKindFor, TURN_COUNT, whenLabel, type ReplyKind } from '@/lib/talk/session';
 import { speak, stopSpeaking } from '@/lib/talk/speak';
@@ -94,7 +95,10 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
     if (speakNow) speak(first.text);
   }, [topic.id, topic.level, topic.scenarios, setIndex]);
 
-  const save = (s: Session) => void getTalkStore().saveSession(s).catch((e) => console.warn('[talk] session save failed', e));
+  const save = (s: Session) => {
+    if (s.turns.length > (session?.turns.length ?? 0)) markPracticed('talk', s.id);
+    void getTalkStore().saveSession(s).catch((e) => console.warn('[talk] session save failed', e));
+  };
 
   /** Show a session read back from the server, applying an answer it checked while this screen was closed. */
   const takeServerTurn = (open: Session, opening: Line, now: number) => {

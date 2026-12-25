@@ -17,3 +17,4 @@ export * from './words';
 export * from './missed-words';
 export * from './bgm';
 export * from './translations';
+export * from './days';
