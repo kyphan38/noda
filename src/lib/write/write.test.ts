@@ -145,7 +145,7 @@ describe('progress', () => {
 describe('prompts', () => {
   it('are clean, unique and fit the check', () => {
     expect(new Set(WRITE_PROMPTS.map((p) => p.id)).size).toBe(WRITE_PROMPTS.length);
-    for (const g of WRITE_GROUPS) expect(WRITE_PROMPTS.filter((p) => p.group === g.id).length).toBeGreaterThanOrEqual(13);
+    for (const g of WRITE_GROUPS) expect(WRITE_PROMPTS.filter((p) => p.group === g.id).length).toBeGreaterThanOrEqual(5);
     for (const p of WRITE_PROMPTS) {
       const text = promptTextOf(p);
       expect(text.length).toBeLessThan(800);
@@ -153,11 +153,11 @@ describe('prompts', () => {
       for (const step of [0, 1, 2]) expect(promptTextOf(p, step, 'word '.repeat(200)).length).toBeLessThan(800);
       expect(findInternalData(text)).toEqual([]);
       for (const t of [p.situation, ...(p.facts ?? []), ...p.goals, ...p.outline, ...p.phrases]) expect(findSmells(t)).toEqual([]);
-      expect(p.facts !== undefined).toBe(p.group !== 'daily');
+      expect(p.facts !== undefined).toBe(p.group !== 'daily' && p.group !== 'people');
     }
   });
   it('makes a task from your own line', () => {
-    const t = ownTask('Ask for Monday off', 'my-1', 'messages');
+    const t = ownTask('Ask for Monday off', 'my-1', 'chat');
     expect(promptTextOf(t, 1, 'Can I take Monday off?')).toContain('Ask for Monday off');
     expect(taskOf({ promptId: 'my-1', topic: 'Ask for Monday off', kind: 'work' })).toEqual(t);
     expect(taskOf({ promptId: 'cafe', kind: 'daily' })?.title).toBe('A place you go to often');

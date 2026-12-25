@@ -41,7 +41,7 @@ export function suggestTalk(topics: readonly TalkTopic[], sessions: readonly Tal
   return { text: p.title, href: `/talk/#preset=${p.id}` };
 }
 
-/** A piece left halfway; else a task not written yet, from another group each day. */
+/** A piece left halfway; else a task not written yet, from another group each day; every third day is about life, not work. */
 export function suggestWriting(pieces: readonly Writing[], now: number): Suggestion {
   const open = pieces.filter((w) => w.status !== 'done').sort((a, b) => b.updatedAt - a.updatedAt)[0];
   if (open) return { text: titleOf(open), href: `/write/?id=${open.id}` };
@@ -51,7 +51,8 @@ export function suggestWriting(pieces: readonly Writing[], now: number): Suggest
   const written = new Set(pieces.map((w) => w.promptId));
   const fresh = WRITE_PROMPTS.filter((p) => !written.has(p.id));
   const all = fresh.length > 0 ? fresh : WRITE_PROMPTS;
-  const group = WRITE_GROUPS[day % WRITE_GROUPS.length].id;
+  const side = WRITE_GROUPS.filter((g) => g.side === (day % 3 === 0 ? 'Life' : 'Work'));
+  const group = side[(day % 3 === 0 ? day / 3 : day - Math.ceil(day / 3)) % side.length].id;
   const inGroup = all.filter((p) => p.group === group);
   const pick = (inGroup.length > 0 ? inGroup : all)[0];
   return { text: pick.title, href: `/write/?prompt=${pick.id}` };

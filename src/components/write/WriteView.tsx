@@ -11,7 +11,7 @@ import { readTalkLevel } from '@/lib/talk/prefs';
 import { getTalkStore } from '@/lib/talk/store';
 import { mergeLocal } from '@/lib/write/local';
 import { finishedPieces, helpOffer, partAfter, waitingParts } from '@/lib/write/progress';
-import { findPrompt, HELP_LEVELS, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS, type WriteGroup, type WritePrompt } from '@/lib/write/prompts';
+import { findPrompt, HELP_LEVELS, isLife, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS, type WriteGroup, type WritePrompt } from '@/lib/write/prompts';
 import { titleOf } from '@/lib/write/title';
 import type { WriteHelp, Writing } from '@/lib/write/types';
 
@@ -42,7 +42,7 @@ function newPiece(over: Pick<Writing, 'kind' | 'promptText'> & Partial<Writing>)
 
 const fromPrompt = (p: WritePrompt, help: WriteHelp, part = { step: 0, prior: '' }) =>
   newPiece({
-    kind: p.group === 'daily' ? 'daily' : 'work',
+    kind: isLife(p.group) ? 'daily' : 'work',
     ...(p.channel ? { channel: p.channel } : {}),
     promptId: p.id,
     ...(p.form === 'own' ? { topic: p.title } : {}),
@@ -156,10 +156,14 @@ export function WriteView() {
           }}
           className={select}
         >
-          {WRITE_GROUPS.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.label}
-            </option>
+          {(['Life', 'Work'] as const).map((side) => (
+            <optgroup key={side} label={side}>
+              {WRITE_GROUPS.filter((g) => g.side === side).map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <select aria-label="How much at once" value={help} onChange={(e) => pickHelp(Number(e.target.value) as WriteHelp)} className={select}>

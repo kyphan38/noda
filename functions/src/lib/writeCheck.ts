@@ -96,10 +96,10 @@ export function splitSentences(text: string): Span[] {
 
 const CHANNEL_RULES: Record<WriteChannel, string> = {
   slack: "a Slack message. Short lines, contractions, lowercase starts and sentence fragments are all fine here: never mark them.",
-  email: "a work email. Friendly and clear. A short greeting is fine, long polite formulas are not needed.",
-  pr: "a pull request description. Short, says what changed and why. Commands like \"Add retry\" are fine.",
-  ticket: "a ticket. Says what is wrong or needed, how to see it, and what done looks like.",
-  incident: "an incident update. Impact first, then what is being done, then the next update time.",
+  email: "an email, at work or to a shop or service. Friendly and clear. A short greeting is fine, long polite formulas are not needed.",
+  pr: "a text next to code: a pull request description, a review comment or a decision note. Short, says what and why. Commands like \"Add retry\" are fine.",
+  ticket: "a ticket, a comment on a ticket, or a short runbook. A ticket says what is wrong or needed and what done looks like. A runbook gives short orders; that is fine.",
+  incident: "a text about an incident. An update: impact first, then what is being done, then the next update time. A postmortem: what happened, why it was possible, what changes. Blames nobody.",
 };
 
 const LEVEL_RULES: Record<Level, string> = {

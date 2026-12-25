@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reviewText, suggestLesson, suggestTalk, suggestWriting } from './today';
 import type { TalkSession, TalkTopic } from './talk/types';
-import { WRITE_PROMPTS } from './write/prompts';
+import { isLife, WRITE_GROUPS, WRITE_PROMPTS } from './write/prompts';
 import type { Writing } from './write/types';
 
 const NOW = Date.UTC(2026, 11, 25, 5);
@@ -55,7 +55,10 @@ describe('suggestWriting', () => {
     const id = new URLSearchParams(first.href.split('?')[1]).get('prompt')!;
     expect(suggestWriting([piece({ promptId: id, status: 'done' })], NOW).href).not.toBe(first.href);
     const groupOf = (href: string) => WRITE_PROMPTS.find((p) => href.endsWith(`=${p.id}`))?.group;
-    expect(new Set([0, 1, 2].map((d) => groupOf(suggestWriting([], NOW + d * 86_400_000).href))).size).toBe(3);
+    const groups = Array.from({ length: 27 }, (_, d) => groupOf(suggestWriting([], NOW + d * 86_400_000).href)!);
+    for (let i = 1; i < groups.length; i++) expect(groups[i]).not.toBe(groups[i - 1]);
+    expect(new Set(groups).size).toBe(WRITE_GROUPS.length);
+    expect(groups.filter(isLife).length).toBe(9);
   });
   it('starts over when every task is written', () => {
     expect(suggestWriting(WRITE_PROMPTS.map((p) => piece({ promptId: p.id, status: 'done' })), NOW).href).toMatch(/prompt=/);
