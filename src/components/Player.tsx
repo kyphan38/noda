@@ -53,7 +53,7 @@ interface PlayerProps {
   onToggleFocusMode?: () => void;
   /** Shown only where the analysis is available (not in Dictation, not with captions hidden). */
   ai?: PlayerAiButton;
-  /** Translates the sentence just heard. Hidden in focus mode. */
+  /** Turns Vietnamese on or off for the lines you reach. */
   vi?: PlayerViButton;
   /** Opens the speaking check (Shadowing mode). */
   onSpeakingCheck?: () => void;
@@ -121,11 +121,14 @@ export function Player({
         className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-2xl border border-gray-800 bg-gray-900 px-2.5 py-2 font-sans @lg:h-14 @lg:flex-nowrap @lg:py-0 sm:gap-3 sm:px-3 sm:@lg:h-12"
         role="group"
         aria-label="Playback controls"
+        // Keep focus where it was (e.g. the Dictation line), so typing and Enter keep working after
+        // any button here, also in the menus: React events bubble out of their portals.
+        onMouseDown={(e) => {
+          if ((e.target as HTMLElement).closest('button')) e.preventDefault();
+        }}
       >
         <button
           type="button"
-          // Keep focus where it was (e.g. Dictation input), so typing and Enter keep working.
-          onMouseDown={(e) => e.preventDefault()}
           onClick={onPlayPause}
           className="flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-900 transition-colors hover:bg-white active:scale-95 active:bg-gray-300"
           aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -189,16 +192,13 @@ export function Player({
             <button
               type="button"
               data-translate
-              // Keep focus where it was (the Dictation line), so Enter still goes to the next line.
-              onMouseDown={(e) => e.preventDefault()}
               onClick={vi.onClick}
-              disabled={vi.disabled}
-              className={`${toolBtn} text-xs font-semibold disabled:pointer-events-none disabled:opacity-40 ${
+              className={`${toolBtn} text-xs font-semibold ${
                 vi.active ? 'bg-gray-800 text-white' : ''
               }`}
-              aria-label={vi.active ? 'Hide Vietnamese (T)' : 'Vietnamese (T)'}
+              aria-label="Vietnamese (T)"
               aria-pressed={vi.active}
-              title="Vietnamese (T)"
+              title={vi.active ? 'Hide Vietnamese (T)' : 'Show Vietnamese (T)'}
             >
               <span className={vi.loading ? 'animate-pulse' : undefined}>VI</span>
             </button>
@@ -267,7 +267,7 @@ export function Player({
               setShowRepeatPopover(false);
             }}
             className={`${toolBtn} relative ${showMore ? 'bg-gray-800 text-white' : ''}`}
-            aria-label="More: speed, video, captions, words, Auto VI, music"
+            aria-label="More: speed, video, captions, words, music"
             aria-expanded={showMore}
             title={`More (speed ${playbackRate.toFixed(1)}×)`}
           >

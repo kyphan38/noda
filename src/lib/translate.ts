@@ -12,7 +12,7 @@ export const TRANSLATION_VERSION = 1;
 export const cleanSentence = (s: string) => s.trim().replace(/\s+/g, ' ');
 
 /**
- * The sentence VI acts on: the one playing, else the last one that started. At a sentence's
+ * The sentence VI follows: the one playing, else the last one that started. At a sentence's
  * end (the loop pause) the time sits in the gap after it, and that sentence is still the one
  * the learner just heard.
  */
@@ -76,6 +76,27 @@ export function pickTranslateBatch(
   return { items, context };
 }
 
+/** With VI on, the next lines are asked for when this many or fewer translated ones are left ahead. */
+export const TRANSLATE_AHEAD = 5;
+
+/**
+ * Where the next call should start: the first line from `index` on, within TRANSLATE_AHEAD,
+ * that has no translation and is not on the way (`skip`). -1 when none. Asking a little early
+ * keeps the Vietnamese from stopping for a wait every TRANSLATE_BATCH lines.
+ */
+export function nextFetchIndex(
+  transcript: readonly Sentence[],
+  index: number,
+  known: ReadonlySet<number>,
+  skip: ReadonlySet<number>
+): number {
+  for (let i = Math.max(0, index); i < transcript.length && i <= index + TRANSLATE_AHEAD; i++) {
+    const s = transcript[i];
+    if (cleanSentence(s.text) && !known.has(s.id) && !skip.has(s.id)) return i;
+  }
+  return -1;
+}
+
 export type CachedTranslationDoc = { en?: unknown; vi?: unknown; version?: unknown };
 
 /** Cached docs that still match the lesson's sentences, as id -> Vietnamese. */
@@ -100,7 +121,7 @@ export type TranslationLine =
   | { status: 'ready'; vi: string }
   | { status: 'error'; message: string };
 
-/** What each opened row shows. In Dictation a row that is not (or no longer) done shows nothing. */
+/** What each row reached with VI on shows. In Dictation a row that is not (or no longer) done shows nothing. */
 export function translationLines(
   open: ReadonlySet<number>,
   known: ReadonlyMap<number, string>,
@@ -118,7 +139,7 @@ export function translationLines(
   return out;
 }
 
-/** Auto VI: the line to open by itself, or null. Same gate as the VI button. */
-export function autoOpenId(autoOn: boolean, available: boolean, target: Sentence | undefined, allowed: boolean): number | null {
-  return autoOn && available && target && allowed ? target.id : null;
+/** VI on: the line that shows its Vietnamese now, or null (in Dictation, not before it is typed right). */
+export function viLineId(on: boolean, available: boolean, target: Sentence | undefined, allowed: boolean): number | null {
+  return on && available && target && allowed ? target.id : null;
 }

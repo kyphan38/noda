@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  TRANSLATE_AHEAD,
   TRANSLATION_VERSION,
-  autoOpenId,
+  viLineId,
   canTranslate,
+  nextFetchIndex,
   pickTargetIndex,
   pickTranslateBatch,
   resolveTargetIndex,
@@ -60,6 +62,24 @@ describe('pickTranslateBatch', () => {
   });
 });
 
+describe('nextFetchIndex', () => {
+  const ids = (from: number, to: number) => new Set(Array.from({ length: to - from + 1 }, (_, i) => from + i));
+  it('starts at the line itself when it has no translation', () => {
+    expect(nextFetchIndex(lines(30), 4, new Set(), new Set())).toBe(4);
+  });
+  it('asks a few lines before the translated ones run out, not sooner', () => {
+    const known = ids(1, 20);
+    expect(nextFetchIndex(lines(40), 20 - TRANSLATE_AHEAD - 1, known, new Set())).toBe(-1);
+    expect(nextFetchIndex(lines(40), 20 - TRANSLATE_AHEAD, known, new Set())).toBe(20);
+  });
+  it('skips lines on the way or failed, empty lines, and stops at the end', () => {
+    expect(nextFetchIndex(lines(40), 18, ids(1, 20), ids(21, 40))).toBe(-1);
+    const t = lines(2);
+    t[1] = { ...t[1], text: '  ' };
+    expect(nextFetchIndex(t, 0, new Set([1]), new Set())).toBe(-1);
+  });
+});
+
 describe('usableTranslations', () => {
   it('keeps docs whose text and version match the lesson', () => {
     const t = lines(3);
@@ -101,15 +121,15 @@ describe('resolveTargetIndex', () => {
   });
 });
 
-describe('autoOpenId', () => {
+describe('viLineId', () => {
   const s = lines(1)[0];
-  it('opens the target line when Auto VI is on and the line is allowed', () => {
-    expect(autoOpenId(true, true, s, true)).toBe(1);
+  it('opens the target line when VI is on and the line is allowed', () => {
+    expect(viLineId(true, true, s, true)).toBe(1);
   });
   it('opens nothing when off, unavailable, not allowed yet or with no line', () => {
-    expect(autoOpenId(false, true, s, true)).toBeNull();
-    expect(autoOpenId(true, false, s, true)).toBeNull();
-    expect(autoOpenId(true, true, s, false)).toBeNull();
-    expect(autoOpenId(true, true, undefined, true)).toBeNull();
+    expect(viLineId(false, true, s, true)).toBeNull();
+    expect(viLineId(true, false, s, true)).toBeNull();
+    expect(viLineId(true, true, s, false)).toBeNull();
+    expect(viLineId(true, true, undefined, true)).toBeNull();
   });
 });

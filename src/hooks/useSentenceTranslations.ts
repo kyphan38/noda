@@ -4,25 +4,25 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { listLessonTranslations, translateSentences } from '@/lib/db';
 import {
-  autoOpenId,
   canTranslate,
+  nextFetchIndex,
   resolveTargetIndex,
   pickTranslateBatch,
   translationLines,
   usableTranslations,
+  viLineId,
   type TranslationLine,
 } from '@/lib/translate';
-import { autoTranslateStore } from '@/lib/lesson-session';
+import { viOnStore } from '@/lib/lesson-session';
 import { takesTyping } from '@/lib/shortcut-target';
 import type { AppMode, CompletedSentences, Sentence } from '@/types';
 
-/** The player's VI button: translates the sentence just heard into Vietnamese. */
+/** The player's VI switch: Vietnamese under each line you reach. */
 export interface PlayerViButton {
   onClick: () => void;
-  /** This sentence's translation is shown. */
+  /** Vietnamese is on. */
   active: boolean;
   loading: boolean;
-  disabled: boolean;
 }
 
 type Options = {
@@ -42,8 +42,8 @@ const loadedLessons = new Set<string>();
 const NO_LINES: ReadonlyMap<number, TranslationLine> = new Map();
 
 /**
- * Sentence translation in a lesson: the VI button and "T" key translate the sentence just heard.
- * One model call covers it and the next untranslated sentences, but only the asked one is shown.
+ * Sentence translation in a lesson: the VI button and "T" key turn Vietnamese on or off.
+ * One model call covers the line and the next untranslated ones, but only lines you reached show it.
  */
 export function useSentenceTranslations({
   lessonId,
@@ -71,7 +71,9 @@ export function useSentenceTranslations({
     [lessonId]
   );
 
-  // Saved translations of this lesson, read once per visit.
+  // Saved translations of this lesson, read once per visit. No call goes out before they are here.
+  const [readLessonId, setReadLessonId] = useState<string | null>(null);
+  const savedRead = !!lessonId && (readLessonId === lessonId || loadedLessons.has(lessonId));
   useEffect(() => {
     if (!lessonId || loadedLessons.has(lessonId) || transcript.length === 0) return;
     let alive = true;
@@ -80,7 +82,8 @@ export function useSentenceTranslations({
         loadedLessons.add(lessonId);
         if (alive) remember(usableTranslations(docs, transcript));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => alive && setReadLessonId(lessonId));
     return () => {
       alive = false;
     };
@@ -106,14 +109,14 @@ export function useSentenceTranslations({
 
   /** Asks for the sentence at `index` and the next untranslated ones, unless already known or on the way. */
   const fetchFrom = useCallback(
-    (index: number, id: number) => {
+    (index: number) => {
       if (!lessonId) return;
       const busy = new Set([...pending, ...inFlight.current]);
       const batch = pickTranslateBatch(transcript, index, new Set(known.keys()), busy);
       if (!batch) return;
       const ids = batch.items.map((i) => i.id);
       // The ref blocks a second request at once; the state (for the loading look) follows a tick later,
-      // so Auto VI can call this from an effect.
+      // so the effect below can call this.
       ids.forEach((x) => inFlight.current.add(x));
       Promise.resolve()
         .then(() => {
@@ -125,8 +128,9 @@ export function useSentenceTranslations({
           const message =
             e?.code === 'functions/resource-exhausted'
               ? 'AI credit used up, or the daily limit is reached.'
-              : 'Could not translate. Try again.';
-          setErrors((prev) => new Map(prev).set(id, message));
+              : 'Could not translate. Turn VI off and on to try again.';
+          // On every line of the batch, so the next line does not send the same call again.
+          setErrors((prev) => new Map([...prev, ...ids.map((x) => [x, message] as const)]));
         })
         .finally(() => {
           ids.forEach((x) => inFlight.current.delete(x));
@@ -136,36 +140,24 @@ export function useSentenceTranslations({
     [lessonId, title, transcript, known, pending, remember]
   );
 
+  // One switch for the lesson. On: each line shows its Vietnamese as you reach it, and keeps it.
+  // Off: every line hides it.
+  const on = useSyncExternalStore(viOnStore.subscribe, viOnStore.get, () => false);
   const onViClick = useCallback(() => {
-    if (!lessonId || !target || !targetAllowed) return;
-    const id = target.id;
-    if (open.has(id)) {
-      setOpen((o) => new Set([...o].filter((x) => x !== id)));
-      return;
-    }
-    setOpen((o) => new Set(o).add(id));
-    setErrors((e) => {
-      const next = new Map(e);
-      next.delete(id);
-      return next;
-    });
-    fetchFrom(targetIndex, id);
-  }, [lessonId, target, targetAllowed, targetIndex, open, fetchFrom]);
+    setOpen(new Set());
+    setErrors(new Map());
+    viOnStore.set(!viOnStore.get());
+  }, []);
 
-  // Auto VI: open each sentence as it becomes the target (in Dictation, once typed right).
-  // Only on a change, so closing a line with VI keeps it closed.
-  const autoOn = useSyncExternalStore(autoTranslateStore.subscribe, autoTranslateStore.get, () => false);
-  const autoKey = autoOpenId(autoOn, available, target, targetAllowed);
-  const [prevAutoKey, setPrevAutoKey] = useState<number | null>(null);
-  if (autoKey !== prevAutoKey) {
-    setPrevAutoKey(autoKey);
-    if (autoKey != null && !open.has(autoKey)) setOpen((o) => new Set(o).add(autoKey));
-  }
-  // The fetch for an auto-opened line. Errors stay until VI is pressed, so a failure is not retried in a loop.
+  const lineId = viLineId(on, available, target, targetAllowed);
+  if (lineId != null && !open.has(lineId)) setOpen(new Set(open).add(lineId));
+
+  // Errors stay until VI is turned off and on, so a failure is not retried in a loop.
   useEffect(() => {
-    if (autoKey == null || known.has(autoKey) || pending.has(autoKey) || errors.has(autoKey)) return;
-    fetchFrom(targetIndex, autoKey);
-  }, [autoKey, known, pending, errors, fetchFrom, targetIndex]);
+    if (lineId == null || !savedRead) return;
+    const next = nextFetchIndex(transcript, targetIndex, new Set(known.keys()), new Set([...pending, ...errors.keys()]));
+    if (next >= 0) fetchFrom(next);
+  }, [lineId, savedRead, transcript, targetIndex, known, pending, errors, fetchFrom]);
 
   // "T" works like the VI button.
   useEffect(() => {
@@ -195,20 +187,12 @@ export function useSentenceTranslations({
     [open, known, errors, mode, completedSentences]
   );
 
-  const targetId = target?.id;
+  const loading = lineId != null && !known.has(lineId) && pending.has(lineId);
   const viButton = useMemo<PlayerViButton | undefined>(
-    () =>
-      available
-        ? {
-            onClick: onViClick,
-            active: targetId != null && open.has(targetId) && targetAllowed,
-            loading: targetId != null && open.has(targetId) && pending.has(targetId),
-            disabled: !targetAllowed,
-          }
-        : undefined,
-    [available, onViClick, targetId, open, pending, targetAllowed]
+    () => (available ? { onClick: onViClick, active: on, loading } : undefined),
+    [available, onViClick, on, loading]
   );
 
-  // The sentence VI acts on, so focus mode can show the same one in its caption.
+  // The sentence VI follows, so focus mode can show the same one in its caption.
   return { translationLines: lines, viButton, followSentence, viSentence: target };
 }

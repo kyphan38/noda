@@ -13,6 +13,7 @@ cần dịch khoảng 100 câu.
 - Dùng ở cả 3 tab: Listen, Shadowing, Dictation (chung một dòng câu).
 - **Chủ động chọn**: không bật/tắt, không tự động hiện. Bấm thì dịch đúng một câu.
 - **Cập nhật 2026-11-29**: owner muốn có thêm dịch tự động. Công tắc "Auto VI" trong menu ⋯ của player (mặc định tắt, nhớ theo máy). Bật thì câu nào phát tới sẽ tự mở tiếng Việt và giữ lại. Dictation vẫn chỉ hiện sau khi gõ đúng. Cách gọi AI giữ nguyên (lô 20 câu, có cache).
+- **Cập nhật 2026-12-25**: bỏ kiểu mở/đóng từng câu và công tắc Auto VI (bật tắt chung rồi riêng gây rối). Còn **một công tắc VI** (nút trên player, phím T). Bật: câu nào nghe tới thì hiện tiếng Việt và giữ lại. Tắt: ẩn hết. Phần dưới viết trước ngày này; chỗ nào khác thì theo dòng này.
 - Không dùng hover (iPad/phone không có hover, và trái quy tắc "show, don't hide").
 - Dictation: chỉ xem được bản dịch **sau khi câu đó đã gõ đúng**.
 - Ngôn ngữ: **tiếng Việt, dịch tự nhiên**. Bản đầu chỉ có tiếng Việt.
@@ -99,3 +100,8 @@ cần dịch khoảng 100 câu.
 ### T5 - VI khi zoom (2026-11-29)
 
 - [x] `FocusCaption` hiện dòng tiếng Việt dưới câu; bỏ điều kiện `focusActive` trong hook.
+
+### T6 - Một công tắc VI (2026-12-25)
+
+- [x] `viOnStore` thay `autoTranslateStore` (cùng tên trong localStorage nên giữ lựa chọn cũ); bỏ Auto VI trong menu More.
+- [x] Gọi trước khi còn 5 câu đã dịch (`nextFetchIndex`), chờ đọc cache xong mới gọi.
