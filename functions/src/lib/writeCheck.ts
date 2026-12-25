@@ -135,7 +135,7 @@ export function buildWriteCheckPrompt(req: WriteRequest): string {
     `   - pattern: one of ${WRITE_PATTERNS.join(", ")}. run_on: two sentences stuck together. register: wrong tone for this kind of text.`,
     "   - Two marks never touch the same words.",
     `2. polish: at most ${MAX_POLISH} sentences that are correct but that a native speaker would not say. better: the same sentence with the smallest change that makes it natural. Keep their words, their length and their tone. No new facts. Not a sentence you marked. An empty list is a good answer.`,
-    "   Do not make it sound formal, clever or like marketing. No \"furthermore\", \"crucial\", \"seamless\", no \"not just X but Y\", no lists of three.",
+    "   Do not make it sound formal, clever or like marketing. No \"furthermore\", \"crucial\", \"seamless\", no \"not just X but Y\", no lists of three, no \", ensuring ...\" endings.",
     "3. gaps: words in [square brackets] are Vietnamese words the learner did not know in English. For each: vi (copied exactly, without the brackets), en (the natural English for this sentence, 1 to 5 words), example (one other short sentence that uses it). Never mark or polish anything inside brackets. Tags like [WIP] and code like pods[0] are not gaps: leave them out.",
     "4. order: only if the reader gets the main point too late, one sentence (at most 20 simple words) that says what to move. Name the idea, not a sentence number. Never write the new text. Otherwise an empty string.",
     "5. question: ONE short question that asks for a real detail where the text is vague (who, which, how many, what happened). Only the writer can answer it. Empty if nothing is vague.",

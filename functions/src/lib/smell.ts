@@ -5,7 +5,7 @@
  * so a hit is a hint, never a verdict.
  */
 
-export type SmellKind = "word" | "phrase" | "not_but" | "triples" | "dash" | "flat" | "stiff";
+export type SmellKind = "word" | "phrase" | "not_but" | "triples" | "tail" | "dash" | "flat" | "stiff";
 export type Smell = { kind: SmellKind; text: string };
 
 /** Words that chat models use far more than people do in daily messages. */
@@ -19,6 +19,10 @@ const NOT_BUT = /\b(?:not (?:just|only|merely|simply)\b[^.!?\n]{2,80}?(?:,|;| bu
 
 /** "clear, simple, and useful": one is fine, a habit of it is not. */
 const TRIPLE = /\b[\w'-]+(?: [\w'-]+){0,2}, [\w'-]+(?: [\w'-]+){0,2},? and [\w'-]+/gi;
+
+/** ", ensuring a smooth release": models end sentences this way 2 to 5 times more often than people (PNAS 2025). */
+const TAIL =
+  /, (?:thereby |thus |further )?(?:ensuring|enabling|allowing|highlighting|reflecting|emphasizing|demonstrating|fostering|providing|contributing to|leading to|resulting in|making it)\b[^,.!?\n]*/gi;
 
 /** Built from its code, so the long dash never appears in this source (house rule). */
 const LONG_DASH = String.fromCharCode(0x2014);
@@ -44,6 +48,7 @@ export function findSmells(raw: string, casual = false): Smell[] {
   add("word", WORDS);
   add("phrase", PHRASES);
   add("not_but", NOT_BUT);
+  add("tail", TAIL);
   const triples = [...text.matchAll(TRIPLE)];
   if (triples.length >= 2) out.push({ kind: "triples", text: triples[1][0] });
   if (text.includes(LONG_DASH)) out.push({ kind: "dash", text: LONG_DASH });

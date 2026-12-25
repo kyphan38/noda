@@ -178,3 +178,11 @@ describe('request and prompt', () => {
     expect(p).toContain('a Slack message');
   });
 });
+
+describe('sentence tails', () => {
+  it('finds the ", ensuring..." ending and leaves normal -ing words alone', () => {
+    expect(findSmells('We moved it to Friday, ensuring a smooth release.').map((x) => x.kind)).toEqual(['tail']);
+    expect(findSmells('We are testing it now, and Lan is checking the logs.')).toEqual([]);
+    expect(newSmells('We moved it to Friday.', 'We moved it to Friday, allowing more time.')).toHaveLength(1);
+  });
+});

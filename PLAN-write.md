@@ -140,8 +140,8 @@ Chọn đề -> Viết (AI tắt) -> Check -> Tự sửa theo dấu -> Xem đáp
 5. **Xem đáp án:** cách sửa, lý do (dưới 15 từ), và tối đa 2 câu "tự nhiên hơn".
 6. **Bản cuối** là chữ của bạn. Có `Copy`. Dưới cùng là một dòng kết quả: `4 of 6 fixed by yourself`.
 
-**7 ngày sau**, Today có thể mời viết lại cùng đề mà không xem bài cũ, rồi đặt hai bài cạnh nhau.
-Đây là cách thấy tiến bộ rõ nhất.
+**7 ngày sau**, Today mời viết **cùng loại bài với tình huống khác** (ví dụ lại báo trễ, nhưng là chuyện khác), rồi đặt hai bài
+cạnh nhau. Lý do ở mục 4b: lặp lại loại bài có tác dụng rõ hơn lặp lại đúng một đề.
 
 ### Vì sao luồng này (và mức chắc chắn)
 
@@ -152,6 +152,42 @@ Chọn đề -> Viết (AI tắt) -> Check -> Tự sửa theo dấu -> Xem đáp
   rồi viết lại là tốt nhất; có nghiên cứu thấy chỉ gợi ý thì hợp với người đã biết ngữ pháp. Luồng trên dùng
   cả hai: gợi ý trước, đáp án sau, và luôn có bước viết lại.
 - **Tối đa 6 dấu:** đây là phán đoán khi thiết kế, sẽ chỉnh sau khi bạn dùng thật.
+
+---
+
+## 4b. Đối chiếu với phương pháp đã được kiểm chứng
+
+Số trong ngoặc là mức tác dụng trong *Writing Next* (2007): 0,2 nhỏ, 0,5 vừa, 0,8 lớn. Nghiên cứu đó làm trên học sinh lớp 4-12,
+phần lớn viết tiếng mẹ đẻ, nên chỉ dùng để xếp ưu tiên, không phải lời hứa.
+
+| Phương pháp | Plan cũ | Thay đổi |
+|---|---|---|
+| Chiến lược: lên ý, xem lại, sửa (0,82) | Một phần: chỉ có sửa sau khi AI chấm | **B2:** một dòng ý chính trước khi viết; tự đọc lại một lượt trước khi Check |
+| Tóm tắt (0,82, đo trên chính bài tóm tắt) | Có, ở B5 | Đưa lên **B4** |
+| Viết cùng người khác (0,75) | Không | Bỏ qua: app một người dùng |
+| Mục tiêu cụ thể cho bài (0,70) | Không | **B2:** mỗi đề có 2-3 mục tiêu, tự đánh dấu trước khi Check |
+| Ghép câu (0,50) | Không | **B4:** bài 2 phút, ghép 2-3 câu ngắn thành một câu |
+| Lên ý trước (0,32) | Không | Chung với dòng ý chính ở trên |
+| Học từ bài mẫu (0,25) | Không | **B4, tuỳ chọn:** xem mẫu **sau** khi viết xong. Dẫn link bài của người thật (thông báo sự cố, PR công khai), không dùng mẫu AI |
+| Sửa lỗi ngôn ngữ thứ hai (nhỏ tới vừa) | Có | Sửa có trọng tâm có thể tốt hơn (chưa chắc chắn). **B3:** lỗi ở dòng `Watch:` được chấm trước |
+| Lặp lại bài | Cùng đề sau 7 ngày | **B4:** cùng loại, khác tình huống. Một nghiên cứu 1.300 bài thấy cách này có tác dụng rõ hơn |
+| Viết tự do có bấm giờ | Không | Chưa tìm được bằng chứng đủ tốt. Không làm |
+
+## 4c. Mức độ
+
+`level` sẵn có (dùng chung với Talk) chỉnh **độ khó của tiếng Anh**. Thêm một trục khác: **mức trợ giúp**, giảm dần khi bạn khá lên.
+
+| Mức | Trước khi viết | Khi tự sửa |
+|---|---|---|
+| **1 Guided** | Dữ kiện, mục tiêu, dàn ý 3 dòng, 3 cụm hay dùng | Tô đúng chỗ sai và có gợi ý |
+| **2 Goals** (bắt đầu ở đây) | Dữ kiện và mục tiêu | Tô đúng chỗ sai và có gợi ý |
+| **3 Free** | Chỉ có tình huống | Chỉ biết câu nào có lỗi, bấm mới thấy gợi ý |
+
+- App **đề nghị** lên mức khi 3 bài liền tự sửa được từ 70%, và xuống mức khi 2 bài liền dưới 40%. Bạn quyết định, app không tự đổi.
+  Các ngưỡng này là phỏng đoán, chỉnh sau 2 tuần dùng thật.
+- `My text` không có mức: dữ kiện là của bạn.
+- Không gọi là A2/B1/B2, vì AI chấm trình độ mỗi lần một khác.
+- Chỉ làm ở app, không đổi `writeCheck`. Thêm trường `help: 1 | 2 | 3` vào `Writing`.
 
 ---
 
@@ -170,12 +206,18 @@ Cách chặn, theo thứ tự quan trọng:
    - từ và cụm quen của máy: *delve, crucial, seamless, leverage, Furthermore, I hope this message finds you well*
    - mẫu "not just X, but Y"
    - liệt kê bộ ba liên tục
+   - đuôi câu `, ensuring...`, `, highlighting...`: máy dùng nhiều gấp 2-5 lần người (PNAS 2025)
    - gạch ngang dài
    - các câu dài gần bằng nhau, đoạn nào cũng có câu tổng kết
    - không dùng dạng rút gọn (*don't, it's*) trong Slack
 5. **Đúng giọng của kênh.** Slack được viết câu cụt, chữ thường, không chào hỏi dài. Prompt có luật riêng cho từng kênh.
 6. **Giọng của bạn.** Từ B4, prompt kèm 2-3 đoạn cuối bạn đã viết, để gợi ý giống bạn thay vì giống máy.
    Không bao giờ lấy bài từ nhóm `My text`.
+7. **Không có nút "dùng câu này".** Câu "tự nhiên hơn" chỉ để đọc, muốn dùng thì tự gõ. Một thí nghiệm của Cornell
+   (118 người) thấy gợi ý AI trong lúc viết làm bài của người Ấn Độ mất nét riêng và giống giọng Mỹ hơn.
+8. **Đo chữ của bạn.** Cuối bài có một dòng: `94% your own words` (từ trong bản cuối không đến từ đáp án hay gợi ý của AI,
+   tính bằng code). Đây là số đo "mùi AI" thật nhất: chữ là của bạn thì không có gì để lộ.
+9. **Chữ có sẵn trong app cũng phải sạch.** Đề, dàn ý và cụm gợi ý đều chạy qua `findSmells` trong unit test.
 
 Danh sách ở mục 4 dựa một phần vào hướng dẫn "Signs of AI writing" của Wikipedia. Hướng dẫn đó cũng nói:
 người thật vẫn viết như vậy, nên app chỉ **nhắc**, không kết luận. Mục tiêu là viết giống bạn,
@@ -220,7 +262,8 @@ type Writing = {
   channel?: 'slack' | 'email' | 'pr' | 'ticket' | 'incident';
   promptId?: string;        // de co san; bai tu dan thi trong
   promptText: string;       // chep lai, de doi bo de khong lam hong bai cu
-  level: TalkLevel;
+  level: TalkLevel;         // do kho cua tieng Anh
+  help?: 1 | 2 | 3;         // muc tro giup, muc 4c; 'own' khong co
   first: string;            // ban nhap luc bam Check, khong sua nua
   text: string;             // ban dang viet
   check?: WriteCheck;       // server ghi
@@ -289,10 +332,10 @@ nặng, và hay lỗi bàn phím trên iPhone.
 | Phase | Làm gì | Xong khi |
 |---|---|---|
 | **B1** (code xong 2026-12-25, deploy cùng B2) | `writeCheck`, bộ lọc mùi AI, task ai-evals. Chưa có UI | 10 bài mẫu (tự soạn, có lỗi kiểu người Việt): mọi dấu đặt đúng chỗ, không gợi ý nào lộ đáp án, không gợi ý nào dính bộ lọc |
-| **B2** | Trang Write: 3 nhóm, khoảng 40 đề, viết, Check, tự sửa, bản cuối, lưu, tiếp tục bài dở | Viết trọn một bài trên điện thoại và máy tính; tắt tab ở mỗi bước rồi mở lại vẫn còn |
+| **B2** | Trang Write: 3 nhóm, khoảng 40 đề có mục tiêu, 3 mức trợ giúp, dòng ý chính, tự đọc lại, viết, Check, tự sửa, bản cuối, lưu, tiếp tục bài dở | Viết trọn một bài trên điện thoại và máy tính; tắt tab ở mỗi bước rồi mở lại vẫn còn |
 | **B3** | Lỗi vào kho chung, dòng `Watch:`, Today có bài viết dở | Sai mạo từ khi viết thì gặp lại trong Today |
-| **B4** | Viết lại sau 7 ngày, xu hướng, cụm từ gắn sao, từ tiếng Việt thiếu, giọng của bạn | Sau 4 bài thấy được xu hướng |
-| **B5** | Viết từ bài nghe (tóm tắt 3 câu theo trí nhớ), viết rồi nói lại trong Talk | Từ một bài nghe đi được tới viết và nói |
+| **B4** | Tóm tắt bài nghe, viết lại cùng loại sau 7 ngày, ghép câu, link bài mẫu, xu hướng, cụm từ gắn sao, từ tiếng Việt thiếu, giọng của bạn | Sau 4 bài thấy được xu hướng |
+| **B5** | Viết rồi nói lại trong Talk | Từ một bài viết đi được tới nói |
 
 Sau B3 nên **dừng, dùng thật khoảng 2 tuần**, rồi mới quyết định B4 và B5.
 
@@ -314,6 +357,12 @@ Sau B3 nên **dừng, dùng thật khoảng 2 tuần**, rồi mới quyết đ�
 4. Làm theo thứ tự ở đầu file. Lỗi viết và lỗi nói chung một kho (theo đề xuất của plan, owner không phản đối).
 
 ## Nguồn
+- Writing Next (Graham và Perin, 2007): https://www.readingrockets.org/sites/default/files/guide/writing-next-2007_0.pdf
+- Sửa lỗi viết L2 (Kang và Han, 2015; đọc qua bài khác dẫn lại): https://zendy.io/title/10.1111/modl.12189
+- Lặp loại bài và lặp đúng đề (Nitta và Baba, 2014; chỉ đọc tóm tắt): https://www.jbe-platform.com/content/books/9789027269713-tblt.7.05nit
+- So bài mình với bài mẫu (Wu và cộng sự, 2023): https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10344447/
+- AI làm mất nét riêng (Cornell, 2025): https://arxiv.org/abs/2409.11360
+- Dấu hiệu ngữ pháp của chữ máy (CMU, PNAS 2025): https://www.cmu.edu/dietrich/news/news-stories/2025/large-language-models-writing-text
 - Your Brain on ChatGPT: https://arxiv.org/abs/2506.08872
 - Phản biện nghiên cứu đó: https://www.sciencealert.com/does-using-artificial-intelligence-ruin-your-actual-intelligence-scientists-investigated
 - Sửa lỗi viết, trực tiếp và gián tiếp: https://nau.edu/wp-content/uploads/sites/117/Metalinguistic_Knowledge_Corrective_Feedback.pdf
