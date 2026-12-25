@@ -143,10 +143,10 @@ export function LessonCard({
                   e.stopPropagation();
                   setActiveMenu(activeMenu === lesson.id ? null : lesson.id);
                 }}
-                className={`rounded p-0.5 transition-colors ${
+                className={`rounded p-0.5 transition-colors max-md:-my-2 max-md:p-2.5 ${
                   mainMenuOpen
                     ? 'bg-gray-700 text-white opacity-100'
-                    : 'text-gray-400 opacity-100 hover:text-white max-md:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'
+                    : 'text-gray-400 opacity-100 hover:text-white max-md:opacity-100 md:opacity-0 md:pointer-coarse:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100'
                 }`}
                 aria-label="Lesson actions"
               >

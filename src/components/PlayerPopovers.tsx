@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Video, VideoOff, Eye, EyeOff, Infinity } from 'lucide-react';
 import { RepeatCount, type AppMode } from '@/types';
 import { LessonOptionRows } from '@/components/LessonOptions';
+import { useEscape } from '@/hooks/useEscape';
 import { REPEAT_COUNT_OPTIONS, repeatOptionAriaLabel } from '@/lib/repeat-count';
 import { MIN_PLAYBACK_RATE, MAX_PLAYBACK_RATE } from '@/constants';
 
@@ -169,6 +170,8 @@ export function RepeatPopover({
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [onClose, triggerRef]);
+
+  useEscape(true, onClose);
 
   if (!pos) return null;
 

@@ -199,7 +199,8 @@ export function TranscriptSentence({
               aria-label="Shadowed"
             />
           )}
-          {!isActive && appMode !== 'shadowing' && isPast && (
+          {/* Listen: a line you passed. Dictation: only a line typed right, never one just skipped. */}
+          {!isActive && (appMode === 'dictation' ? isCompleted : appMode === 'listen' && isPast) && (
             <CheckCircle2
               data-dictation-status-icon
               className={`h-4 w-4 sm:h-5 sm:w-5 text-gray-600${justDone ? ' pop' : ''}`}

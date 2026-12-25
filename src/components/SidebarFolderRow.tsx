@@ -148,10 +148,10 @@ export function SidebarFolderRow({
             e.stopPropagation();
             setActiveMenu(menuOpen ? null : menuKey);
           }}
-          className={`shrink-0 rounded p-0.5 transition-colors ${
+          className={`shrink-0 rounded p-0.5 transition-colors max-md:-my-2 max-md:p-2.5 ${
             menuOpen
               ? 'bg-gray-700 text-white opacity-100'
-              : 'text-gray-400 opacity-0 group-hover:opacity-100 hover:text-white focus-visible:opacity-100'
+              : 'text-gray-400 opacity-0 max-md:opacity-100 pointer-coarse:opacity-100 group-hover:opacity-100 hover:text-white focus-visible:opacity-100'
           }`}
           aria-label="Folder actions"
           data-noda-no-drag="true"

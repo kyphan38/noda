@@ -165,7 +165,7 @@ export function TalkView() {
   ];
   const current = categories.find((t) => t.id === tab)?.id ?? categories[0].id;
   const chip = (on: boolean) =>
-    `shrink-0 rounded-lg border px-2.5 py-1 text-xs transition-colors ${on ? 'border-gray-500 bg-gray-800 text-gray-100' : 'border-gray-800 text-gray-400 hover:text-gray-100'}`;
+    `shrink-0 rounded-lg border px-2.5 py-1 text-xs transition-colors max-md:py-2.5 ${on ? 'border-gray-500 bg-gray-800 text-gray-100' : 'border-gray-800 text-gray-400 hover:text-gray-100'}`;
   const select =
     'rounded-lg border border-gray-800 bg-transparent py-1 pl-2.5 pr-1 text-sm text-gray-300 hover:text-gray-100 focus:border-gray-500 focus:outline-none';
 

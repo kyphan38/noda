@@ -262,7 +262,9 @@ export function DictationControls({
 
       {/* Mobile: visible inline input + touch actions */}
       {isActive && isMobile && (
-        <div className="flex items-center gap-2 mt-1" onClick={(e) => e.stopPropagation()}>
+        // The row's three icon slots (TranscriptSentence) are empty while the line is typed: run under
+        // them, or the box is too narrow to read on a phone.
+        <div className="relative -mr-[8.5rem] mt-1 flex items-center gap-2 sm:mr-0" onClick={(e) => e.stopPropagation()}>
           <input
             ref={mobileInputRef}
             data-dictation-input

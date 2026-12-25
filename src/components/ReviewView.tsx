@@ -19,7 +19,7 @@ const SOURCES: { id: Source; label: string }[] = [
 
 export const chipClass = (on: boolean) =>
   cn(
-    'shrink-0 rounded-lg border px-2.5 py-1 text-xs transition-colors',
+    'shrink-0 rounded-lg border px-2.5 py-1 text-xs transition-colors max-md:py-2.5',
     on ? 'border-gray-500 bg-gray-800 text-gray-100' : 'border-gray-800 text-gray-400 hover:text-gray-100'
   );
 

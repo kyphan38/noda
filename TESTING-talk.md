@@ -161,10 +161,11 @@ then send the file back.
 
 - [ ] Open **Review**: it starts on **Today**, even if you left it on another tab. A `?tab=mistakes` link still opens Mistakes.
 - [ ] Today lists "N lines to hear and write" and "M Talk mistakes to fix". **Start**.
-- [ ] Each line plays at once. Type it and **Check**: right moves on and the line leaves the Mistakes tab. **next** moves on without it. **Skip** jumps to the Talk part.
+- [ ] Each line plays at once. Type it and **Check**: right moves on and the line leaves the Mistakes tab until its next review day (1, 3, 7, 21 days).
+- [ ] Write a line wrong: the words you got right show, the missed ones are blanks. Right after that (or after **show text**): the line comes back tomorrow. **next** moves on without it. **Skip** jumps to the Talk part.
 - [ ] Lines missed in the last 12 hours are not in Today. Lines from YouTube lessons are: a small video plays just that line (no captions) and stops at its end; **play again** and Control play it again.
 - [ ] Mistakes tab: a YouTube line also plays in a small video instead of "Open it".
-- [ ] Talk part: "Fix your Talk mistakes", say or type the right words, the last button says **Finish**.
+- [ ] Talk part: "Fix your Talk mistakes", say or type the right words, the last button says **Finish**. Next time the same type shows another example, and a second right answer on the same day does not raise its streak.
 - [ ] The end says "Done for today. x/y lines right." Leave and come back: still "Done for today" with an **Again** button. Next day it is a normal **Start** again.
 - [ ] With no misses and no Talk mistakes: "Nothing to review today."
 
@@ -180,6 +181,17 @@ then send the file back.
 - [ ] Paste a few words (or let a phone keyboard put in a whole word): the letters go only into the gaps, never onto shown words.
 - [ ] On a phone: the input box works the same.
 - [ ] Back to **sentence**: lines work as before.
+
+## 21. Vietnamese switch
+
+- [ ] Press **VI** (or T): the current line shows Vietnamese, the button stays dark. Play on: each new line shows its own.
+- [ ] Press **VI** again: all Vietnamese hides. More has no Auto VI any more.
+- [ ] Reload with VI on: it is still on. In Dictation a line shows it only after you type it right.
+
+## 22. Player buttons in Dictation
+
+- [ ] Half way through a line, change **Repeat** or open **More**, then go on typing: the letters go into the line (r, l and t too).
+- [ ] On a phone the typing box is as wide as the line.
 
 ---
 

@@ -1,13 +1,15 @@
-import { useEffect, type RefObject } from 'react';
+import { useCallback, useEffect, type RefObject } from 'react';
+import { useEscape } from './useEscape';
 
 /**
- * Closes the header overflow menu on outside click; parent should reset open state when selection changes.
+ * Closes the header overflow menu on outside click or Esc; parent should reset open state when selection changes.
  */
 export function useHeaderItemMenuClickOutside(
   menuOpen: boolean,
   setMenuOpen: (open: boolean) => void,
   headerMenuRef: RefObject<HTMLDivElement | null>
 ) {
+  useEscape(menuOpen, useCallback(() => setMenuOpen(false), [setMenuOpen]));
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e: MouseEvent) => {

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscape } from '@/hooks/useEscape';
 
 export function PortalMenu({
   menuId,
@@ -54,6 +55,8 @@ export function PortalMenu({
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [open, anchorRef, menuId, onClose]);
+
+  useEscape(open, onClose);
 
   if (!open || !pos) return null;
 

@@ -76,6 +76,9 @@ export function useGlobalPlaybackShortcuts(
         }
       }
 
+      // Browser keys (⌘R reload, ⌘L address bar, ⌘← back) stay the browser's. The Control key alone still replays.
+      if (e.metaKey || e.altKey || (e.ctrlKey && e.key !== 'Control')) return;
+
       if (e.code === 'Space') {
         e.preventDefault();
         togglePlayPause();
