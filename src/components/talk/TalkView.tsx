@@ -230,7 +230,7 @@ export function TalkView() {
           {current === 'yours' ? (
             <RowList>
               {custom.map((t) => (
-                <TopicRow key={t.id} title={t.title} hint={t.description} ready busy={making === t.id} onOpen={() => setOpen(t)} />
+                <TopicRow key={t.id} title={t.title} hint={t.description} busy={making === t.id} onOpen={() => setOpen(t)} />
               ))}
             </RowList>
           ) : (
@@ -275,7 +275,8 @@ function TopicRow({
   marked?: boolean;
   title: string;
   hint: string;
-  ready: boolean;
+  /** Made before, so it opens at once. */
+  ready?: boolean;
   busy: boolean;
   disabled?: boolean;
   onOpen: () => void;
@@ -292,7 +293,7 @@ function TopicRow({
           <span className="block text-sm text-gray-100">{props.title}</span>
           <span className="block truncate text-xs text-gray-500">{props.hint}</span>
         </span>
-        <span className="shrink-0 text-xs text-gray-500">{props.busy ? <span className="breathe">Making…</span> : props.ready ? '' : 'New'}</span>
+        <span className="shrink-0 text-xs text-gray-500">{props.busy ? <span className="breathe">Making…</span> : props.ready ? 'Opened' : ''}</span>
       </Row>
     </li>
   );

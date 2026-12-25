@@ -1,6 +1,6 @@
 # PLAN-write - noda: dọn lại khung app, rồi thêm kĩ năng Viết
 
-Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. A1, A2, B2, B3 xong (A4 bỏ). Tiếp theo: A3, rồi dùng thật 2 tuần.
+Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. Phần A và B1-B3 xong (A4 bỏ). Tiếp theo: dùng thật 2 tuần, rồi quyết định B4 và B5.
 
 Hai phần. **Thứ tự làm: B1, A1, A2, A4, B2, B3, A3**, rồi dùng thật 2 tuần. B1 đi trước vì là phần dễ sai nhất
 (AI đánh dấu có đúng không) và chưa cần UI.
@@ -107,10 +107,10 @@ Lưu ở Firestore `users/{uid}/days/{YYYY-MM-DD}`, nên máy nào cũng thấy:
 - **A2b:** trang Listen là thư viện, bỏ sidebar, nút quay lại trong bài, chế độ dictation vào menu của bài.
 - Chuỗi ngày tính cho cả app. Giữ luật cũ: nghỉ 2 ngày trong 7 ngày không mất chuỗi.
 
-### A3. Gọn Talk
-- Không có tab: drills là một nhóm trong cùng danh sách. `+` bên phải. `+` mở menu: `Your own topic`, `Something I got stuck on`,
-  `Surprise me`.
-- Category và Level nằm chung một dòng chữ nhỏ. Bỏ nhãn "New" ở mỗi topic; topic đã mở có chấm nhỏ.
+### A3. Gọn Speak - xong 2026-12-25
+- Không có tab, drills nằm dưới danh sách chủ đề. Hai nút chữ `Random` và `New` thay cho menu `+` (owner: không dùng icon).
+- Bỏ nhãn "New" ở mỗi chủ đề, chỉ ghi `Opened` ở chủ đề đã mở.
+- Owner giữ tên `noda` và icon app hiện tại.
 
 ### A4. Export đủ dữ liệu - bỏ (owner, 2026-12-25)
 

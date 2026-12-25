@@ -10,12 +10,12 @@ then send the file back.
 
 ## 1. Topics
 
-- [ ] Open **Talk** from the bottom of the sidebar. The page scrolls with the mouse wheel.
+- [ ] Open **Speak** from the nav. The page scrolls with the mouse wheel.
 - [ ] Topics are in groups: Work, Daily life, Friends, Family, Travel.
 - [ ] Pick level B1, B2 or C1. Reload: the level is remembered.
-- [ ] Open a topic you never opened ("New" on the right). It shows "Making…", then opens within about a minute.
+- [ ] Open a topic without "Opened" on the right. It shows "Making…", then opens within about a minute.
 - [ ] Go back and open it again: it opens at once (no "Making…").
-- [ ] The **shuffle** button (next to **+ New**) opens a random topic.
+- [ ] **Random** (next to **New**) opens a random topic.
 - [ ] Make your own topic (for example "Ask my neighbor to turn the music down"). It opens.
 - [ ] On a topic: open Set 1, check the phrases sound natural and the meanings are simple English.
 - [ ] **Hide** a phrase that sounds odd. It goes gray. **Bring back** works.
@@ -73,7 +73,7 @@ then send the file back.
 
 ## 7. Stuck box
 
-- [ ] In Talk, tap **+ New**, then in "Got stuck? Note it here": type a sentence you could not say (any language), **Save**.
+- [ ] In Speak, tap **New**, then in "Got stuck? Note it here": type a sentence you could not say (any language), **Save**.
 - [ ] **Saved (n)** opens the list. The X deletes one.
 
 ## 8. Meeting prep and stuck lines
