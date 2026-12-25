@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-import { MissPractice, type LessonMedia } from '@/components/MissPractice';
+import type { LessonMedia } from '@/components/LineClip';
+import { MissPractice } from '@/components/MissPractice';
 import { Row, RowList } from '@/components/ui/row';
 
 import { listLessonsFirestore, listMissesFirestore, saveMissReview } from '@/lib/db';

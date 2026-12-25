@@ -58,8 +58,9 @@ export function suggestWriting(pieces: readonly Writing[], now: number): Suggest
   return { text: pick.title, href: `/write/?prompt=${pick.id}` };
 }
 
-/** "8 lines · 4 mistakes", or null when nothing waits. */
-export function reviewText(lines: number, fixes: number): string | null {
-  const parts = [lines > 0 && `${lines} ${lines === 1 ? 'line' : 'lines'}`, fixes > 0 && `${fixes} ${fixes === 1 ? 'mistake' : 'mistakes'}`].filter(Boolean);
+/** "6 lines · 4 words · 4 mistakes", or null when nothing waits. */
+export function reviewText(lines: number, words: number, fixes: number): string | null {
+  const part = (n: number, one: string) => n > 0 && `${n} ${one}${n === 1 ? '' : 's'}`;
+  const parts = [part(lines, 'line'), part(words, 'word'), part(fixes, 'mistake')].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : null;
 }

@@ -36,13 +36,16 @@ export type Form = {
   channel?: WriteChannel;
   goals: string[];
   outline: [string, string, string];
+  /** The same three parts as a question to answer: the short name alone is not clear enough. */
+  asks: [string, string, string];
   phrases: string[];
-  prompts: { id: string; title: string; situation: string; facts?: string[] }[];
+  /** `asks`: its own questions, where the ones of the form are not clear for it. */
+  prompts: { id: string; title: string; situation: string; facts?: string[]; asks?: [string, string, string] }[];
 };
 
-export type WritePrompt = Form['prompts'][number] & Pick<Form, 'group' | 'channel' | 'goals' | 'outline' | 'phrases'> & { form: string };
+export type WritePrompt = Omit<Form['prompts'][number], 'asks'> & Pick<Form, 'group' | 'channel' | 'goals' | 'outline' | 'asks' | 'phrases'> & { form: string };
 
-export const WRITE_PROMPTS: WritePrompt[] = [...LIFE_FORMS, ...WORK_FORMS].flatMap(({ id, prompts, ...form }) => prompts.map((p) => ({ ...p, ...form, form: id })));
+export const WRITE_PROMPTS: WritePrompt[] = [...LIFE_FORMS, ...WORK_FORMS].flatMap(({ id, prompts, ...form }) => prompts.map((p) => ({ ...p, ...form, asks: p.asks ?? form.asks, form: id })));
 
 export const findPrompt = (id: string | undefined): WritePrompt | undefined => WRITE_PROMPTS.find((p) => p.id === id);
 
@@ -55,6 +58,7 @@ export const ownTask = (topic: string, id: string, group: WriteGroup): WriteProm
   situation: 'Your own topic.',
   goals: ['Say the main thing first.', 'Give one real detail.', 'Leave out what the reader does not need.'],
   outline: ['The main thing', 'One detail or the reason', 'What comes next, or how it ended'],
+  asks: ['What is the one thing the reader must know?', 'Why is it so? Or which one real detail helps the reader?', 'What happens now? For a story: how did it end?'],
   phrases: [],
 });
 

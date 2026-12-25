@@ -10,7 +10,7 @@ export type ReviewResult = 'clean' | 'helped';
 export type MissSchedule = { step: number; due: number };
 
 /** Local midnight `days` after `now`, so "tomorrow" is ready at any hour of that day. */
-function startOfDayAfter(now: number, days: number): number {
+export function startOfDayAfter(now: number, days: number): number {
   const d = new Date(now);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
 }

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { bankWriting, deleteWriting, getWriting, markPracticed, requestWriteCheck, saveWriting } from '@/lib/db';
+import { bankWriting, creditWords, deleteWriting, getWriting, keepWords, markPracticed, requestWriteCheck, saveWriting } from '@/lib/db';
 import { friendlyError, isConnectionError } from '@/lib/talk/errors';
 import { findInternalData } from '@/lib/talk/internal-data';
 import { removeLocal, writeLocal } from '@/lib/write/local';
+import { realUseInWriting, wordsMissedIn } from '@/lib/vocab/collect';
 import { settle } from '@/lib/write/progress';
 import type { Writing } from '@/lib/write/types';
 
@@ -71,6 +72,8 @@ export function useWriting(initial: Writing, watch: string | null) {
     if (!toBank) return;
     bankWriting(latest.current)
       .then(() => {
+        const w = latest.current;
+        void creditWords(realUseInWriting(w)).then(() => keepWords(wordsMissedIn(w)));
         if (!gone.current) change({ banked: true });
       })
       .catch((e) => console.warn('[write] mistake bank save failed', e));
@@ -96,13 +99,16 @@ export function useWriting(initial: Writing, watch: string | null) {
     }
   }, [change, flush, watch]);
 
-  const remove = useCallback(async () => {
+  /** Deletes this piece and the other parts of the same text. */
+  const remove = useCallback(async (parts: readonly Writing[]) => {
     gone.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     try {
-      if (latest.current.kind !== 'own' || latest.current.check) await deleteWriting(latest.current.id);
-      removeLocal(latest.current.id);
+      const all = [latest.current, ...parts.filter((p) => p.id !== latest.current.id)];
+      // My text that was never checked is only on this device.
+      await Promise.all(all.filter((w) => w.kind !== 'own' || w.check).map((w) => deleteWriting(w.id)));
+      all.forEach((w) => removeLocal(w.id));
       return true;
     } catch {
       gone.current = false;

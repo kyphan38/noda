@@ -141,7 +141,7 @@ export function TranscriptSentence({
               ${hideCaptions ? 'invisible select-none' : ''}
             `}
           >
-            {hideCaptions ? sentence.text : <WordText text={sentence.text} sentenceId={sentence.id} />}
+            {hideCaptions ? sentence.text : <WordText text={sentence.text} sentenceId={sentence.id} start={sentence.start} end={sentence.end} />}
           </p>
         )}
         {translation && <TranslationText line={translation} />}

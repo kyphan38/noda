@@ -15,7 +15,7 @@ describe('spaceForPath', () => {
   });
 
   it('keeps the pages under Today in Today', () => {
-    for (const p of ['/mistakes/', '/phrases/', '/progress/', '/review/', '/speaking']) expect(spaceForPath(p)).toBe('today');
+    for (const p of ['/mistakes/', '/phrases/', '/words/', '/progress/', '/review/', '/speaking']) expect(spaceForPath(p)).toBe('today');
   });
 
   it('returns null for other pages', () => {
@@ -27,7 +27,7 @@ describe('reviewRedirect', () => {
   it('sends each old tab to its page', () => {
     expect(reviewRedirect('?tab=mistakes')).toBe('/mistakes/');
     expect(reviewRedirect('?tab=speaking')).toBe('/progress/');
-    expect(reviewRedirect('?tab=starred')).toBe('/phrases/');
+    expect(reviewRedirect('?tab=starred')).toBe('/words/');
   });
   it('sends everything else to Today', () => {
     expect(reviewRedirect('')).toBe('/today/');

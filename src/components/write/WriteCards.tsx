@@ -29,6 +29,8 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
   const [note, setNote] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const answer = answerFor(card);
+  /** To read only: with the English words in place of the [brackets]. */
+  const shown = card.gaps.reduce((s, g) => s.replace(`[${g.vi}]`, g.en), answer);
 
   useEffect(() => {
     if (step === 'memory') field.current?.focus();
@@ -78,8 +80,17 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
   return (
     <section aria-label={`Sentence ${at + 1} of ${total}`} className="space-y-4">
       <p className="text-xs text-gray-500 tabular-nums">
-        Fix {at + 1}/{total}
+        Sentence {at + 1} of {total} to fix
       </p>
+      {step === 'fix' && (
+        <p className="text-sm text-gray-300">
+          {card.marks.length === 0
+            ? 'Write the sentence again in the box, with the English word.'
+            : hints
+              ? 'The gray words have a mistake. Fix them in the box yourself first.'
+              : 'There is a mistake in this sentence. Fix it in the box yourself first.'}
+        </p>
+      )}
 
       {step === 'fix' && (
         <>
@@ -115,7 +126,7 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
 
       {(step === 'answer' || step === 'end') && (
         <div className="space-y-3">
-          <p className="text-sm font-medium text-gray-100">{step === 'end' ? 'Not yet. Look at it once more.' : wrong ? 'Here is the answer' : 'Yours may be fine too'}</p>
+          <p className="text-sm font-medium text-gray-100">{step === 'end' ? 'Not yet. Look at it once more.' : wrong ? 'Here is the answer' : 'Different from the answer. Yours may be fine too.'}</p>
           {(step === 'end' || mine.trim() !== card.text) && (
             <div>
               <p className="text-xs text-gray-500">Yours</p>
@@ -125,7 +136,7 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
           {card.marks.length > 0 && (
             <div>
               <p className="text-xs text-gray-500">Answer</p>
-              <p className="text-base text-gray-100">{answer}</p>
+              <p className="text-base text-gray-100">{shown}</p>
             </div>
           )}
           {card.marks.some((m) => m.why) && (
@@ -136,7 +147,7 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
         </div>
       )}
 
-      {step === 'memory' && <p className="text-sm text-gray-400">Now write that sentence from memory.</p>}
+      {step === 'memory' && <p className="text-sm text-gray-400">The answer is hidden now. Write the sentence once from memory, so it stays with you.</p>}
 
       {(step === 'fix' || step === 'memory') && (
         <textarea
@@ -156,11 +167,11 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
         {step === 'fix' && (
           <>
             <Button size="lg" className="px-5" disabled={!text.trim()} onClick={tryIt}>
-              Done
+              Check my fix
             </Button>
             {card.marks.length > 0 ? (
               <Button variant="word" size="lg" onClick={show}>
-                Show
+                Show the answer
               </Button>
             ) : (
               <Button variant="word" size="lg" onClick={() => onDone({ text: card.text, outcomes: [] })}>
@@ -182,13 +193,13 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
               Write it from memory
             </Button>
             <Button variant="word" size="lg" onClick={() => onDone({ text: mine.trim() || card.text, outcomes: verdicts.map(first) })}>
-              {wrong ? 'Skip' : 'Keep mine'}
+              {wrong ? 'Skip this one' : 'Keep mine'}
             </Button>
           </>
         )}
         {step === 'memory' && (
           <Button size="lg" className="px-5" disabled={!text.trim()} onClick={checkMemory}>
-            Done
+            Check
           </Button>
         )}
         {step === 'end' && (

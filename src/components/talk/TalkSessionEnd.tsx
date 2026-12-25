@@ -7,11 +7,13 @@ import { TalkNotes } from '@/components/talk/TalkNotes';
 import { TalkReviewCard } from '@/components/talk/TalkReviewCard';
 import { Button } from '@/components/ui/button';
 import { Row, RowList } from '@/components/ui/row';
+import { creditWords } from '@/lib/db';
 import { addSessionFixes } from '@/lib/talk/mistake-bank';
 import { GRADE_LABEL, rateTalk } from '@/lib/talk/rating';
 import { topSessionFixes, wordsPerMinute } from '@/lib/talk/session';
 import { getTalkStore } from '@/lib/talk/store';
 import type { TalkPhrase, TalkSession } from '@/lib/talk/types';
+import { realUseInTalk } from '@/lib/vocab/collect';
 
 type Props = { session: TalkSession; phrases: TalkPhrase[]; onChange: (s: TalkSession) => void; onExit: () => void; onRedo?: () => void };
 
@@ -26,6 +28,7 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
     const store = getTalkStore();
     const banked = { ...session, banked: true };
     onChange(banked);
+    void creditWords(realUseInTalk(session, phrases));
     void store
       .listMistakes()
       .then((rows) => store.saveMistakes(addSessionFixes(new Map(rows.map((m) => [m.pattern, m])), turns, session.id, Date.now())))

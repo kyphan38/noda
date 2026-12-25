@@ -13,6 +13,8 @@ import {
   TALK_TOPIC_FUNCTION_NAME,
   TALK_TURN_FUNCTION_NAME,
   TALK_WRAP_FUNCTION_NAME,
+  WORD_SET_FUNCTION_NAME,
+  WORD_USE_FUNCTION_NAME,
   WRITE_CHECK_FUNCTION_NAME,
 } from '@/constants';
 import { DB_ID } from '@/lib/firebase-db-id';
@@ -32,6 +34,8 @@ describe('client <-> Cloud Functions parity', () => {
       TALK_SPEECH_FUNCTION_NAME,
       TALK_SPEAK_FUNCTION_NAME,
       WRITE_CHECK_FUNCTION_NAME,
+      WORD_SET_FUNCTION_NAME,
+      WORD_USE_FUNCTION_NAME,
     ];
     for (const name of names) {
       expect(indexSrc).toMatch(new RegExp(`export\\s*\\{\\s*${name}\\s*\\}`));

@@ -34,6 +34,13 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOnly());
     }
+    // Kept words: the app saves the word and its progress; the practice set comes from wordSet only.
+    match /users/{userId}/vocab/{wordId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && !request.resource.data.keys().hasAny(['set']);
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['set']);
+    }
     // Dictation misses per lesson, for the Mistakes page.
     match /users/{userId}/misses/{lessonId} {
       allow read, write: if isOwner(userId);

@@ -1,20 +1,16 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import type { MissRow } from '@/lib/dictation-misses';
-import { YoutubeClip, type ClipHandle } from '@/components/YoutubeClip';
+import { canPlayLines, LineClip, type LessonMedia } from '@/components/LineClip';
+import type { ClipHandle } from '@/components/YoutubeClip';
 import { Button } from '@/components/ui/button';
 import { buildItemSearchString } from '@/lib/item-url';
 import type { ReviewResult } from '@/lib/miss-schedule';
 import { checkParagraph, type ParagraphCheck } from '@/lib/paragraph-dictation';
 import { normalizeDictationTarget } from '@/lib/utils';
-
-export type LessonMedia = { name: string; url: string | null; youtube: boolean; videoId: string | null };
-
-/** A lesson whose lines can play here: an uploaded file, or a YouTube video. */
-export const canPlayLines = (l: LessonMedia | undefined) => !!(l && (l.youtube ? l.videoId : l.url));
 
 /** Hear one missed line from its lesson and write it again. The caller saves when it comes back (miss-schedule.ts). */
 export function MissPractice({
@@ -31,34 +27,14 @@ export function MissPractice({
   onRight: (result: ReviewResult) => void;
   closeLabel?: string;
 }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const clipRef = useRef<ClipHandle | null>(null);
-  const videoId = lesson?.youtube ? lesson.videoId : null;
-  const audioUrl = lesson && !lesson.youtube ? lesson.url : null;
   const [text, setText] = useState('');
   const [shown, setShown] = useState(false);
   /** The last wrong try, word by word. */
   const [wrong, setWrong] = useState<ParagraphCheck | null>(null);
   const [helped, setHelped] = useState(false);
 
-  const play = () => {
-    if (videoId) return clipRef.current?.play();
-    const a = audioRef.current;
-    if (!a) return;
-    a.currentTime = row.start;
-    void a.play().catch(() => {});
-  };
-
-  // Stop at the end of the sentence.
-  useEffect(() => {
-    const a = audioRef.current;
-    if (!a) return;
-    const onTime = () => {
-      if (a.currentTime >= row.end) a.pause();
-    };
-    a.addEventListener('timeupdate', onTime);
-    return () => a.removeEventListener('timeupdate', onTime);
-  }, [row.end]);
+  const play = () => clipRef.current?.play();
 
   const check = () => {
     const letters = (s: string) => normalizeDictationTarget(s).replace(/ /g, '');
@@ -78,13 +54,9 @@ export function MissPractice({
           {closeLabel}
         </button>
       </div>
-      {videoId || audioUrl ? (
+      {canPlayLines(lesson) ? (
         <>
-          {videoId ? (
-            <YoutubeClip ref={clipRef} videoId={videoId} start={row.start} end={row.end} />
-          ) : (
-            <audio ref={audioRef} src={audioUrl ?? undefined} preload="auto" onLoadedMetadata={play} />
-          )}
+          <LineClip ref={clipRef} lesson={lesson} start={row.start} end={row.end} />
           <form
             onSubmit={(e) => {
               e.preventDefault();

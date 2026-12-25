@@ -18,7 +18,7 @@ export function spaceForPath(pathname: string | null | undefined): NavSpace | nu
   const first = (pathname ?? '/').split('/').filter(Boolean)[0] ?? '';
   if (first === '') return 'listen';
   if (first === 'talk' || first === 'write') return first;
-  if (['today', 'mistakes', 'phrases', 'progress', 'review', 'speaking'].includes(first)) return 'today';
+  if (['today', 'mistakes', 'phrases', 'words', 'progress', 'review', 'speaking'].includes(first)) return 'today';
   return null;
 }
 
@@ -27,7 +27,7 @@ export function reviewRedirect(search: string): string {
   const tab = new URLSearchParams(search).get('tab');
   if (tab === 'mistakes') return '/mistakes/';
   if (tab === 'speaking') return '/progress/';
-  if (tab === 'starred') return '/phrases/';
+  if (tab === 'starred') return '/words/';
   return '/today/';
 }
 

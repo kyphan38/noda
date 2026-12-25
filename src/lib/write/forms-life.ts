@@ -7,6 +7,7 @@ export const LIFE_FORMS: Form[] = [
     group: 'daily',
     goals: ['Say when and where it happened.', 'Give one real detail, like a name or a number.', 'Say how you felt.'],
     outline: ['When and where', 'What happened', 'How it ended'],
+    asks: ['When was it, and where were you?', 'What happened first? And then?', 'How did it end, and how did you feel?'],
     phrases: ['it turned out that', 'in the end', 'I ended up'],
     prompts: [
       { id: 'annoyed', title: 'Something small that annoyed you', situation: 'Tell a friend about one small thing that annoyed you this week.' },
@@ -20,6 +21,7 @@ export const LIFE_FORMS: Form[] = [
     group: 'daily',
     goals: ['Say what you think in the first sentence.', 'Give one reason from your own life.', 'Say when you would change your mind.'],
     outline: ['What you think', 'Why, with an example', 'When it is different'],
+    asks: ['What do you think? Say it in one clear sentence.', 'Why do you think so? Give one example from your life.', 'When would you say something different?'],
     phrases: ["I'd rather", 'it depends on', 'to be fair'],
     prompts: [
       { id: 'office-home', title: 'Office or home?', situation: 'A friend asks where you work better, at the office or at home. Answer.' },
@@ -32,11 +34,12 @@ export const LIFE_FORMS: Form[] = [
     group: 'daily',
     goals: ['Pick one place, person or thing, not many.', 'Use two details a stranger could picture.', 'Say why it matters to you.'],
     outline: ['What or who it is', 'Two details', 'Why you like it'],
+    asks: ['What or who is it? Say how you know it, or how you know them.', 'Give two things people can picture. A place: what you see or hear. Food: how it tastes. A person: how they look, or what they often do.', 'Why does it matter to you?'],
     phrases: ['the first thing you notice', 'it reminds me of', "I can't imagine"],
     prompts: [
-      { id: 'cafe', title: 'A place you go to often', situation: 'Describe a place near your home that you go to often.' },
-      { id: 'dish', title: 'Food you miss', situation: 'Describe a dish you miss when you are away from home.' },
-      { id: 'friend', title: 'An old friend', situation: 'Describe a friend you have known for a long time.' },
+      { id: 'cafe', title: 'A place you go to often', asks: ['Which place is it, and how often do you go?', 'What do you see, hear or smell there? Name two things.', 'Why do you go to this place and not another one?'], situation: 'Describe a place near your home that you go to often.' },
+      { id: 'dish', title: 'Food you miss', asks: ['What dish is it, and what is in it?', 'How does it taste or smell, and who makes it? Name two things.', 'Why do you miss it? What does it make you think of?'], situation: 'Describe a dish you miss when you are away from home.' },
+      { id: 'friend', title: 'An old friend', asks: ['Who is this friend, and how did you meet?', 'What is this friend like? Name two things: how they look, how they talk, or something they always do.', 'Why are you still friends, or why do you still think of them?'], situation: 'Describe a friend you have known for a long time.' },
     ],
   },
   {
@@ -44,6 +47,7 @@ export const LIFE_FORMS: Form[] = [
     group: 'daily',
     goals: ['Say what, when and where.', 'Make it easy to say no.', 'End with one clear question.'],
     outline: ['What you want to do', 'Time and place', 'Your question'],
+    asks: ['What do you want to do, and with whom?', 'Which day, what time, and where?', 'What do you want them to answer?'],
     phrases: ['are you up for', 'no worries if not', 'let me know by'],
     prompts: [
       { id: 'weekend', title: 'Plans for the weekend', situation: 'Message a friend to do something together this weekend.' },
@@ -57,6 +61,7 @@ export const LIFE_FORMS: Form[] = [
     group: 'people',
     goals: ['Say what you thank them for.', 'Say what it changed for you.', 'Keep it short and warm.'],
     outline: ['What they did', 'Why it mattered', 'What you wish or offer'],
+    asks: ['What did they do, or what is the good news?', 'Why was it important, for you or for them?', 'What do you wish them, or what can you do for them?'],
     phrases: ['thanks again for', 'it meant a lot', "let's catch up"],
     prompts: [
       { id: 'thanks-gift', title: 'Thank someone for a gift', situation: 'A friend gave you something you really use. Thank them.' },
@@ -69,6 +74,7 @@ export const LIFE_FORMS: Form[] = [
     group: 'people',
     goals: ['Say sorry for one clear thing.', 'Do not make excuses.', 'Say how you will fix it.'],
     outline: ['What you are sorry for', 'What happened', 'How you make it right'],
+    asks: ['What did you do wrong? Say sorry for that one thing.', 'What happened? Keep it short, no excuses.', 'What will you do now to make it better?'],
     phrases: ['sorry I missed', 'I should have', 'let me make it up to you'],
     prompts: [
       { id: 'sorry-birthday', title: 'You forgot a birthday', situation: 'You forgot a close friend\'s birthday. Message them two days later.' },
@@ -81,6 +87,7 @@ export const LIFE_FORMS: Form[] = [
     group: 'people',
     goals: ['Say the news or the question first.', 'Give one detail.', 'Ask something back.'],
     outline: ['Your news or question', 'One detail', 'Your question for them'],
+    asks: ['What do you want to tell them or ask them?', 'Which one detail do they need: a date, a price, a place?', 'What do you want to know from them?'],
     phrases: ['just so you know', 'how is it going with', 'talk soon'],
     prompts: [
       { id: 'family-visit', title: 'Tell your family you are coming', situation: 'Tell your family when you come home for the holiday and how long you stay.' },
@@ -94,6 +101,7 @@ export const LIFE_FORMS: Form[] = [
     channel: 'email',
     goals: ['Say what is wrong in the first line.', 'Give the date and the facts.', 'Say what you want them to do.'],
     outline: ['The problem', 'The facts', 'What you want'],
+    asks: ['What is wrong?', 'What did you buy or pay, and when? Which number is on the order or bill?', 'What should they do, and by when?'],
     phrases: ['I am writing about', 'it still does not', 'could you send me'],
     prompts: [
       { id: 'refund', title: 'Ask for a refund', situation: 'You bought something online and it does not work. Write to the shop.', facts: ['Headphones, bought last week', 'The left side has no sound', 'You charged them twice', 'You want your money back'] },
@@ -108,6 +116,7 @@ export const LIFE_FORMS: Form[] = [
     channel: 'email',
     goals: ['Say what you need.', 'Give two times that work for you.', 'Ask one clear question.'],
     outline: ['What you need', 'Times or details', 'Your question'],
+    asks: ['What do you need from them?', 'Which days and times are good for you? What else must they know?', 'What is the one thing they must answer?'],
     phrases: ['I would like to', 'either day works', 'do I need to bring'],
     prompts: [
       { id: 'landlord-repair', title: 'Ask for a repair at home', situation: 'Something at home is broken. Write to your landlord.', facts: ['Water drips under the kitchen sink', 'Started two days ago', 'You put a bucket there', 'You are home after 6 pm'] },

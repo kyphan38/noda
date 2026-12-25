@@ -8,6 +8,7 @@ import { TalkLearn } from '@/components/talk/TalkLearn';
 import { TalkSession } from '@/components/talk/TalkSession';
 import { Button } from '@/components/ui/button';
 import { useNavFocus } from '@/hooks/useNavFocus';
+import { keepWords } from '@/lib/db';
 import { ankiFileName, phrasesToAnki } from '@/lib/talk/anki';
 import { stageAtLeast, summarizeSets } from '@/lib/talk/phrase-stage';
 import { speak } from '@/lib/talk/speak';
@@ -68,6 +69,7 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
     const prev = progress?.get(p.id);
     const row = await getTalkStore().setStar(topic.id, p, !prev?.starred, prev);
     setProgress((m) => new Map(m ?? []).set(p.id, row));
+    if (row.starred) void keepWords([{ word: p.text, sentence: p.example, meaning: p.meaning, source: 'speak' }]);
   };
 
   const toggleRemoved = async (phraseId: string, removed: boolean) => {

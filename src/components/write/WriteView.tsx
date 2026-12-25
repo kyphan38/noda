@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Row, RowList } from '@/components/ui/row';
+import type { Watch } from '@/components/write/WriteEditor';
 import { WritePiece } from '@/components/write/WritePiece';
 import { listWritings } from '@/lib/db';
-import { topPattern } from '@/lib/talk/mistake-bank';
+import { patternLabel, topPattern } from '@/lib/talk/mistake-bank';
 import { readTalkLevel } from '@/lib/talk/prefs';
 import { getTalkStore } from '@/lib/talk/store';
 import { mergeLocal } from '@/lib/write/local';
-import { finishedPieces, helpOffer, partAfter, waitingParts } from '@/lib/write/progress';
+import { finishedPieces, helpOffer, partAfter, sameText, waitingParts } from '@/lib/write/progress';
 import { findPrompt, HELP_LEVELS, isLife, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS, type WriteGroup, type WritePrompt } from '@/lib/write/prompts';
 import { titleOf } from '@/lib/write/title';
 import type { WriteHelp, Writing } from '@/lib/write/types';
@@ -68,7 +69,7 @@ export function WriteView() {
   const [help, setHelp] = useState<WriteHelp>(1);
   const [topic, setTopic] = useState('');
   const [all, setAll] = useState(false);
-  const [watch, setWatch] = useState<string | null>(null);
+  const [watch, setWatch] = useState<Watch | null>(null);
 
   // The open piece lives in the URL (?id=), so a reload opens it again.
   const setOpen = useCallback((w: Writing | null) => {
@@ -79,7 +80,9 @@ export function WriteView() {
 
   const load = useCallback(async () => {
     const [saved, bank] = await Promise.all([listWritings().catch(() => []), getTalkStore().listMistakes().catch(() => [])]);
-    setWatch(topPattern(bank));
+    const top = topPattern(bank);
+    const last = bank.find((m) => m.pattern === top)?.examples[0];
+    setWatch(top ? { pattern: top, label: patternLabel(top), wrong: last?.wrong, right: last?.right } : null);
     const rows = mergeLocal(saved);
     setPieces(rows);
     return rows;
@@ -108,16 +111,25 @@ export function WriteView() {
 
   if (!pieces) return <p className="breathe text-sm text-gray-500">Loading…</p>;
 
-  if (open)
+  if (open) {
+    const parts = sameText(open, pieces);
+    const forget = () => setPieces(pieces.filter((w) => !parts.some((p) => p.id === w.id)));
+    /** The same piece from an empty box. */
+    const again = (w: Writing, over: Partial<Writing>) =>
+      newPiece({ kind: w.kind, channel: w.channel, promptId: w.promptId, topic: w.topic, promptText: w.promptText, help: w.help, step: w.step, prior: w.prior, ...over });
     return (
       <WritePiece
         key={open.id}
         initial={open}
         watch={watch}
         before={pieces.find((w) => w.id === open.redoOf)}
-        onAgain={(w, part) =>
-          setOpen(newPiece({ kind: w.kind, channel: w.channel, promptId: w.promptId, topic: w.topic, promptText: w.promptText, help: w.help, step: w.step, prior: w.prior, redoOf: w.id, part }))
-        }
+        parts={parts}
+        onAgain={(w, part) => setOpen(again(w, { redoOf: w.id, part }))}
+        onRestart={(w) => {
+          const p = taskOf(w);
+          forget();
+          setOpen(p && w.step !== undefined ? fromPrompt(p, 1) : again(w, { redoOf: w.redoOf, part: w.part }));
+        }}
         onNext={(w) => {
           const p = taskOf(w);
           const next = partAfter(w);
@@ -125,12 +137,13 @@ export function WriteView() {
         }}
         onPieces={load}
         onBack={(deleted) => {
-          setPieces(pieces.filter((w) => w.id !== deleted));
+          if (deleted) forget();
           setOpen(null);
           void load();
         }}
       />
     );
+  }
 
   const start = (p: WritePrompt) => setOpen(openTask(p, pieces, help));
   const pickHelp = (h: WriteHelp) => {

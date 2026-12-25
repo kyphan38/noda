@@ -14,6 +14,7 @@ export * from './local';
 export * from './misses';
 export * from './talk';
 export * from './words';
+export * from './vocab';
 export * from './missed-words';
 export * from './bgm';
 export * from './translations';

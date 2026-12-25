@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { openWordStore, wordCardsOnStore } from '@/lib/lesson-session';
+import { KeepWord } from '@/components/words/KeepWord';
+import { currentLessonStore, openWordStore, wordCardsOnStore } from '@/lib/lesson-session';
 import { lookupWord, type WordCard } from '@/lib/wordLookup';
 
 /** Two taps on the same word within this time open its card. */
@@ -12,7 +13,7 @@ const DOUBLE_TAP_MS = 350;
  * part of speech and a simple meaning in this sentence. One click still goes to the
  * row, so it plays the sentence. Off by default (Word meanings in the player's More menu).
  */
-export function WordText({ text, sentenceId }: { text: string; sentenceId: number }) {
+export function WordText({ text, sentenceId, start, end }: { text: string; sentenceId: number; start: number; end: number }) {
   const on = useSyncExternalStore(wordCardsOnStore.subscribe, wordCardsOnStore.get, () => false);
   const open = useSyncExternalStore(openWordStore.subscribe, openWordStore.get, () => null);
   const lastTap = useRef<{ index: number; at: number } | null>(null);
@@ -53,13 +54,13 @@ export function WordText({ text, sentenceId }: { text: string; sentenceId: numbe
         ),
       )}
       {openIndex !== null && parts[openIndex] && (
-        <Card key={openIndex} word={parts[openIndex]} sentence={text} onClose={() => openWordStore.set(null)} />
+        <Card key={openIndex} word={parts[openIndex]} sentence={text} start={start} end={end} onClose={() => openWordStore.set(null)} />
       )}
     </>
   );
 }
 
-function Card({ word, sentence, onClose }: { word: string; sentence: string; onClose: () => void }) {
+function Card({ word, sentence, start, end, onClose }: { word: string; sentence: string; start: number; end: number; onClose: () => void }) {
   const [card, setCard] = useState<WordCard | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -89,9 +90,12 @@ function Card({ word, sentence, onClose }: { word: string; sentence: string; onC
       ) : (
         <span className="breathe text-gray-500">Looking up…</span>
       )}
-      <button type="button" onClick={onClose} className="mt-1 block text-xs text-gray-500 hover:text-gray-100">
-        close
-      </button>
+      <span className="mt-2 flex items-center gap-4">
+        {card && <KeepWord word={{ word: card.word, sentence, meaning: card.meaning, source: 'lesson', lessonId: currentLessonStore.get()?.id, start, end }} />}
+        <button type="button" onClick={onClose} className="text-xs text-gray-500 hover:text-gray-100 max-md:-my-2 max-md:py-2">
+          close
+        </button>
+      </span>
     </span>
   );
 }

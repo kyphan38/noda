@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { findInternalData } from '@/lib/talk/internal-data';
 import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, scoreOf } from './marks';
-import { finishedPieces, helpOffer, ownWords, paragraphs, partAfter, pickNewer, redoOffer, waitingParts, withPrior } from './progress';
+import { finishedPieces, helpOffer, ownWords, paragraphs, partAfter, pickNewer, redoOffer, sameText, waitingParts, withPrior } from './progress';
 import { checkExtras, joinParts, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
 import { findSmells } from './smell';
 import type { Outcome, WriteCheck, WriteHelp, WriteMark, Writing } from './types';
@@ -152,7 +152,7 @@ describe('prompts', () => {
       // The server cuts the task at 800 characters.
       for (const step of [0, 1, 2]) expect(promptTextOf(p, step, 'word '.repeat(200)).length).toBeLessThan(800);
       expect(findInternalData(text)).toEqual([]);
-      for (const t of [p.situation, ...(p.facts ?? []), ...p.goals, ...p.outline, ...p.phrases]) expect(findSmells(t)).toEqual([]);
+      for (const t of [p.situation, ...(p.facts ?? []), ...p.goals, ...p.outline, ...p.asks, ...p.phrases]) expect(findSmells(t)).toEqual([]);
       expect(p.facts !== undefined).toBe(p.group !== 'daily' && p.group !== 'people');
     }
   });
@@ -162,7 +162,7 @@ describe('prompts', () => {
     expect(taskOf({ promptId: 'my-1', topic: 'Ask for Monday off', kind: 'work' })).toEqual(t);
     expect(taskOf({ promptId: 'cafe', kind: 'daily' })?.title).toBe('A place you go to often');
     expect(taskOf({ kind: 'own' })).toBeUndefined();
-    for (const x of [...t.goals, ...t.outline]) expect(findSmells(x)).toEqual([]);
+    for (const x of [...t.goals, ...t.outline, ...t.asks]) expect(findSmells(x)).toEqual([]);
   });
   it('uses the same smell list as the server', () => {
     const app = readFileSync('src/lib/write/smell.ts', 'utf8');
@@ -178,5 +178,25 @@ describe('checkExtras', () => {
     expect(checkExtras({ ...w, step: 2, prior: 'a b' })).toMatchObject({ prior: 'a b', goals: expect.arrayContaining(['Put the new date first.']) });
     expect(checkExtras({ ...w, part: 1 })).toEqual({ goals: [] });
     expect(checkExtras({ kind: 'own' })).toEqual({ goals: [] });
+  });
+});
+
+describe('sameText', () => {
+  const w = (id: string, createdAt: number, over: Partial<Writing> = {}) => ({ id, promptId: 'friend', createdAt, status: 'done', text: 'x', ...over }) as Writing;
+  const ids = (list: Writing[]) => list.map((x) => x.id).sort();
+
+  it('takes all parts of this text, with a rewrite, and not an older or newer round', () => {
+    const old = [w('o0', 1, { step: 0 }), w('o1', 2, { step: 1 }), w('o2', 3, { step: 2 })];
+    const now = [w('n0', 10, { step: 0 }), w('r0', 11, { step: 0, redoOf: 'n0' }), w('n1', 12, { step: 1 })];
+    const other = w('z', 11, { step: 0, promptId: 'cafe' });
+    const all = [...old, ...now, other];
+    expect(ids(sameText(now[2], all))).toEqual(['n0', 'n1', 'r0']);
+    expect(ids(sameText(old[0], all))).toEqual(['o0', 'o1', 'o2']);
+    // A part that is not in the list yet.
+    expect(ids(sameText(w('n2', 13, { step: 2 }), all))).toEqual(['n0', 'n1', 'n2', 'r0']);
+  });
+
+  it('is only the piece itself when it was not written in parts', () => {
+    expect(ids(sameText(w('a', 5), [w('b', 4), w('c', 6, { step: 0 })]))).toEqual(['a']);
   });
 });

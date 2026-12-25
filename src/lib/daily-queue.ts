@@ -3,9 +3,9 @@ import type { MissRow } from './dictation-misses';
 import { isWaiting } from './miss-schedule';
 
 /** Lines to hear and write again each day. */
-export const DAILY_LINES = 8;
+export const DAILY_LINES = 6;
 /** Of those, at most this many are reviews that came due, so new misses always get a turn. */
-export const DAILY_DUE = 6;
+export const DAILY_DUE = 4;
 /** A line missed this recently was just practiced in its lesson; it waits a bit. */
 export const FRESH_MS = 12 * 60 * 60 * 1000;
 

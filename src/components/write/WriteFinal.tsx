@@ -19,12 +19,13 @@ export function WriteFinal({ piece, onChange, onFinish }: { piece: Writing; onCh
   const whole = piece.step === PARTS - 1 && piece.prior !== undefined;
   const found = findInternalData(`${piece.prior ?? ''}\n${piece.text}`);
   const notes = [
-    { label: 'Works well', text: good && `“${good}”` },
-    { label: 'Add a detail', text: question },
-    { label: 'Order', text: order },
+    { label: 'This part is good', text: good && `“${good}”` },
+    { label: 'You can answer this in your text (not required)', text: question },
+    { label: 'What to say first', text: order },
   ].filter((n) => n.text);
   return (
     <div className="space-y-5">
+      <p className="text-sm text-gray-300">Last look. Read the notes, change what you want in the box, then tap Finish.</p>
       <GoalNotes goals={goals} facts={facts} />
       {notes.map((n) => (
         <div key={n.label}>

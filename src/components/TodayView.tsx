@@ -26,7 +26,7 @@ const ROWS: { skill: Skill; label: string; start: string }[] = [
 ];
 const LINKS = [
   { href: '/mistakes/', label: 'Mistakes' },
-  { href: '/phrases/', label: 'Phrases' },
+  { href: '/words/', label: 'Words' },
   { href: '/progress/', label: 'Progress' },
 ];
 
@@ -77,7 +77,7 @@ export function TodayView() {
       />
     );
 
-  const waiting = reviewText(plan.lines.length, plan.fixes);
+  const waiting = reviewText(plan.lines.length, plan.words.length, plan.fixes);
   const texts: Record<Skill, string> = {
     listen: data.lesson.text,
     talk: data.talk.text,
@@ -102,9 +102,9 @@ export function TodayView() {
         {streak > 0 && ` · ${streak}-day streak`}
       </p>
 
-      {result && result.total > 0 && (
+      {result && result.length > 0 && (
         <p role="status" className="text-sm text-gray-100 tabular-nums">
-          Review done: {result.right}/{result.total} lines right.
+          Review done: {result.map((r) => `${r.right}/${r.total} ${r.what}`).join(', ')} right.
         </p>
       )}
 

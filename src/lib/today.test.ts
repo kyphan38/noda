@@ -36,9 +36,9 @@ describe('suggestTalk', () => {
 
 describe('reviewText', () => {
   it('names what waits', () => {
-    expect(reviewText(8, 4)).toBe('8 lines · 4 mistakes');
-    expect(reviewText(1, 0)).toBe('1 line');
-    expect(reviewText(0, 0)).toBeNull();
+    expect(reviewText(6, 4, 4)).toBe('6 lines · 4 words · 4 mistakes');
+    expect(reviewText(1, 0, 0)).toBe('1 line');
+    expect(reviewText(0, 0, 0)).toBeNull();
   });
 });
 

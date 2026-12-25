@@ -90,6 +90,16 @@ export function partAfter(w: Writing | undefined): { step: number; prior: string
 /** The whole text so far: the parts before this one, then this one. */
 export const withPrior = (w: Pick<Writing, 'prior' | 'text' | 'channel'>) => joinParts([w.prior ?? '', w.text], w.channel);
 
+/** Every piece of the same text: for small parts all of them, from its first part to the next first part. */
+export function sameText(w: Writing, pieces: readonly Writing[]): Writing[] {
+  if (w.step === undefined) return [w];
+  const parts = pieces.filter((x) => x.id !== w.id && x.promptId === w.promptId && x.step !== undefined);
+  const starts = [w, ...parts].filter((x) => x.step === 0 && !x.redoOf).map((x) => x.createdAt);
+  const from = Math.max(-Infinity, ...starts.filter((t) => t <= w.createdAt));
+  const to = Math.min(Infinity, ...starts.filter((t) => t > w.createdAt));
+  return [w, ...parts.filter((x) => x.createdAt >= from && x.createdAt < to)];
+}
+
 /** Tasks whose next small part waits: finished pieces, newest first. */
 export function waitingParts(pieces: readonly Writing[]): Writing[] {
   const ids = [...new Set(pieces.map((w) => w.promptId))].filter((id): id is string => !!id);

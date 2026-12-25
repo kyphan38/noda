@@ -8,6 +8,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Put the new date first.', 'Give the reason in one line.', 'Say what you do next.'],
     outline: ['The new date', 'Why', 'What you do now'],
+    asks: ['When will it happen now? Give the new day or time.', 'What is the reason, in one sentence?', 'What are you doing about it today?'],
     phrases: ['running late on', 'I should have it by', "I'll post an update"],
     prompts: [
       { id: 'late-migration', title: 'Your work is late', situation: 'Tell your team on Slack that your task will be late.', facts: ['Move the build cache to a new server', 'Planned for today, now Thursday', 'The copy took 9 hours, not 3', 'Old cache still works'] },
@@ -21,6 +22,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Say what you want in the first line.', 'Say what you already tried.', 'Ask one question they can answer fast.'],
     outline: ['What you need', 'What you tried', 'Your question'],
+    asks: ['What do you need, and for what?', 'What did you try or check already? What did you see?', 'What exactly do you want them to tell you or do?'],
     phrases: ["I'm stuck on", 'so far I tried', 'do you know who'],
     prompts: [
       { id: 'help-access', title: 'Ask for access', situation: 'Ask another team on Slack for access to something you need.', facts: ['Read access to the staging logs', 'You are looking for slow requests', 'The access page shows an error', 'You need it before Wednesday'] },
@@ -34,6 +36,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Say no clearly, early in the message.', 'Give a real reason.', 'Offer one other way.'],
     outline: ['Your answer', 'The reason', 'What you can do instead'],
+    asks: ['Is it yes or no? Say it first.', 'Why? Name the real risk or problem.', 'What can you do for them, and when?'],
     phrases: ["I can't take this on", 'what I can do is', 'would it help if'],
     prompts: [
       { id: 'no-friday', title: 'Say no to a Friday deploy', situation: 'A developer wants to deploy late on Friday. Say no on Slack.', facts: ['They ask for 5 pm on Friday', 'Two people are away', 'Rollback takes 40 minutes', 'Monday at 9 is free'] },
@@ -47,6 +50,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Say what is done, not all you did.', 'Say what is next.', 'Name what blocks you.'],
     outline: ['What is done', 'What is next', 'What blocks you'],
+    asks: ['What did you finish?', 'What will you do today?', 'What stops you, and who can help? If nothing does, say so.'],
     phrases: ['got it working', "today I'm on", "I'm waiting for"],
     prompts: [
       { id: 'standup-normal', title: 'Your daily update', situation: 'Post your daily update in the team channel.', facts: ['The new alert works on staging', 'Today: turn it on in production', 'You need a review from Lan', 'You leave at 4 pm'] },
@@ -60,6 +64,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Answer the question first.', 'Then explain in plain words.', 'Say where to look next time.'],
     outline: ['The answer', 'Why', 'What they can do next'],
+    asks: ['What is the short answer to their question, or the main thing they must know?', 'What is the reason? Say it in plain words.', 'What should they do now?'],
     phrases: ['short answer:', 'the reason is', 'next time you can'],
     prompts: [
       { id: 'answer-deploy', title: 'Why did my deploy fail?', situation: 'A developer asks why their deploy failed. Answer on Slack.', facts: ['The new version did not start in time', 'It waits for a database that is not there', 'The old version still runs', 'They need to fix one setting'] },
@@ -74,11 +79,12 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Talk about one thing they did.', 'Say what it caused.', 'Stay kind and direct.'],
     outline: ['What you saw', 'What it changed', 'What you ask or offer'],
+    asks: ['What did they do? Say what you really saw.', 'What was better or worse because of it?', 'What do you want to ask them, or offer them?'],
     phrases: ['I noticed that', 'it saved us', 'next time, could you'],
     prompts: [
       { id: 'thanks-colleague', title: 'Thank a teammate', situation: 'A teammate helped you at night during an incident. Thank them on Slack.', facts: ['They were not on call', 'They found the bad setting', 'You were back in 20 minutes', 'You want to buy them lunch'] },
       { id: 'ask-tests', title: 'Ask for better messages', situation: 'A teammate writes commit messages like "fix". Ask them on Slack to change that.', facts: ['You searched for a change last night', 'Ten commits had the same name', 'It took an hour', 'One line with the reason is enough'] },
-      { id: 'welcome', title: 'Welcome a new teammate', situation: 'Someone new joins your team today. Welcome them on Slack.', facts: ['First day today', 'Your guide is in the wiki', 'You are their buddy this week', 'Lunch together at 12'] },
+      { id: 'welcome', title: 'Welcome a new teammate', asks: ['Who is new, and what will they work on?', 'Why is the team happy to have them?', 'Who can they ask for help, and what is the first thing to do?'], situation: 'Someone new joins your team today. Welcome them on Slack.', facts: ['First day today', 'Your guide is in the wiki', 'You are their buddy this week', 'Lunch together at 12'] },
     ],
   },
   {
@@ -87,6 +93,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'email',
     goals: ['Say what you need in the first two sentences.', 'Give a date.', 'Say what happens if nothing changes.'],
     outline: ['What you need and by when', 'Why it matters', 'The next step'],
+    asks: ['What do you need, and on which day?', 'What happens if it is not done?', 'What should they do first, or what will you do?'],
     phrases: ['could you please', 'we need this by', 'if that does not work'],
     prompts: [
       { id: 'mail-vendor', title: 'Ask a vendor to fix a bill', situation: 'Write an email to a vendor about a wrong bill.', facts: ['The October bill is too high', 'It counts 60 users, you have 45', 'You pay on the 5th', 'You need a new bill'] },
@@ -99,10 +106,11 @@ export const WORK_FORMS: Form[] = [
     channel: 'email',
     goals: ['Put the change in the first sentence.', 'Say what the reader has to do.', 'Say who can answer questions.'],
     outline: ['What changes and when', 'What they need to do', 'Where to ask'],
+    asks: ['What is new or different, and from which day?', 'What must the reader do? If nothing, say so.', 'Who can they ask, and where?'],
     phrases: ['starting on', 'you do not need to', 'if something breaks'],
     prompts: [
       { id: 'mail-vpn', title: 'Tell people about a new tool', situation: 'Write an email to the whole office about a new VPN app.', facts: ['The old app stops on 1 December', 'Installing takes 5 minutes', 'Same password as before', 'Help desk opens at 8'] },
-      { id: 'mail-manager', title: 'A weekly update to your manager', situation: 'Write a short email to your manager about your week.', facts: ['Backups now run every hour', 'One restore test failed', 'You fix that next week', 'You need a decision about storage cost'] },
+      { id: 'mail-manager', title: 'A weekly update to your manager', asks: ['What is the most important thing you finished or changed this week?', 'What does your manager need to know or decide?', 'What will you do next week, and is there a problem?'], situation: 'Write a short email to your manager about your week.', facts: ['Backups now run every hour', 'One restore test failed', 'You fix that next week', 'You need a decision about storage cost'] },
     ],
   },
   {
@@ -111,12 +119,13 @@ export const WORK_FORMS: Form[] = [
     channel: 'email',
     goals: ['Remind them what it is about in one line.', 'Say what you still need.', 'Give a new date.'],
     outline: ['What it is about', 'What you still need', 'The new date'],
+    asks: ['What was it about? Remind them in one sentence.', 'What is still missing, or what do you ask for?', 'By which day do you need it?'],
     phrases: ['following up on', 'I still need', 'would Tuesday work'],
     prompts: [
       { id: 'mail-follow-up', title: 'No answer for a week', situation: 'You asked another team something a week ago. Write again.', facts: ['You asked for a list of open ports', 'The security check is on Monday', 'Two systems are missing from the list', 'A short answer is enough'] },
-      { id: 'mail-time-off', title: 'Ask for time off', situation: 'Write to your manager to ask for time off.', facts: ['Three days in the second week of January', 'A family trip', 'Another person takes your on-call days', 'No release that week'] },
-      { id: 'mail-meeting', title: 'After a meeting', situation: 'Write a short email with what a meeting decided.', facts: ['The move to the new cluster starts in May', 'Two teams go first', 'You write the guide', 'The cost is still open'] },
-      { id: 'mail-support', title: 'Write to cloud support', situation: 'Open a case with your cloud provider.', facts: ['A database restarted alone last night', 'It was down for 6 minutes', 'You changed nothing', 'You want to know the cause'] },
+      { id: 'mail-time-off', title: 'Ask for time off', asks: ['Which days do you want off?', 'Who will do your work, or what will be finished before you go?', 'By which day do you need an answer?'], situation: 'Write to your manager to ask for time off.', facts: ['Three days in the second week of January', 'A family trip', 'Another person takes your on-call days', 'No release that week'] },
+      { id: 'mail-meeting', title: 'After a meeting', asks: ['What was the meeting about, and what did you decide?', 'Who does what?', 'By which day, or when do you meet again?'], situation: 'Write a short email with what a meeting decided.', facts: ['The move to the new cluster starts in May', 'Two teams go first', 'You write the guide', 'The cost is still open'] },
+      { id: 'mail-support', title: 'Write to cloud support', asks: ['What does not work, and since when?', 'What did you try, and what do you need from them?', 'How urgent is it, and by when do you need an answer?'], situation: 'Open a case with your cloud provider.', facts: ['A database restarted alone last night', 'It was down for 6 minutes', 'You changed nothing', 'You want to know the cause'] },
     ],
   },
   {
@@ -125,6 +134,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Start with what changes for them.', 'Explain any IT word you must use.', 'Say what they should do and by when.'],
     outline: ['What changes for them', 'Why, in plain words', 'What they should do'],
+    asks: ['What will be different for them? Start with their work, not yours.', 'Why, with no tech words?', 'What should they do now?'],
     phrases: ['what this means for you', 'think of it as', 'if you see this,'],
     prompts: [
       { id: 'team-qe', title: 'Tell QE why the tests fail', situation: 'QE sees many failed tests since this morning. Answer them.', facts: ['The app is fine', 'The test database is full', 'Clean data is back at 2 pm', 'They can test the login page now'] },
@@ -140,6 +150,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'email',
     goals: ['Say why you write in the first sentence.', 'Give facts they can check, not guesses.', 'Ask for one thing, with a date.'],
     outline: ['Why you write', 'The facts', 'What you need and by when'],
+    asks: ['Why are you writing? Say it in the first sentence.', 'Which dates, numbers or facts do they need?', 'What do you want from them, and by which day?'],
     phrases: ['on our side', 'we can see that', 'could you confirm'],
     prompts: [
       { id: 'partner-vendor', title: 'Report a problem to a vendor', situation: 'A service you pay for fails. Write to the vendor.', facts: ['1 in 20 requests fails', 'Since their update on Tuesday', 'Nothing changed on your side', 'You need an answer by Thursday'] },
@@ -155,6 +166,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Use no words only IT people know.', 'Say what it means for the reader.', 'Say what they should do, or that they can wait.'],
     outline: ['What it means for them', 'What is going on', 'What to do now'],
+    asks: ['What does it mean for their work or their customers?', 'What is happening, with no tech words?', 'What can they do or tell people now?'],
     phrases: ['in short,', 'for you this means', 'you do not have to do anything'],
     prompts: [
       { id: 'plain-outage', title: 'Explain an outage to sales', situation: 'Sales asks why customers could not log in. Answer them.', facts: ['Login was down for 25 minutes', 'A certificate ran out', 'No data was lost', 'It works again since 10:15'] },
@@ -170,6 +182,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'pr',
     goals: ['Say what changed in one line.', 'Say why, with the real problem.', 'Say how you tested it.'],
     outline: ['What changed', 'Why', 'How you tested it'],
+    asks: ['What does the code do now that it did not do before?', 'What problem does it fix?', 'How do you know it works?'],
     phrases: ['this change', 'before this,', 'to test it, I'],
     prompts: [
       { id: 'pr-retry', title: 'PR: retry failed uploads', situation: 'Write the description of a pull request.', facts: ['Uploads now try 3 times', 'About 2% failed on slow networks', 'Tested with the network cut for 5 seconds', 'No change to the API'] },
@@ -183,6 +196,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'pr',
     goals: ['Talk about the code, not the person.', 'Say what can go wrong.', 'Say if it must change now or can wait.'],
     outline: ['What you see', 'What can go wrong', 'What you suggest'],
+    asks: ['What do you see in the code? Name the place.', 'What could happen because of it?', 'What would you do instead?'],
     phrases: ['what happens if', 'not a blocker, but', 'could we'],
     prompts: [
       { id: 'review-limit', title: 'Review: no memory limit', situation: 'Write a review comment on a change to a Kubernetes file.', facts: ['The new service has no memory limit', 'It could use all the memory of a node', 'Other services on that node would stop', 'This must change before the merge'] },
@@ -197,6 +211,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'pr',
     goals: ['Say what changed in one line.', 'Say what could break.', 'Say how to undo it.'],
     outline: ['What changed and why', 'What could break', 'How to undo it'],
+    asks: ['What is different now, and what is the reason?', 'What could go wrong when it goes live?', 'How can someone go back to the old way?'],
     phrases: ['this adds', 'the risk is', 'to undo it,'],
     prompts: [
       { id: 'pr-terraform', title: 'PR: Terraform for a new bucket', situation: 'Write the description of a pull request.', facts: ['Adds a storage bucket for reports', 'Files are deleted after 90 days', 'Only one service can read it', 'The plan shows 3 new things, 0 deleted'] },
@@ -210,6 +225,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'ticket',
     goals: ['Say what you saw and what you expected.', 'Give the steps to see it.', 'Say who it hurts.'],
     outline: ['The problem', 'Steps', 'Who it hurts'],
+    asks: ['What goes wrong? Say what you expected and what you got.', 'What must someone do to see it too?', 'Who has this problem, and how often?'],
     phrases: ['it should', 'instead, it', 'this happens when'],
     prompts: [
       { id: 'bug-export', title: 'Bug: empty export', situation: 'Write a bug ticket for the team that owns the reports page.', facts: ['The CSV export is empty', 'Only for dates before July', 'The page itself shows the rows', 'Finance needs it every Monday'] },
@@ -223,6 +239,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'ticket',
     goals: ['Say what is needed and why.', 'Say what done looks like.', 'Leave out what is not needed now.'],
     outline: ['What is needed', 'Why now', 'What done looks like'],
+    asks: ['What must be done?', 'Why is it important now, and not later?', 'How will you know the work is finished?'],
     phrases: ['we need to', 'this is done when', 'not part of this'],
     prompts: [
       { id: 'task-backup', title: 'Ticket: test the backups', situation: 'Write a ticket for a teammate.', facts: ['Nobody has tested a restore this year', 'Restore one database to a test server', 'Write down how long it takes', 'An audit comes in February'] },
@@ -236,6 +253,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'ticket',
     goals: ['Say how it ended in the first line.', 'Say what the cause was.', 'Say what is still open.'],
     outline: ['The result', 'The cause', 'What is still open'],
+    asks: ['How did it end, or where is it now?', 'Why did it happen, or why do you decide this?', 'What is left to do, or what do you still need to know?'],
     phrases: ['this is fixed', 'the cause was', 'one thing is still open'],
     prompts: [
       { id: 'close-fixed', title: 'Close a ticket', situation: 'Write the last comment on a ticket.', facts: ['Slow search is fixed', 'An index was missing', 'Search went from 8 seconds to 1', 'The old reports page is still slow'] },
@@ -249,6 +267,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'incident',
     goals: ['Start with what users see.', 'Say what you are doing now.', 'Give the time of the next update.'],
     outline: ['What is broken, for whom', 'What you are doing', 'Next update'],
+    asks: ['What does not work, and for which people?', 'What is the team doing right now?', 'When will you write again?'],
     phrases: ['users cannot', 'we are looking into', 'next update at'],
     prompts: [
       { id: 'inc-payments', title: 'Incident: payments fail', situation: 'Payments are failing now. Write an update for the whole company.', facts: ['About 1 in 5 payments fails', 'Since 14:10', 'You are rolling back the last release', 'Next update at 15:00'] },
@@ -262,6 +281,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'incident',
     goals: ['Say it is over and how long it took.', 'Give the cause in plain words.', 'Say one thing you will change.'],
     outline: ['It is fixed, how long it lasted', 'The cause', 'What you will change'],
+    asks: ['Is it over? From what time to what time did it last?', 'What caused it, in plain words?', 'What will you do so it does not happen again?'],
     phrases: ['it was caused by', 'it is back to normal', 'to stop this from'],
     prompts: [
       { id: 'over-release', title: 'After an incident: a bad release', situation: 'The problem is fixed. Write the last update.', facts: ['Payments failed for 42 minutes', 'A setting was missing in the new release', 'Rolled back at 14:52', 'You will add a check before each deploy'] },
@@ -274,11 +294,12 @@ export const WORK_FORMS: Form[] = [
     channel: 'incident',
     goals: ['Say what the alert means for users.', 'Say what you checked.', 'Say if you need more people.'],
     outline: ['What you see', 'What you checked', 'What you need or do next'],
+    asks: ['What does the alert or the graph show? Since when?', 'What did you look at, and what did you find?', 'Who do you need, or what will you do next?'],
     phrases: ['I got an alert for', 'so far it looks like', 'I need someone from'],
     prompts: [
       { id: 'alert-errors', title: 'Alert: many errors', situation: 'An alert woke you up. Write the first message in the incident channel.', facts: ['Errors went from 0.1% to 7%', 'Only the checkout page', 'Started right after a release at 21:30', 'You ask the release owner to join'] },
       { id: 'alert-queue', title: 'Alert: a growing queue', situation: 'A queue is growing. Write the first message in the incident channel.', facts: ['50,000 messages are waiting', 'One worker keeps restarting', 'Customers get emails late', 'You restart it with more memory'] },
-      { id: 'alert-false', title: 'It was a false alarm', situation: 'You looked at an alert and nothing is wrong. Write that in the channel.', facts: ['The alert said the site is down', 'The check itself was broken', 'Users were fine', 'You fix the check today'] },
+      { id: 'alert-false', title: 'It was a false alarm', asks: ['Which alert was it, and when?', 'What did you check, and how do you know nothing is wrong?', 'What will you do so it does not wake people again?'], situation: 'You looked at an alert and nothing is wrong. Write that in the channel.', facts: ['The alert said the site is down', 'The check itself was broken', 'Users were fine', 'You fix the check today'] },
     ],
   },
   {
@@ -287,6 +308,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'incident',
     goals: ['Blame no person.', 'Say why it was possible.', 'Write one action with a date.'],
     outline: ['What happened', 'Why it was possible', 'What changes, and by when'],
+    asks: ['What happened, when, and who had a problem?', 'Why could it happen? Write about the system, not about a person.', 'What will change, who does it, and by which day?'],
     phrases: ['at 9:05,', 'nothing stopped', 'we will add'],
     prompts: [
       { id: 'pm-delete', title: 'Postmortem: deleted by mistake', situation: 'Write a short postmortem.', facts: ['A script deleted a live database', 'Test and live had almost the same name', 'The restore took 55 minutes', 'Deleting live data will need two people'] },
@@ -300,11 +322,12 @@ export const WORK_FORMS: Form[] = [
     channel: 'slack',
     goals: ['Start with what is still open.', 'Say what could wake them up.', 'Say what to do if it happens.'],
     outline: ['What is still open', 'What could happen', 'What to do then'],
+    asks: ['What is not finished, or what must the next person know?', 'What could go wrong?', 'What should they do if it happens?'],
     phrases: ['keep an eye on', 'if it rings again', 'it can wait until'],
     prompts: [
       { id: 'hand-weekend', title: 'Hand over the weekend shift', situation: 'Your on-call week ends. Write to the next person.', facts: ['One disk is 85% full', 'It should last until Tuesday', 'If it rings, delete the old logs', 'The guide is linked in the ticket'] },
-      { id: 'hand-quiet', title: 'Hand over a quiet week', situation: 'Your on-call week was quiet. Write to the next person.', facts: ['Two alerts, both not real', 'A release comes on Wednesday', 'The release owner is in the office', 'Nothing else is open'] },
-      { id: 'hand-swap', title: 'Swap an on-call day', situation: 'You cannot be on call on Saturday. Ask your team to swap.', facts: ['Saturday from 8 to 8', 'A wedding in your family', 'You can take any day next week', 'You need to know by Thursday'] },
+      { id: 'hand-quiet', title: 'Hand over a quiet week', asks: ['How was the week? Is anything still open?', 'What small thing should the next person watch?', 'What should they do if it gets worse?'], situation: 'Your on-call week was quiet. Write to the next person.', facts: ['Two alerts, both not real', 'A release comes on Wednesday', 'The release owner is in the office', 'Nothing else is open'] },
+      { id: 'hand-swap', title: 'Swap an on-call day', asks: ['Which day can you not do?', 'Why, in a few words, and what day can you take for them?', 'What do you want people to answer, and by when?'], situation: 'You cannot be on call on Saturday. Ask your team to swap.', facts: ['Saturday from 8 to 8', 'A wedding in your family', 'You can take any day next week', 'You need to know by Thursday'] },
     ],
   },
   {
@@ -313,6 +336,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'ticket',
     goals: ['Write for someone who is tired at 3 am.', 'One action in each sentence.', 'Say how to know that it worked.'],
     outline: ['When to use this', 'What to do', 'How to know it worked'],
+    asks: ['What does the on-call person see when they need this guide?', 'Which steps, in which order?', 'What should they see when it is fixed?'],
     phrases: ['use this when', 'then wait', 'you should see'],
     prompts: [
       { id: 'run-restart', title: 'Runbook: restart a service', situation: 'Write a short guide for the on-call person.', facts: ['The service stops answering', 'Restart one copy at a time', 'Each one needs 2 minutes', 'The error rate goes back under 1%'] },
@@ -326,6 +350,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'email',
     goals: ['Say what changes and when.', 'Say who will notice.', 'Say how you go back if it fails.'],
     outline: ['What and when', 'Who will notice', 'What if it fails'],
+    asks: ['What will you do, on which day, at what time?', 'Who will see a difference, and what will they see?', 'What will you do if something goes wrong?'],
     phrases: ['on Sunday we will', 'you may see', 'if it does not work, we'],
     prompts: [
       { id: 'change-db', title: 'Announce a database upgrade', situation: 'Write a notice about planned work.', facts: ['Sunday from 5 to 6 am', 'The app is read-only for 20 minutes', 'You tried it twice on a copy', 'Going back takes 10 minutes'] },
@@ -340,6 +365,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'email',
     goals: ['Start with what you want to do.', 'Give one number.', 'Say what it costs, in time or money.'],
     outline: ['What you suggest', 'What it solves', 'What it costs'],
+    asks: ['What is your idea, in one sentence?', 'Which problem does it fix? Give one real example.', 'How much time or money does it need?'],
     phrases: ['I suggest we', 'right now we lose', 'the downside is'],
     prompts: [
       { id: 'plan-monitoring', title: 'Suggest a new monitoring tool', situation: 'Write a short proposal to your team.', facts: ['Three tools today, nobody knows them all', 'Finding a cause takes 40 minutes', 'One new tool could replace two', 'Moving takes about a month'] },
@@ -354,6 +380,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'pr',
     goals: ['Say your choice first.', 'Say what you give up.', 'Say when you would choose again.'],
     outline: ['Your choice', 'Why not the other one', 'When to look at it again'],
+    asks: ['What did you choose?', 'What was the other choice, and why is it not good now?', 'When, or after what, will you think about it again?'],
     phrases: ['we go with', 'we give up', 'we look at this again when'],
     prompts: [
       { id: 'choose-managed', title: 'Decide: run it or rent it', situation: 'Write down a decision about a database.', facts: ['Rent it from the cloud provider', 'It costs twice as much', 'Nobody on the team knows databases well', 'Look again next year'] },
@@ -366,6 +393,7 @@ export const WORK_FORMS: Form[] = [
     group: 'career',
     goals: ['Say what you do in plain words.', 'Give one result with a number.', 'Say what you want next.'],
     outline: ['What you do', 'One result', 'What you want next'],
+    asks: ['What is your work? Say it so anyone can understand.', 'What is one thing you did that you can show, with a number if you have one?', 'What do you want to do or learn next?'],
     phrases: ['I look after', "I'm proud of", "I'd like to learn"],
     prompts: [
       { id: 'intro-team', title: 'Introduce yourself to a new team', situation: 'You join a new team. Write a short message about yourself.', facts: ['Your job and how long you do it', 'One thing you are good at', 'One thing you do after work'] },
@@ -379,6 +407,7 @@ export const WORK_FORMS: Form[] = [
     channel: 'email',
     goals: ['Say why you write in the first line.', 'Use one example from your work.', 'End with a clear next step.'],
     outline: ['Why you write', 'One example', 'The next step'],
+    asks: ['Why are you writing to them? Say it first.', 'Which one real thing from your work or from the talk can you name?', 'What do you hope happens now?'],
     phrases: ['I saw your', 'in my last project', 'I am free on'],
     prompts: [
       { id: 'job-apply', title: 'Write to a company about a job', situation: 'You found a DevOps job you like. Write a short email.', facts: ['The job: DevOps engineer', 'They use Kubernetes, you do too', 'You cut deploy time in half', 'You can start in two months'] },

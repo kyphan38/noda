@@ -22,7 +22,10 @@ export const fieldClass =
 /** The browser must not write or fix the text either. */
 export const plainTyping = { spellCheck: false, autoCorrect: 'off', autoComplete: 'off', 'data-gramm': 'false' } as const;
 
-type Props = { piece: Writing; watch: string | null; checking: boolean; error: string | null; onChange: (p: Partial<Writing>) => void; onCheck: () => void };
+/** The mistake to look out for, with the learner's last one. */
+export type Watch = { pattern: string; label: string; wrong?: string; right?: string };
+
+type Props = { piece: Writing; watch: Watch | null; checking: boolean; error: string | null; onChange: (p: Partial<Writing>) => void; onCheck: () => void };
 
 /** The empty box. No word is suggested while you type; before the check you read it once more. */
 export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }: Props) {
@@ -75,7 +78,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
           )}
           {guided && prompt && prompt.phrases.length > 0 && (
             <div className="space-y-1 text-gray-400">
-              <p className="text-xs text-gray-500">You can use</p>
+              <p className="text-xs text-gray-500">Phrases you can use, if they fit</p>
               <p>{prompt.phrases.join(' · ')}</p>
             </div>
           )}
@@ -95,21 +98,33 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
         />
       )}
 
-      {watch && <p className="text-sm text-gray-400">Watch: {watch}</p>}
+      {watch && (
+        <div>
+          <p className="text-xs text-gray-500">Your most common mistake: {watch.label}</p>
+          {watch.wrong && (
+            <p className="text-sm text-gray-400">
+              Last time: <span className="line-through">{watch.wrong}</span> → {watch.right}
+            </p>
+          )}
+        </div>
+      )}
 
       {small && piece.prior && (
         <div>
-          <p className="text-xs text-gray-500">So far</p>
+          <p className="text-xs text-gray-500">Your text so far</p>
           <p className="whitespace-pre-wrap text-sm text-gray-400">{piece.prior}</p>
         </div>
       )}
       {small && (
-        <p className="text-sm font-medium text-gray-100">
-          <span className="mr-2 text-xs font-normal text-gray-500 tabular-nums">
-            {piece.step! + 1}/{PARTS}
-          </span>
-          {prompt.outline[piece.step!]}
-        </p>
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-gray-100">
+            <span className="mr-2 text-xs font-normal text-gray-500 tabular-nums">
+              {piece.step! + 1}/{PARTS}
+            </span>
+            {prompt.outline[piece.step!]}
+          </p>
+          <p className="text-sm text-gray-300">{prompt.asks[piece.step!]}</p>
+        </div>
       )}
 
       {inParts &&
@@ -120,6 +135,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
                 {i + 1}/{PARTS}
               </span>
               {prompt.outline[i]}
+              <span className="mt-1 block font-normal text-gray-300">{prompt.asks[i]}</span>
             </label>
             <textarea
               id={`part-${i}`}
@@ -143,14 +159,19 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
           maxLength={MAX_CHARS}
           disabled={checking}
           onChange={(e) => onChange({ text: e.target.value })}
-          placeholder={own ? 'Paste or write here' : small ? 'One or two sentences. Missing a word? [bị kẹt]' : 'Write here. Missing a word? Put it in Vietnamese: [bị kẹt]'}
+          placeholder={own ? 'Paste or write here' : small ? 'One or two sentences' : 'Write here'}
           {...plainTyping}
           className={`${fieldClass} field-sizing-content resize-none ${small ? 'min-h-24' : 'min-h-52'}`}
         />}
         <p className="text-xs text-gray-500 tabular-nums">
           {words} {words === 1 ? 'word' : 'words'}
-          {words < MIN_WORDS && ` · ${MIN_WORDS} to check`}
+          {words < MIN_WORDS && ` · write at least ${MIN_WORDS}`}
         </p>
+        {!own && !reading && (
+          <p className="text-xs text-gray-500">
+            Don&apos;t know a word? Write it in Vietnamese inside [ ], like: My laptop is [bị kẹt]. The check gives you the English word.
+          </p>
+        )}
       </div>
 
       {found.length > 0 && <Notice>Remove {found.join(', ')} first. Until then this text stays on this device.</Notice>}
