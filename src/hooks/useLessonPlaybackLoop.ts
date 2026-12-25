@@ -3,8 +3,9 @@ import type { AppMode, LoopMode, RepeatCount, Sentence } from '@/types';
 import { REPEAT_PAUSE_MS, SEEK_SETTLE_TOLERANCE_S, SEEK_GUARD_TIMEOUT_MS } from '@/constants';
 import { shouldRepeatSentenceAtEnd } from '@/lib/repeat-count';
 import { settleTimeTowardTarget } from '@/lib/seekSettle';
-import { currentLessonStore, listenPausesStore, playRangeStore, setRangePlayer } from '@/lib/lesson-session';
-import { listenPauseMs } from '@/lib/listen-pause';
+import { playRangeStore, setRangePlayer } from '@/lib/lesson-session';
+import { linePauseMs } from '@/lib/line-pause';
+import { practiceWayStore } from '@/lib/practice-way';
 
 type RefBool = MutableRefObject<boolean>;
 type RefMode = MutableRefObject<AppMode>;
@@ -220,31 +221,30 @@ export function useLessonPlaybackLoop(
                 audioRef.current.currentTime = time;
                 sentencePlayCountRef.current = 0;
               }
-            } else if (appModeRef.current === 'shadowing') {
-              // Shadowing: stop after each line instead of continuing to the next one.
-              // Press Enter to advance, or Control to replay the current line.
+            } else if (practiceWayStore.get(appModeRef.current) === 'lines') {
+              // Line by line: stop here. Next (Enter) goes on, Again (Control) replays.
               audioRef.current.pause();
               time = activeSentenceRef.current.end - 0.03;
               audioRef.current.currentTime = time;
               sentencePlayCountRef.current = 0;
-            } else if (
-              appModeRef.current === 'listen' &&
-              listenPausesStore.get() &&
-              !currentLessonStore.get()?.youtube &&
-              !isLoopDelayingRef.current
-            ) {
-              // Listen with pauses (N10): silence to repeat the sentence, then go on.
+            } else if (practiceWayStore.get(appModeRef.current) === 'pauses' && !isLoopDelayingRef.current) {
+              // With pauses: silence to say the line, then go on by itself.
               isLoopDelayingRef.current = true;
               audioRef.current.pause();
               const done = activeSentenceRef.current;
+              const next = transcript[transcript.findIndex((s) => s.id === done.id) + 1];
               loopTimeoutRef.current = setTimeout(() => {
                 if (audioRef.current) {
-                  // Just past the end, so this sentence does not pause again.
-                  audioRef.current.currentTime = done.end + 0.02;
+                  // To the next line itself: a jump that lands a little early must not play this end again.
+                  if (next) {
+                    activeSentenceRef.current = next;
+                    userSeekTargetRef.current = next.id;
+                  }
+                  audioRef.current.currentTime = next ? next.start : done.end + 0.02;
                   audioRef.current.play().catch(() => {});
                 }
                 isLoopDelayingRef.current = false;
-              }, listenPauseMs(done));
+              }, linePauseMs(done));
               sentencePlayCountRef.current = 0;
             } else {
               sentencePlayCountRef.current = 0;

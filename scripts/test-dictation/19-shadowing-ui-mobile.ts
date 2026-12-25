@@ -27,7 +27,7 @@ export async function run(_desktopPage: Page, report: ReportEntry[]) {
   await check(report, '19a. Shadowing Mobile: tap Next button marks row 0 done and advances to row 1', async () => {
     await page.locator('[data-index="0"]').click();
     await waitForActive(page, 0, 4_000);
-    const nextBtn = page.locator('[data-index="0"] [data-shadowing-next]');
+    const nextBtn = page.locator('[data-line-next]');
     await nextBtn.waitFor({ state: 'visible', timeout: 3_000 });
     await nextBtn.click();
     await waitForActive(page, 1, 4_000);

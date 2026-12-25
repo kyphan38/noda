@@ -86,7 +86,7 @@ export async function run(_desktopPage: Page, report: ReportEntry[]) {
   }, 20_000);
 
   await check(report, '10h. Mobile: next button advances', async () => {
-    const nextBtn = page.locator('[data-dictation-next]');
+    const nextBtn = page.locator('[data-line-next]');
     if (await nextBtn.count() > 0) {
       await nextBtn.click();
     } else {

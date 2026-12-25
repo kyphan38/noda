@@ -9,9 +9,8 @@ import {
   Minimize2,
   AudioLines,
   Mic,
-  SlidersHorizontal,
 } from 'lucide-react';
-import { RepeatCount, type AppMode } from '@/types';
+import type { RepeatCount } from '@/types';
 import { useLessonOptions } from '@/components/LessonOptions';
 import { MorePopover, RepeatPopover } from '@/components/PlayerPopovers';
 import { Button } from '@/components/ui/button';
@@ -52,14 +51,12 @@ interface PlayerProps {
   showFocusToggle?: boolean;
   focusMode?: boolean;
   onToggleFocusMode?: () => void;
-  /** Shown only where the analysis is available (not in Dictation, not with captions hidden). */
+  /** Shown only where the analysis is available (Shadowing, with captions shown). */
   ai?: PlayerAiButton;
   /** Turns Vietnamese on or off for the lines you reach. */
   vi?: PlayerViButton;
   /** Opens the speaking check (Shadowing mode). */
   onSpeakingCheck?: () => void;
-  /** Adds the lesson options (word meanings, pauses) for this mode to the More menu. */
-  optionsMode?: AppMode;
 }
 
 const toolBtn =
@@ -88,7 +85,6 @@ export function Player({
   ai,
   vi,
   onSpeakingCheck,
-  optionsMode,
 }: PlayerProps) {
   const currentTime = usePlaybackTime(clock);
 
@@ -106,12 +102,12 @@ export function Player({
   const repeatBtnRef = useRef<HTMLButtonElement>(null);
 
   const closeMore = useCallback(() => setShowMore(false), []);
-  const options = useLessonOptions(optionsMode ?? 'dictation');
+  const options = useLessonOptions();
   const moreChanged =
     Math.abs(playbackRate - 1) > 0.001 ||
     (showVideoToggle && videoHidden) ||
     (showCaptionsToggle && captionsHidden) ||
-    (!!optionsMode && options.changed);
+    options.changed;
   const closeRepeat = useCallback(() => setShowRepeatPopover(false), []);
 
   return (
@@ -267,15 +263,15 @@ export function Player({
               setShowMore((v) => !v);
               setShowRepeatPopover(false);
             }}
-            className={`${toolBtn} relative ${showMore ? 'bg-gray-800 text-white' : ''}`}
-            aria-label="More: speed, video, captions, words, music"
+            className={`relative flex h-10 shrink-0 items-center rounded-lg px-2.5 text-[13px] transition-colors hover:bg-gray-800 hover:text-white active:bg-gray-700 sm:h-8 ${showMore ? 'bg-gray-800 text-white' : 'text-gray-400'}`}
+            aria-label="Options: speed, video, captions, words, music"
             aria-expanded={showMore}
-            title={`More (speed ${playbackRate.toFixed(1)}×)`}
+            title={`Options (speed ${playbackRate.toFixed(1)}×)`}
           >
-            <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+            Options
             {/* A setting away from its default shows here, so nothing hides behind the menu unseen. */}
             {moreChanged && (
-              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gray-100" aria-hidden />
+              <span className="absolute right-1 top-1.5 h-1.5 w-1.5 rounded-full bg-gray-100" aria-hidden />
             )}
           </button>
           {showMore && (
@@ -290,7 +286,6 @@ export function Player({
               onToggleCaptions={onToggleCaptions}
               onClose={closeMore}
               triggerRef={moreBtnRef}
-              optionsMode={optionsMode}
             />
           )}
         </div>

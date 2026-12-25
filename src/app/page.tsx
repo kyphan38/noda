@@ -17,6 +17,8 @@ import { useTranscriptScrollSync } from '@/hooks/useTranscriptScrollSync';
 import { useLessonCreateFlow } from '@/hooks/useLessonCreateFlow';
 import { useLessonCompletionModal } from '@/hooks/useLessonCompletionModal';
 import { useResumePositionSaver } from '@/hooks/useResumePositionSaver';
+import { useNextLine } from '@/hooks/useNextLine';
+import { useRepeatPerMode } from '@/hooks/useRepeatPerMode';
 import { useLessonPlaybackLoop } from '@/hooks/useLessonPlaybackLoop';
 import { useAutoScrollActiveSentence } from '@/hooks/useAutoScrollActiveSentence';
 import { useGlobalPlaybackShortcuts } from '@/hooks/useGlobalPlaybackShortcuts';
@@ -175,7 +177,7 @@ export default function NodaApp() {
     shadowingCompleted
   );
 
-  const { cycleRepeatCount, handleShadowingNext, handleShadowingNextTap } = useShadowingControls({
+  const { cycleRepeatCount, handleShadowingNext } = useShadowingControls({
     repeatCount,
     changeRepeatCount,
     mediaRef,
@@ -245,6 +247,14 @@ export default function NodaApp() {
       userSeekTargetRef,
     });
 
+  const handleNextLine = useNextLine({
+    appModeRef, mediaRef, transcriptRef, activeSentenceRef, completedSentencesRef,
+    playLine: handleSentenceClick,
+    onShadowingNext: handleShadowingNext,
+    onDictationKeyDown: handleDictationKeyDown,
+  });
+  useRepeatPerMode(appMode, repeatCountRef, changeRepeatCount);
+
   useGlobalPlaybackShortcuts(
     selectedItem?.type,
     appMode,
@@ -257,11 +267,10 @@ export default function NodaApp() {
     mediaRef,
     activeSentenceRef,
     dictationReplayOnceRef,
-    handleShadowingNext,
+    handleNextLine,
     transcriptRef,
     userSeekTargetRef,
     completedSentencesRef,
-    handleDictationKeyDown,
     handleSeekLesson,
     setCurrentTime,
     sentencePlayCountRef
@@ -409,7 +418,7 @@ export default function NodaApp() {
               onDictationChange={handleDictationChange}
               onDictationKeyDown={handleDictationKeyDown}
               onDictationRetry={handleDictationRetry}
-              onShadowingNext={handleShadowingNextTap}
+              onNextLine={handleNextLine}
               hideCaptions={hideCaptions}
               onToggleHideCaptions={() => setHideCaptions((v) => !v)}
               mediaRef={mediaRef}

@@ -36,6 +36,7 @@ import { run as runShadowingCore }   from './18-shadowing-enter-and-playback.js'
 import { run as runShadowingMobile } from './19-shadowing-ui-mobile.js';
 import { run as runModeSwitchSeek }  from './20-mode-switch-and-seek.js';
 import { run as runDictationFocus }  from './21-dictation-modes-and-focus.js';
+import { run as runPracticeWays }  from './22-practice-ways.js';
 
 const groups = [
   runUnitUtils,
@@ -60,6 +61,7 @@ const groups = [
   runShadowingMobile,
   runModeSwitchSeek,
   runDictationFocus,
+  runPracticeWays,
 ];
 
 async function main() {

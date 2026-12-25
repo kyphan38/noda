@@ -63,10 +63,10 @@ export function useShadowingAiPanel({
   }, [activeShadowingSentence, analyzeShadowingSentence]);
 
   // The player's AI button opens and closes the panel; while open, the panel follows the
-  // sentence being played. Hidden where the analysis would give away text the mode keeps
-  // hidden (Dictation, captions off) and in focus mode, which has no room for the panel.
+  // sentence being played. Only in Shadowing, where you say the line; hidden with captions off
+  // (it would give the text away) and in focus mode, which has no room for the panel.
   const shadowingAvailable =
-    mode !== 'dictation' && !hideCaptions && !!lessonId && !!aiMediaSource && !focusActive;
+    mode === 'shadowing' && !hideCaptions && !!lessonId && !!aiMediaSource && !focusActive;
 
   // The sentence the panel follows. Only a sentence that is really playing replaces it: at a
   // sentence's end (the loop's pause) and during Ctrl's 0.1s pre-roll the time sits in a gap,
@@ -97,7 +97,7 @@ export function useShadowingAiPanel({
     if (currentAiSentence) showShadowingSentence(currentAiSentence, { follow: isShadowingPanelOpen });
   }, [currentAiSentence, isShadowingPanelOpen, showShadowingSentence]);
 
-  // Leaving Shadowing/Listen (or hiding captions) closes the panel rather than leaving it on
+  // Leaving Shadowing (or hiding captions) closes the panel rather than leaving it on
   // a sentence the mode is meant to hide.
   useEffect(() => {
     if (!shadowingAvailable && isShadowingPanelOpen) closeShadowingPanel();

@@ -3,7 +3,7 @@
  */
 import { Page } from '@playwright/test';
 import {
-  ReportEntry, check, sleep, LESSON_SENTENCES,
+  ReportEntry, SENTENCE_ENDS, SENTENCE_STARTS, check, sleep, LESSON_SENTENCES,
   activateClean, completeTyping, pressEnter, isRowCompleted,
   seekToSentence, waitForActive, getAudioTime, isAudioPaused,
   dismissModal, clickRewriteLine } from './helpers.js';
@@ -45,7 +45,7 @@ export async function run(page: Page, report: ReportEntry[]) {
   }, 4_000);
 
   await dismissModal(page);
-  await check(report, '9d. Mode switch to Listen resets audio', async () => {
+  await check(report, '9d. Mode switch to Listen keeps the line and pauses', async () => {
     await seekToSentence(page, 5);
     await sleep(300);
     const listenTab = page.locator('nav[aria-label="Lesson mode"] button', { hasText: 'Listen' });
@@ -53,7 +53,7 @@ export async function run(page: Page, report: ReportEntry[]) {
     await sleep(500);
     const time = await getAudioTime(page);
     const paused = await isAudioPaused(page);
-    return paused && time < 0.5;
+    return paused && time >= SENTENCE_STARTS[5] - 0.2 && time <= SENTENCE_ENDS[5] + 0.1;
   }, 6_000);
 
   await dismissModal(page);

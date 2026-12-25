@@ -117,7 +117,7 @@ async function createLessonRecord(
 export function useLessonCreateFlow(
   setSelectedItem: Dispatch<SetStateAction<Selected | null>>,
   handleLoadLesson: (id: string) => Promise<'loaded' | 'failed' | 'superseded'>,
-  handleModeChange: (mode: AppMode) => void | Promise<void>,
+  handleModeChange: (mode: AppMode, fromStart?: boolean) => void | Promise<void>,
   setUploadMode: (m: 'idle' | 'lesson') => void,
   setToast: SetToast,
   getTakenAudioLessonNames: () => string[]
@@ -140,7 +140,7 @@ export function useLessonCreateFlow(
       setSelectedItem({ id: lessonId, type: 'lesson', data: lessonItem });
       pushItemHistoryState(lessonItem);
       const loaded = await handleLoadLesson(lessonId);
-      await handleModeChange('listen');
+      await handleModeChange('listen', true);
       return loaded !== 'failed';
     },
     [setUploadMode, setSelectedItem, handleLoadLesson, handleModeChange]

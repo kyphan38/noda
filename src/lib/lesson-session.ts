@@ -25,33 +25,6 @@ function store<T>(initial: T) {
 /** The open lesson, for code that records misses. */
 export const currentLessonStore = store<{ id: string; name: string; youtube: boolean } | null>(null);
 
-const PAUSES_KEY = 'noda.listenPauses';
-
-function readPauses(): boolean {
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(PAUSES_KEY) === 'on';
-  } catch {
-    return false;
-  }
-}
-
-/** Listen with pauses (N10): after each sentence, silence as long as it, to repeat it. Per device. */
-export const listenPausesStore = (() => {
-  const s = store<boolean>(readPauses());
-  return {
-    get: s.get,
-    set(on: boolean) {
-      s.set(on);
-      try {
-        localStorage.setItem(PAUSES_KEY, on ? 'on' : 'off');
-      } catch {
-        // private mode: the choice lasts this visit only
-      }
-    },
-    subscribe: s.subscribe,
-  };
-})();
-
 /** Sentence playing slower because it was hard (N4), or null. */
 export const slowSentenceStore = store<number | null>(null);
 

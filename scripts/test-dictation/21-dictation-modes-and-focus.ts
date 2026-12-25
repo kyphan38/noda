@@ -62,8 +62,7 @@ export async function run(_desktopPage: Page, report: ReportEntry[]) {
   }, 6_000);
 
   await check(report, '21d. Dictation gaps mode: auto-fills given words and completes via Tab/typing', async () => {
-    await page.locator('button[aria-label="Lesson actions"]').click();
-    await page.getByRole('menuitemradio', { name: 'Gaps' }).click();
+    await page.getByRole('radio', { name: 'Gaps' }).click();
     await sleep(200);
     const ta = page.locator('[data-dictation-input]');
     await ta.waitFor({ state: 'attached', timeout: 3_000 });
@@ -78,8 +77,7 @@ export async function run(_desktopPage: Page, report: ReportEntry[]) {
   }, 10_000);
 
   await check(report, '21e. Dictation paragraph mode: Check displays accuracy percentage', async () => {
-    await page.locator('button[aria-label="Lesson actions"]').click();
-    await page.getByRole('menuitemradio', { name: 'Paragraphs' }).click();
+    await page.getByRole('radio', { name: 'Paragraphs' }).click();
     await sleep(200);
     const box = page.locator('textarea[placeholder*="Write the whole part"]');
     await box.waitFor({ state: 'visible', timeout: 3_000 });

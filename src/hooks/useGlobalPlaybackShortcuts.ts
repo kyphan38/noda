@@ -1,6 +1,7 @@
-import { useEffect, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type RefObject } from 'react';
+import { useEffect, type MutableRefObject, type RefObject } from 'react';
 import type { AppMode, CompletedSentences, Sentence } from '@/types';
 import { enterAction } from '@/lib/enter-key';
+import { isLineByLine, practiceWayStore } from '@/lib/practice-way';
 import { ARROW_SKIP_SECONDS, LESSON_MODES, SENTENCE_PRE_ROLL_SECONDS } from '@/constants';
 
 type ModeChange = (mode: AppMode) => void | Promise<void>;
@@ -17,11 +18,10 @@ export function useGlobalPlaybackShortcuts(
   audioRef: RefObject<HTMLMediaElement | null>,
   activeSentenceRef: MutableRefObject<Sentence | null>,
   replayOnceRef: MutableRefObject<{ sentenceId: number; end: number } | null>,
-  onShadowingNext: () => void,
+  onNext: () => void,
   transcriptRef: MutableRefObject<Sentence[]>,
   userSeekTargetRef: MutableRefObject<number | null>,
   completedSentencesRef: MutableRefObject<CompletedSentences>,
-  onDictationKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>, sentence: Sentence) => void,
   onSeek: (time: number) => void,
   setCurrentTime: (time: number) => void,
   sentencePlayCountRef: MutableRefObject<number>
@@ -95,15 +95,12 @@ export function useGlobalPlaybackShortcuts(
         cycleRepeatCount();
       } else if (e.key === 'Enter' && selectedItemType === 'lesson') {
         const active = resolveActiveSentence();
-        const action = enterAction(appMode, !!active, !!active && !!completedSentencesRef.current[active.id]);
+        const action = enterAction(appMode, isLineByLine(practiceWayStore.get(appMode)), !!active, !!active && !!completedSentencesRef.current[active.id]);
         if (!action) return;
         // Also stops a focused button (Play, VI) from being clicked by Enter.
         e.preventDefault();
-        if (action === 'shadowing-next') {
-          onShadowingNext();
-        } else if (action === 'dictation-next' && active) {
-          const enter = { key: 'Enter', preventDefault: () => {}, stopPropagation: () => {} };
-          onDictationKeyDown(enter as unknown as ReactKeyboardEvent<HTMLInputElement>, active);
+        if (action === 'next') {
+          onNext();
         } else {
           document.querySelector<HTMLElement>('[data-index][data-active] textarea, [data-index][data-active] [data-dictation-input]')?.focus();
         }
@@ -153,11 +150,10 @@ export function useGlobalPlaybackShortcuts(
     handleModeChange,
     activeSentenceRef,
     replayOnceRef,
-    onShadowingNext,
+    onNext,
     transcriptRef,
     userSeekTargetRef,
     completedSentencesRef,
-    onDictationKeyDown,
     onSeek,
     setCurrentTime,
     sentencePlayCountRef,

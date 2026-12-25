@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { CheckCircle2, RotateCcw, CornerDownLeft } from 'lucide-react';
+import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { Sentence, AppMode } from '@/types';
+import { LineButtons } from './LineButtons';
 import { WordText } from './WordText';
 import { DictationControls } from './DictationControls';
 import type { TranslationLine } from '@/lib/translate';
@@ -22,11 +23,7 @@ interface TranscriptSentenceProps {
   onDictationChange: (sentence: Sentence, value: string, opts?: { silent?: boolean }) => void;
   onDictationKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => void;
   onDictationRetry: (sentence: Sentence) => void;
-  /** Shadowing: mark this (active) line done and play the next one - the tap version of Enter. */
-  onShadowingNext: () => void;
   isMobile?: boolean;
-  /** Touch-first device (phone or iPad): no Enter key outside a text field. */
-  touchControls?: boolean;
   /** Dictation gaps: type only the hard-to-hear words. */
   gaps?: boolean;
   /** Words you often miss, hidden in gaps too. */
@@ -49,9 +46,7 @@ export function TranscriptSentence({
   onDictationChange,
   onDictationKeyDown,
   onDictationRetry,
-  onShadowingNext,
   isMobile = false,
-  touchControls = false,
   gaps = false,
   gapWords,
   translation,
@@ -68,20 +63,7 @@ export function TranscriptSentence({
     setJustDone(isCompleted);
   }
 
-  // Touch "next line" button - only where there is no Enter key to press. Dictation: phones,
-  // once the line is typed correctly (the keyboard's Go key also works). Shadowing: phones and
-  // iPads; on a computer Enter does the same and the button would only add clutter.
-  const showDictationNext = appMode === 'dictation' && isMobile && isActive && isCompleted;
-  const showShadowingNext = appMode === 'shadowing' && touchControls && isActive;
-  // The slot is reserved on every row where the button can appear, so showing it does not
-  // narrow the text column and re-wrap the sentence (same idea as the rewrite slot).
-  const reserveNextSlot = (appMode === 'shadowing' && touchControls) || (appMode === 'dictation' && isMobile);
-  const handleNext = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (showShadowingNext) {
-      onShadowingNext();
-      return;
-    }
+  const handleNext = () => {
     const syntheticEvent = {
       key: 'Enter',
       preventDefault: () => {},
@@ -144,6 +126,12 @@ export function TranscriptSentence({
             {hideCaptions ? sentence.text : <WordText text={sentence.text} sentenceId={sentence.id} start={sentence.start} end={sentence.end} />}
           </p>
         )}
+        {/* On a phone the keyboard covers the bar at the bottom, so these sit in the line itself. */}
+        {appMode === 'dictation' && isMobile && isActive && (
+          <div className="-mr-[5.75rem] flex sm:mr-0">
+            <LineButtons onAgain={() => onSentenceClick(sentence)} onNext={handleNext} nextOff={!isCompleted} nextTitle={isCompleted ? 'Next line' : 'Type this line first'} />
+          </div>
+        )}
         {translation && <TranslationText line={translation} />}
       </div>
 
@@ -151,20 +139,6 @@ export function TranscriptSentence({
           long line wraps to 3 rows and centred icons drift away from the words they act on.
           The negative margin centres the 40px (32px on sm+) buttons on that first text line. */}
       <div className="shrink-0 flex flex-row items-center justify-end gap-1 self-start -my-2 sm:-my-1">
-        {reserveNextSlot && !(showDictationNext || showShadowingNext) && (
-          <div className="h-10 w-10 sm:h-8 sm:w-8 shrink-0" aria-hidden />
-        )}
-        {(showDictationNext || showShadowingNext) && (
-          <button
-            type="button"
-            {...(showShadowingNext ? { 'data-shadowing-next': true } : { 'data-dictation-next': true })}
-            title={showShadowingNext ? 'Done - next sentence (Enter)' : 'Next sentence'}
-            onClick={handleNext}
-            className="flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-gray-200 transition-colors hover:bg-gray-700 active:bg-gray-700"
-          >
-            <CornerDownLeft className="h-4 w-4" aria-hidden />
-          </button>
-        )}
         {showDictationActions && (
           <div
             data-dictation-rewrite-slot
@@ -199,8 +173,8 @@ export function TranscriptSentence({
               aria-label="Shadowed"
             />
           )}
-          {/* Listen: a line you passed. Dictation: only a line typed right, never one just skipped. */}
-          {!isActive && (appMode === 'dictation' ? isCompleted : appMode === 'listen' && isPast) && (
+          {/* Only a line typed right, never one just skipped. Listen has no marks: playing past is not listening. */}
+          {!isActive && appMode === 'dictation' && isCompleted && (
             <CheckCircle2
               data-dictation-status-icon
               className={`h-4 w-4 sm:h-5 sm:w-5 text-gray-600${justDone ? ' pop' : ''}`}

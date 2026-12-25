@@ -4,7 +4,7 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { ParagraphDictation } from './ParagraphDictation';
 import { endSlowNow, openWordStore } from '@/lib/lesson-session';
 import { Sentence, AppMode, DictationInputs, CompletedSentences } from '@/types';
-import { dictationViewStore } from '@/lib/dictation-view';
+import { usePracticeWay } from '@/hooks/usePracticeWay';
 import { MemoTranscriptSentence } from './TranscriptSentence';
 import { personalWords } from '@/lib/cloze';
 import { getMissedWordCounts } from '@/lib/db/missed-words';
@@ -24,10 +24,7 @@ interface TranscriptProps {
   onDictationChange: (sentence: Sentence, value: string, opts?: { silent?: boolean }) => void;
   onDictationKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => void;
   onDictationRetry: (sentence: Sentence) => void;
-  onShadowingNext: () => void;
   isMobile?: boolean;
-  /** Touch-first device (phone or iPad): show tap buttons for what a keyboard does elsewhere. */
-  touchControls?: boolean;
   /** The sentence whose shadowing-pattern panel is open, to outline its row. The panel is
    *  opened from the player's AI button, not from the rows. */
   activeShadowingSentenceId: number | null;
@@ -49,20 +46,16 @@ export function Transcript({
   onDictationChange,
   onDictationKeyDown,
   onDictationRetry,
-  onShadowingNext,
   isMobile = false,
-  touchControls = false,
   activeShadowingSentenceId,
   isShadowingPanelOpen,
   translations,
 }: TranscriptProps) {
-  const dictationView = useSyncExternalStore(dictationViewStore.subscribe, dictationViewStore.get, dictationViewStore.getServer);
-  // The next lesson starts with sentences again.
-  useEffect(() => () => dictationViewStore.set('sentence'), []);
+  const way = usePracticeWay(appMode);
   // Words you often miss, also hidden in gaps. Read each time gaps opens, then fixed, so
   // the gaps do not move while you type.
   const [yourWords, setYourWords] = useState<ReadonlySet<string>>(NO_WORDS);
-  const gaps = appMode === 'dictation' && dictationView === 'gaps';
+  const gaps = way === 'gaps';
   useEffect(() => {
     if (!gaps) return;
     let alive = true;
@@ -86,7 +79,7 @@ export function Transcript({
         ref={scrollContainerRef}
         className="scroll-quiet flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none scroll-smooth p-2 md:p-3"
       >
-        {appMode === 'dictation' && dictationView === 'paragraph' ? (
+        {way === 'paragraph' ? (
           <ParagraphDictation transcript={transcript} />
         ) : transcript.map((sentence, index) => {
           const isActive = currentTime >= sentence.start && currentTime < sentence.end;
@@ -111,9 +104,7 @@ export function Transcript({
               onDictationChange={onDictationChange}
               onDictationKeyDown={onDictationKeyDown}
               onDictationRetry={onDictationRetry}
-              onShadowingNext={onShadowingNext}
               isMobile={isMobile}
-              touchControls={touchControls}
               isShadowingOpen={isShadowingPanelOpen && activeShadowingSentenceId === sentence.id}
               gaps={gaps}
               gapWords={yourWords}

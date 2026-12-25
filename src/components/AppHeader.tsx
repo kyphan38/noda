@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import type { AppMode, LessonItem, Sentence } from '@/types';
 import { LessonTalkModal } from '@/components/LessonTalkModal';
 import { Menu, MenuItem } from '@/components/ui/menu';
+import { Tabs } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { LESSON_MODES } from '@/constants';
-import { DICTATION_VIEWS, dictationViewStore } from '@/lib/dictation-view';
+import { PRACTICE_WAYS, practiceWayStore } from '@/lib/practice-way';
 import { useIndicator } from '@/hooks/useIndicator';
+import { usePracticeWay } from '@/hooks/usePracticeWay';
 
 /** The mode tabs with one shared pill that slides to the active tab. */
 function ModeTabs({
@@ -78,7 +80,7 @@ export function AppHeader({
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setHeaderItemMenuOpen(false), [setHeaderItemMenuOpen]);
   const modeLabel = LESSON_MODES.find((m) => m.mode === appMode)?.label ?? appMode;
-  const dictationView = useSyncExternalStore(dictationViewStore.subscribe, dictationViewStore.get, dictationViewStore.getServer);
+  const way = usePracticeWay(appMode);
   if (!selectedItem) return null;
   return (
     <header className="app-header">
@@ -90,6 +92,16 @@ export function AppHeader({
 
         <div className="mode-tabs-container">
           <ModeTabs appMode={appMode} onModeChange={onModeChange} />
+          {transcript.length > 0 && (
+            <Tabs
+              choice
+              label="Way to practise"
+              items={PRACTICE_WAYS[appMode]}
+              value={way}
+              onChange={(w) => practiceWayStore.set(appMode, w)}
+              className="justify-center text-[13px]"
+            />
+          )}
           <p className="max-w-full truncate text-xs text-gray-500" title={selectedItem.data.name}>
             <span className="text-gray-300">{selectedItem.data.name}</span>
             {modeProgress !== null && (
@@ -98,7 +110,6 @@ export function AppHeader({
                 · {modeProgress}%
               </span>
             )}
-            {appMode === 'dictation' && dictationView !== 'sentence' && ` · ${dictationView === 'gaps' ? 'gaps' : 'paragraphs'}`}
           </p>
         </div>
 
@@ -117,25 +128,6 @@ export function AppHeader({
               More
             </button>
             <Menu open={headerItemMenuOpen} anchorRef={menuButton} onClose={closeMenu}>
-              {appMode === 'dictation' && transcript.length > 0 && (
-                <div role="group" aria-label="Dictation by" className="mb-1 border-b border-gray-800 pb-1">
-                  {DICTATION_VIEWS.map((v) => (
-                    <MenuItem
-                      key={v.id}
-                      role="menuitemradio"
-                      aria-checked={dictationView === v.id}
-                      strong={dictationView === v.id}
-                      onClick={() => {
-                        closeMenu();
-                        dictationViewStore.set(v.id);
-                      }}
-                    >
-                      {v.label}
-                      {dictationView === v.id && <span className="ml-auto text-xs font-normal text-gray-500">on</span>}
-                    </MenuItem>
-                  ))}
-                </div>
-              )}
               <MenuItem
                 onClick={() => {
                   closeMenu();

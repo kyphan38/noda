@@ -26,7 +26,7 @@ interface UseLessonNavigationOptions {
   handleLoadLesson: (id: string) => Promise<'loaded' | 'failed' | 'superseded'>;
   handleNewLesson: () => void;
   handleRenameLesson: (id: string, name: string) => Promise<void>;
-  handleModeChange: (mode: AppMode) => Promise<void>;
+  handleModeChange: (mode: AppMode, fromStart?: boolean) => Promise<void>;
   setHeaderItemMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setToast: React.Dispatch<React.SetStateAction<AppToast | null>>;
   isE2EMode: boolean;
@@ -149,7 +149,7 @@ export function useLessonNavigation({
         handleNewLesson();
         setSelectedItem(null);
       });
-      void handleModeChange('listen');
+      void handleModeChange('listen', true);
       if (pushHistory) pushItemHistoryState(row);
     },
     [

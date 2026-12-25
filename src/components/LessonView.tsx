@@ -10,6 +10,9 @@ import { ShadowingDockArea } from './ShadowingDockArea';
 import { SpeakingCheckModal } from './SpeakingCheckModal';
 import { ResumePrompt } from './ResumePrompt';
 import { FocusCaption } from './FocusCaption';
+import { LineButtons } from './LineButtons';
+import { isLineByLine } from '@/lib/practice-way';
+import { usePracticeWay } from '@/hooks/usePracticeWay';
 import type { ResumeTarget } from '@/lib/progress';
 import type { PlaybackClock } from '@/lib/playbackClock';
 import {
@@ -25,7 +28,6 @@ import { useShadowingAiPanel } from '@/hooks/useShadowingAiPanel';
 import { useSentenceTranslations } from '@/hooks/useSentenceTranslations';
 import { useLessonMediaStatus } from '@/hooks/useLessonMediaStatus';
 import { useBackgroundMusic } from '@/hooks/useBackgroundMusic';
-import { useCoarsePointer } from '@/hooks/use-mobile';
 import { useNavFocus } from '@/hooks/useNavFocus';
 import { cn } from '@/lib/utils';
 
@@ -63,7 +65,7 @@ interface LessonViewProps {
   onDictationKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => void;
   onDictationRetry: (sentence: Sentence) => void;
   /** Shadowing: mark the active line done and play the next one (tap version of Enter). */
-  onShadowingNext: () => void;
+  onNextLine: () => void;
   mediaRef: React.RefObject<HTMLMediaElement | null>;
   mediaURL: string | null;
   isMobile: boolean;
@@ -105,7 +107,7 @@ export function LessonView({
   onDictationChange,
   onDictationKeyDown,
   onDictationRetry,
-  onShadowingNext,
+  onNextLine,
   hideCaptions,
   onToggleHideCaptions,
   mediaRef,
@@ -188,7 +190,6 @@ export function LessonView({
       youtubeVideoId ? { youtubeVideoId } : mediaStoragePath ? { mediaStoragePath } : null,
     [youtubeVideoId, mediaStoragePath]
   );
-  const touchControls = useCoarsePointer() || isMobile;
 
   const {
     activeShadowingSentenceId,
@@ -234,6 +235,11 @@ export function LessonView({
     },
     [followSentence, onSentenceClick]
   );
+
+  const way = usePracticeWay(mode);
+  // On a phone, Dictation shows them in the line instead: the keyboard covers this place.
+  const showLineButtons = isLineByLine(way) && !!activeSentence && !(mode === 'dictation' && isMobile);
+  const lineDone = !!activeSentence && !!completedSentences[activeSentence.id];
 
   // Speaking check: Shadowing only, where reading the text aloud is the exercise.
   const [speakingOpen, setSpeakingOpen] = useState(false);
@@ -424,9 +430,7 @@ export function LessonView({
               onDictationChange={onDictationChange}
               onDictationKeyDown={onDictationKeyDown}
               onDictationRetry={onDictationRetry}
-              onShadowingNext={onShadowingNext}
               isMobile={isMobile}
-              touchControls={touchControls}
               activeShadowingSentenceId={activeShadowingSentenceId}
               isShadowingPanelOpen={isShadowingPanelOpen}
               translations={translationLines}
@@ -458,7 +462,15 @@ export function LessonView({
 
       {/* Control bar: always the last item, so it stays pinned to the bottom of the screen in every mode. */}
       {(mediaURL || youtubeVideoId) && (
-        <div className="shrink-0">
+        <div className="shrink-0 space-y-3">
+          {showLineButtons && activeSentence && (
+            <LineButtons
+              onAgain={() => handleSentenceClick(activeSentence)}
+              onNext={onNextLine}
+              nextOff={mode === 'dictation' ? !lineDone : mode === 'listen' && activeTranscriptIndex === transcript.length - 1}
+              nextTitle={mode === 'dictation' && !lineDone ? 'Type this line first' : mode === 'shadowing' ? 'Mark this line done and play the next one (Enter)' : 'Next line (Enter)'}
+            />
+          )}
           <MemoPlayer
             isPlaying={isPlaying}
             duration={duration}
@@ -482,7 +494,6 @@ export function LessonView({
             ai={aiButton}
             vi={viButton}
             onSpeakingCheck={speakingAvailable ? openSpeakingCheck : undefined}
-            optionsMode={mode}
           />
 
         </div>

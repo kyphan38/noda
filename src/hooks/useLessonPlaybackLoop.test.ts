@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { useLessonPlaybackLoop } from './useLessonPlaybackLoop';
 import { playRange, playRangeStore } from '@/lib/lesson-session';
+import { linePauseMs } from '@/lib/line-pause';
+import { practiceWayStore } from '@/lib/practice-way';
 import { REPEAT_PAUSE_MS, SEEK_GUARD_TIMEOUT_MS } from '@/constants';
 import type { AppMode, LoopMode, RepeatCount, Sentence } from '@/types';
 
@@ -223,5 +225,59 @@ describe('useLessonPlaybackLoop (real hook)', () => {
     act(() => stepFrame());
     expect(ctx.media.paused).toBe(true);
     expect(playRangeStore.get()).toBeNull();
+  });
+
+  describe('ways to practise', () => {
+    afterEach(() => {
+      practiceWayStore.set('listen', 'full');
+      practiceWayStore.set('shadowing', 'lines');
+    });
+
+    const toEndOfFirstLine = (mode: AppMode, repeatCount?: RepeatCount) => {
+      const t = setup(mode, { initialTime: 1, repeatCount });
+      stepFrame();
+      t.media.currentTime = 1.98;
+      stepFrame();
+      return t;
+    };
+
+    it('Full plays on, in Listen and in Shadowing', () => {
+      practiceWayStore.set('shadowing', 'full');
+      for (const mode of ['listen', 'shadowing'] as const) {
+        const t = toEndOfFirstLine(mode);
+        expect(t.media.paused).toBe(false);
+        t.hook.unmount();
+        rafQueue = [];
+      }
+    });
+
+    it('Line by line stops at the end of the line in Listen too', () => {
+      practiceWayStore.set('listen', 'lines');
+      const t = toEndOfFirstLine('listen');
+      expect(t.media.paused).toBe(true);
+      expect(t.media.currentTime).toBeCloseTo(1.97);
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(t.media.paused).toBe(true);
+    });
+
+    it('With pauses waits, then starts the next line', () => {
+      practiceWayStore.set('shadowing', 'pauses');
+      const t = toEndOfFirstLine('shadowing');
+      expect(t.media.paused).toBe(true);
+      act(() => vi.advanceTimersByTime(linePauseMs(backToBack[0]) - 50));
+      expect(t.media.paused).toBe(true);
+      act(() => vi.advanceTimersByTime(100));
+      expect(t.media.paused).toBe(false);
+      expect(t.media.currentTime).toBe(2);
+      expect(t.activeSentenceRef.current?.id).toBe(2);
+    });
+
+    it('repeats the line first, then waits', () => {
+      practiceWayStore.set('shadowing', 'pauses');
+      const t = toEndOfFirstLine('shadowing', 2);
+      act(() => vi.advanceTimersByTime(REPEAT_PAUSE_MS + 10));
+      expect(t.media.currentTime).toBe(0);
+      expect(t.media.paused).toBe(false);
+    });
   });
 });

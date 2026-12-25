@@ -48,7 +48,7 @@ interface LessonStageProps {
   onDictationChange: (sentence: Sentence, value: string, opts?: { silent?: boolean }) => void;
   onDictationKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => void;
   onDictationRetry: (sentence: Sentence) => void;
-  onShadowingNext: () => void;
+  onNextLine: () => void;
   hideCaptions: boolean;
   onToggleHideCaptions: () => void;
   mediaRef: React.RefObject<HTMLMediaElement | null>;
@@ -123,7 +123,7 @@ export function LessonStage(p: LessonStageProps) {
             onDictationChange={p.onDictationChange}
             onDictationKeyDown={p.onDictationKeyDown}
             onDictationRetry={p.onDictationRetry}
-            onShadowingNext={p.onShadowingNext}
+            onNextLine={p.onNextLine}
             hideCaptions={p.hideCaptions}
             onToggleHideCaptions={p.onToggleHideCaptions}
             mediaRef={p.mediaRef}

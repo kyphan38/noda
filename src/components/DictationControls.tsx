@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { SLOW_FACTOR } from '@/lib/dictation-misses';
 import { slowSentenceStore } from '@/lib/lesson-session';
+import { WordText } from '@/components/WordText';
 import { Sentence } from '@/types';
 import { normalizeDictationTarget, alignDictationInput } from '@/lib/utils';
 import { clozeChange, clozeFill, clozeMask } from '@/lib/cloze';
@@ -122,10 +123,8 @@ export function DictationControls({
   if (isCompleted) {
     return (
       <div className="flex flex-col">
-        {/* The mobile "next sentence" button lives in the row's action column (TranscriptSentence),
-            in line with the rewrite and status icons. */}
         <div data-dictation-done className={`${justDone ? 'fade-in ' : ''}font-mono text-[15px] sm:text-base leading-normal tracking-normal min-w-0 whitespace-pre-wrap break-words text-gray-100`}>
-          {targetNorm}
+          <WordText text={targetNorm} lookupIn={sentence.text} sentenceId={sentence.id} start={sentence.start} end={sentence.end} />
         </div>
         {isActive && (
           <input
@@ -261,9 +260,9 @@ export function DictationControls({
 
       {/* Mobile: visible inline input + touch actions */}
       {isActive && isMobile && (
-        // The row's three icon slots (TranscriptSentence) are empty while the line is typed: run under
+        // The row's two icon slots (TranscriptSentence) are empty while the line is typed: run under
         // them, or the box is too narrow to read on a phone.
-        <div className="relative -mr-[8.5rem] mt-1 flex items-center gap-2 sm:mr-0" onClick={(e) => e.stopPropagation()}>
+        <div className="relative -mr-[5.75rem] mt-1 flex items-center gap-2 sm:mr-0" onClick={(e) => e.stopPropagation()}>
           <input
             ref={mobileInputRef}
             data-dictation-input

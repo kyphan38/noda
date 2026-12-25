@@ -2,14 +2,14 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Video, VideoOff, Eye, EyeOff, Infinity } from 'lucide-react';
-import { RepeatCount, type AppMode } from '@/types';
+import { Infinity } from 'lucide-react';
+import type { RepeatCount } from '@/types';
 import { LessonOptionRows } from '@/components/LessonOptions';
 import { useEscape } from '@/hooks/useEscape';
 import { REPEAT_COUNT_OPTIONS, repeatOptionAriaLabel } from '@/lib/repeat-count';
 import { MIN_PLAYBACK_RATE, MAX_PLAYBACK_RATE } from '@/constants';
 
-/** The player's More menu and repeat picker, opened above their buttons. */
+/** The player's Options menu and repeat picker, opened above their buttons. */
 function usePopoverPosition(
   triggerRef: React.RefObject<HTMLButtonElement | null>,
   isOpen: boolean
@@ -42,7 +42,7 @@ function usePopoverPosition(
 }
 
 /**
- * Settings that are set once and left alone (speed, video, captions, words, pauses), kept out of
+ * Settings that are set once and left alone (speed, video, captions, words, music), kept out of
  * the bar so the controls used every few seconds stay one tap away.
  */
 export function MorePopover({
@@ -56,7 +56,6 @@ export function MorePopover({
   onToggleCaptions,
   onClose,
   triggerRef,
-  optionsMode,
 }: {
   speed: number;
   onSpeedChange: (s: number) => void;
@@ -68,7 +67,6 @@ export function MorePopover({
   onToggleCaptions?: () => void;
   onClose: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
-  optionsMode?: AppMode;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const pos = usePopoverPosition(triggerRef, true);
@@ -94,8 +92,7 @@ export function MorePopover({
   if (!pos) return null;
 
   const row =
-    'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm text-gray-300 transition-colors hover:bg-gray-800 hover:text-white';
-  const icon = 'h-4 w-4 shrink-0';
+    'flex w-full items-center rounded-lg px-2 py-2 text-left text-sm text-gray-300 transition-colors hover:bg-gray-800 hover:text-white';
 
   return createPortal(
     <div
@@ -127,20 +124,18 @@ export function MorePopover({
         <div className="border-t border-gray-800 pt-1">
           {showVideoToggle && onToggleVideoHidden && (
             <button type="button" onClick={onToggleVideoHidden} className={row}>
-              {videoHidden ? <Video className={icon} aria-hidden /> : <VideoOff className={icon} aria-hidden />}
               {videoHidden ? 'Show video' : 'Hide video'}
             </button>
           )}
           {showCaptionsToggle && onToggleCaptions && (
             <button type="button" onClick={onToggleCaptions} className={row}>
-              {captionsHidden ? <Eye className={icon} aria-hidden /> : <EyeOff className={icon} aria-hidden />}
               <span className="flex-1">{captionsHidden ? 'Show captions' : 'Hide captions'}</span>
               <kbd className="font-mono text-[10px] text-gray-500">H</kbd>
             </button>
           )}
         </div>
       )}
-      {optionsMode && <LessonOptionRows mode={optionsMode} />}
+      <LessonOptionRows />
     </div>,
     document.body
   );

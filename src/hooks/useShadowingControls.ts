@@ -10,7 +10,7 @@ import type { Sentence } from '@/types';
 type MediaPlayer = ReturnType<typeof useMediaPlayer>;
 type LessonLogic = ReturnType<typeof useLessonLogic>;
 
-/** Repeat count and "next line" for Shadowing (Enter key and the tap button). */
+/** Repeat count and "next line" for Shadowing (Enter key and the Next button). */
 export function useShadowingControls({
   repeatCount,
   changeRepeatCount,
@@ -112,11 +112,5 @@ export function useShadowingControls({
     lastScrolledIndexRef,
   ]);
 
-  // Tap version of the Shadowing Enter key: phones and iPads have no Enter key outside a text
-  // field. Uses the exact same cleanup and advance steps as the keyboard path.
-  const handleShadowingNextTap = useCallback(() => {
-    handleShadowingNext();
-  }, [handleShadowingNext]);
-
-  return { cycleRepeatCount, handleShadowingNext, handleShadowingNextTap };
+  return { cycleRepeatCount, handleShadowingNext };
 }

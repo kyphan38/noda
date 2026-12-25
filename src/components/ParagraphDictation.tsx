@@ -34,7 +34,7 @@ export function ParagraphDictation({ transcript }: { transcript: Sentence[] }) {
   return (
     <div className="space-y-4 p-1">
       <div className="flex items-center gap-4 text-sm">
-        <Button onClick={play} className="px-3">
+        <Button onClick={play} className="px-3" title="Play this part (Control)">
           Play part
         </Button>
         <span className="text-gray-500 tabular-nums">
@@ -56,7 +56,7 @@ export function ParagraphDictation({ transcript }: { transcript: Sentence[] }) {
           }
         }}
         rows={5}
-        placeholder="Write the whole part, then Check. Control plays it again."
+        placeholder="Write the whole part, then Check."
         autoComplete="off"
         autoCapitalize="off"
         autoCorrect="off"

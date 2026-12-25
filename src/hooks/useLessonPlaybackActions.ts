@@ -3,6 +3,7 @@
 import type React from 'react';
 import { useCallback, useEffect, type MutableRefObject, type RefObject } from 'react';
 import { endSlowNow, playRangeStore } from '@/lib/lesson-session';
+import { isLineByLine, practiceWayStore } from '@/lib/practice-way';
 import type { AppToast } from '@/components/AppModals';
 import type { AppMode, CompletedSentences, DictationInputs, LessonItem, Sentence } from '@/types';
 
@@ -71,23 +72,15 @@ export function useLessonPlaybackActions({
   setToast,
 }: UseLessonPlaybackActionsOptions) {
   const handleModeChange = useCallback(
-    async (mode: AppMode) => {
+    async (mode: AppMode, fromStart = false) => {
       if (selectedItemRef.current?.type === 'lesson') {
+        // A tab change keeps the line you are on; only opening a lesson starts at 0:00.
         const el = mediaRef.current;
-        if (el) {
-          el.pause();
-          if (mode === 'listen') {
-            el.currentTime = 0;
-            setCurrentTime(0);
-            activeSentenceRef.current = transcriptRef.current.find((s) => 0 >= s.start && 0 < s.end) ?? null;
-          } else {
-            const t = Number.isFinite(el.currentTime) ? el.currentTime : 0;
-            activeSentenceRef.current = transcriptRef.current.find((s) => t >= s.start && t < s.end) ?? null;
-          }
-        } else if (mode === 'listen') {
-          setCurrentTime(0);
-          activeSentenceRef.current = null;
-        }
+        el?.pause();
+        if (el && fromStart) el.currentTime = 0;
+        const t = el && Number.isFinite(el.currentTime) ? el.currentTime : 0;
+        if (fromStart) setCurrentTime(0);
+        activeSentenceRef.current = transcriptRef.current.find((s) => t >= s.start && t < s.end) ?? null;
         dictationReplayOnceRef.current = null;
         userSeekTargetRef.current = null;
         sentencePlayCountRef.current = 0;
@@ -123,15 +116,24 @@ export function useLessonPlaybackActions({
     userSeekTargetRef.current = null;
     sentencePlayCountRef.current = 0;
     playRangeStore.set(null);
+    // A silence that has not ended must not start the next lesson.
+    if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
+    loopTimeoutRef.current = null;
+    isLoopDelayingRef.current = false;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable
   }, [selectedItem?.id]);
 
+  // Another tab or another way to practise: a silence that is running ends here.
   useEffect(() => {
-    if (loopTimeoutRef.current) {
-      clearTimeout(loopTimeoutRef.current);
-      loopTimeoutRef.current = null;
-    }
-    isLoopDelayingRef.current = false;
+    const stopWait = () => {
+      if (loopTimeoutRef.current) {
+        clearTimeout(loopTimeoutRef.current);
+        loopTimeoutRef.current = null;
+      }
+      isLoopDelayingRef.current = false;
+    };
+    stopWait();
+    return practiceWayStore.subscribe(stopWait);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- loopTimeoutRef/isLoopDelayingRef are stable refs
   }, [appMode]);
 
@@ -159,7 +161,24 @@ export function useLessonPlaybackActions({
       return;
     }
     const mode = appModeRef.current;
-    if (media.paused && (mode === 'dictation' || mode === 'shadowing')) {
+    // Play during the silence after a line: do not wait, go on.
+    if (media.paused && isLoopDelayingRef.current && !isLineByLine(practiceWayStore.get(mode))) {
+      if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
+      loopTimeoutRef.current = null;
+      isLoopDelayingRef.current = false;
+      sentencePlayCountRef.current = 0;
+      const tr = transcriptRef.current;
+      const next = tr[tr.findIndex((sent) => sent.id === activeSentenceRef.current?.id) + 1];
+      if (activeSentenceRef.current && next) {
+        activeSentenceRef.current = next;
+        userSeekTargetRef.current = next.id;
+        media.currentTime = next.start;
+        setCurrentTime(next.start);
+      }
+      togglePlayPause();
+      return;
+    }
+    if (media.paused && (mode === 'dictation' || isLineByLine(practiceWayStore.get(mode)))) {
       const tr = transcriptRef.current;
       const s =
         activeSentenceRef.current ??
