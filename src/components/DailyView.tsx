@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { canPlayLines, MissPractice, type LessonMedia } from '@/components/MissPractice';
 import { TalkWarmup } from '@/components/talk/TalkWarmup';
 import { pickDailyLines, dayKey } from '@/lib/daily-queue';
-import { clearMissFirestore, listLessonsFirestore, listMissesFirestore } from '@/lib/db';
+import { listLessonsFirestore, listMissesFirestore, saveMissReview } from '@/lib/db';
 import { topMisses, type MissRow } from '@/lib/dictation-misses';
 import { pickWarmup } from '@/lib/talk/mistake-bank';
 import { getTalkStore } from '@/lib/talk/store';
@@ -79,7 +79,7 @@ export function DailyView() {
     markDone();
     setDone(true);
     setStep('done');
-    // Lines written right left the list: "Again" gets a fresh plan.
+    // Lines written right now wait for a later day: "Again" gets a fresh plan.
     void loadPlan().then(setPlan);
   };
   const afterLines = () => (plan.fixes > 0 ? setStep('talk') : finish());
@@ -100,7 +100,7 @@ export function DailyView() {
           <h2 className="text-sm font-medium text-gray-400">
             Listen and write <span className="ml-1 text-xs text-gray-500 tabular-nums">{i + 1}/{plan.lines.length}</span>
           </h2>
-          <button type="button" onClick={afterLines} className="text-xs text-gray-500 hover:text-gray-100">
+          <button type="button" onClick={afterLines} className="max-md:-m-2.5 max-md:p-2.5 text-xs text-gray-500 hover:text-gray-100">
             Skip
           </button>
         </div>
@@ -111,9 +111,9 @@ export function DailyView() {
             lesson={plan.media.get(row.lessonId)}
             closeLabel="next"
             onClose={nextLine}
-            onRight={() => {
-              void clearMissFirestore(row.lessonId, row.sentenceId).catch(() => {});
-              setRight((n) => n + 1);
+            onRight={(result) => {
+              void saveMissReview(row, result).catch(() => {});
+              if (result === 'clean') setRight((n) => n + 1);
               nextLine();
             }}
           />
@@ -142,8 +142,8 @@ export function DailyView() {
         <>
           {done && <p className="text-sm text-gray-100">Done for today.</p>}
           <ul className="space-y-1 text-sm text-gray-300">
-            {plan.lines.length > 0 && <li className="tabular-nums">{plan.lines.length} lines to hear and write</li>}
-            {plan.fixes > 0 && <li className="tabular-nums">{plan.fixes} Talk mistakes to fix</li>}
+            {plan.lines.length > 0 && <li className="tabular-nums">{plan.lines.length} {plan.lines.length === 1 ? 'line' : 'lines'} to hear and write</li>}
+            {plan.fixes > 0 && <li className="tabular-nums">{plan.fixes} Talk {plan.fixes === 1 ? 'mistake' : 'mistakes'} to fix</li>}
           </ul>
           <button
             type="button"

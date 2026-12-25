@@ -23,7 +23,17 @@ export function newWrongLetters(prevAligned: string, nextAligned: string, target
 }
 
 /** One sentence on the Mistakes page. */
-export type MissItem = { n: number; text: string; start: number; end: number; at: number };
+export type MissItem = {
+  n: number;
+  text: string;
+  start: number;
+  end: number;
+  at: number;
+  /** Reviews written right in a row (see miss-schedule.ts). Missing or 0: not reviewed since the last miss. */
+  step?: number;
+  /** Next review, in millis. Missing or 0: not scheduled. */
+  due?: number;
+};
 
 /** users/{uid}/misses/{lessonId} */
 export type MissDoc = { lessonId: string; lessonName: string; items: Record<string, MissItem> };

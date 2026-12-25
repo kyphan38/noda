@@ -2,7 +2,8 @@
 // Misses are queued and written a moment later, so typing fast is not one write per key.
 import { collection, deleteField, doc, getDoc, getDocs, increment, setDoc, updateDoc } from 'firebase/firestore';
 import { getFirebaseFirestore } from '@/lib/auth/firebase-client';
-import type { MissDoc } from '@/lib/dictation-misses';
+import type { MissDoc, MissRow } from '@/lib/dictation-misses';
+import { nextReview, type ReviewResult } from '@/lib/miss-schedule';
 import { getCurrentUidOrThrow } from './shared';
 
 const FLUSH_MS = 2_000;
@@ -44,8 +45,9 @@ export async function flushMisses(): Promise<void> {
   await Promise.all(
     batch.map(([lessonId, p]) => {
       const items: Record<string, unknown> = {};
+      // A new miss starts the reviews of that line again.
       for (const [id, it] of p.items) {
-        items[String(id)] = { n: increment(it.n), text: it.text, start: it.start, end: it.end, at: now };
+        items[String(id)] = { n: increment(it.n), text: it.text, start: it.start, end: it.end, at: now, step: 0, due: 0 };
       }
       return setDoc(doc(getFirebaseFirestore(), missesPath(uid), lessonId), { lessonId, lessonName: p.lessonName, items }, { merge: true }).catch(
         (e) => console.warn('[misses] save failed', e),
@@ -68,8 +70,13 @@ export async function getLessonMisses(lessonId: string): Promise<MissDoc | null>
   return snap.exists() ? (snap.data() as MissDoc) : null;
 }
 
-/** A sentence written right on the Mistakes page leaves the list. */
-export async function clearMissFirestore(lessonId: string, sentenceId: number): Promise<void> {
+/** A sentence written right in Review: it waits for its next review, or leaves after the last one. */
+export async function saveMissReview(row: MissRow, result: ReviewResult): Promise<void> {
   const uid = getCurrentUidOrThrow();
-  await updateDoc(doc(getFirebaseFirestore(), missesPath(uid), lessonId), { [`items.${sentenceId}`]: deleteField() });
+  const next = nextReview(row, result, Date.now());
+  const item = `items.${row.sentenceId}`;
+  await updateDoc(
+    doc(getFirebaseFirestore(), missesPath(uid), row.lessonId),
+    next ? { [`${item}.step`]: next.step, [`${item}.due`]: next.due } : { [item]: deleteField() },
+  );
 }

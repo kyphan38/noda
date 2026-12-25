@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import type { MissRow } from '@/lib/dictation-misses';
 import { YoutubeClip, type ClipHandle } from '@/components/YoutubeClip';
 import { buildItemSearchString } from '@/lib/item-url';
+import type { ReviewResult } from '@/lib/miss-schedule';
+import { checkParagraph, type ParagraphCheck } from '@/lib/paragraph-dictation';
 import { normalizeDictationTarget } from '@/lib/utils';
 
 export type LessonMedia = { name: string; url: string | null; youtube: boolean; videoId: string | null };
@@ -13,7 +15,7 @@ export type LessonMedia = { name: string; url: string | null; youtube: boolean; 
 /** A lesson whose lines can play here: an uploaded file, or a YouTube video. */
 export const canPlayLines = (l: LessonMedia | undefined) => !!(l && (l.youtube ? l.videoId : l.url));
 
-/** Hear one missed line from its lesson and write it again. Right once and it leaves the list. */
+/** Hear one missed line from its lesson and write it again. The caller saves when it comes back (miss-schedule.ts). */
 export function MissPractice({
   row,
   lesson,
@@ -24,7 +26,8 @@ export function MissPractice({
   row: MissRow;
   lesson: LessonMedia | undefined;
   onClose: () => void;
-  onRight: () => void;
+  /** Written right: 'clean' at the first try, 'helped' after a wrong check or after seeing the text. */
+  onRight: (result: ReviewResult) => void;
   closeLabel?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -32,7 +35,10 @@ export function MissPractice({
   const videoId = lesson?.youtube ? lesson.videoId : null;
   const audioUrl = lesson && !lesson.youtube ? lesson.url : null;
   const [text, setText] = useState('');
-  const [state, setState] = useState<'idle' | 'wrong' | 'shown'>('idle');
+  const [shown, setShown] = useState(false);
+  /** The last wrong try, word by word. */
+  const [wrong, setWrong] = useState<ParagraphCheck | null>(null);
+  const [helped, setHelped] = useState(false);
 
   const play = () => {
     if (videoId) return clipRef.current?.play();
@@ -55,8 +61,10 @@ export function MissPractice({
 
   const check = () => {
     const letters = (s: string) => normalizeDictationTarget(s).replace(/ /g, '');
-    if (letters(text) === letters(row.text)) onRight();
-    else setState('wrong');
+    if (!letters(text)) return;
+    if (letters(text) === letters(row.text)) return onRight(helped ? 'helped' : 'clean');
+    setWrong(checkParagraph(text, row.text));
+    setHelped(true);
   };
 
   const lessonHref = `/?${buildItemSearchString({ id: row.lessonId, name: lesson?.name ?? row.lessonName })}`;
@@ -65,7 +73,7 @@ export function MissPractice({
     <div className="space-y-3 px-4 py-3">
       <div className="flex items-baseline gap-3">
         <span className="min-w-0 flex-1 truncate text-sm text-gray-300">{lesson?.name ?? row.lessonName}</span>
-        <button type="button" onClick={onClose} className="shrink-0 text-xs text-gray-500 hover:text-gray-100">
+        <button type="button" onClick={onClose} className="shrink-0 max-md:-m-2.5 max-md:p-2.5 text-xs text-gray-500 hover:text-gray-100">
           {closeLabel}
         </button>
       </div>
@@ -86,10 +94,7 @@ export function MissPractice({
             <input
               autoFocus
               value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                if (state === 'wrong') setState('idle');
-              }}
+              onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 // Same key as Dictation: Control plays the line again.
                 if (e.key === 'Control') {
@@ -111,13 +116,15 @@ export function MissPractice({
               <button type="button" onClick={play} className="text-gray-400 hover:text-gray-100">
                 play again
               </button>
-              <button type="button" onClick={() => setState('shown')} className="text-gray-400 hover:text-gray-100">
+              <button type="button" onClick={() => {
+                  setShown(true);
+                  setHelped(true);
+                }} className="text-gray-400 hover:text-gray-100">
                 show text
               </button>
-              {state === 'wrong' && <span className="text-gray-400">Not yet. Try again.</span>}
             </div>
           </form>
-          {state === 'shown' && <p className="text-sm text-gray-300">{row.text}</p>}
+          {shown ? <p className="text-sm text-gray-300">{row.text}</p> : wrong && <WrongWords check={wrong} />}
         </>
       ) : (
         <p className="text-sm text-gray-400">
@@ -129,5 +136,30 @@ export function MissPractice({
         </p>
       )}
     </div>
+  );
+}
+
+/** The line with the words you got right; a missed word stays a blank, so you still have to hear it. */
+function WrongWords({ check }: { check: ParagraphCheck }) {
+  return (
+    <p role="status" className="text-sm leading-relaxed text-gray-300">
+      {check.marks.map((m, i) => (
+        <Fragment key={i}>
+          {m.ok ? (
+            m.word
+          ) : (
+            <span aria-label="missed word" className="rounded-sm bg-gray-700 px-1 font-mono text-gray-300">
+              {m.word.replace(/[\p{L}\p{N}]/gu, '_')}
+            </span>
+          )}{' '}
+        </Fragment>
+      ))}
+      {/* A swapped word is already a blank above; this is for a line with every word plus more. */}
+      {check.right === check.total && check.extra > 0 && (
+        <span className="text-xs text-gray-500">
+          {check.extra} extra {check.extra === 1 ? 'word' : 'words'}
+        </span>
+      )}
+    </p>
   );
 }

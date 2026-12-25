@@ -46,12 +46,30 @@ describe('pickWarmup', () => {
 });
 
 describe('applyWarmupAnswer', () => {
-  it('graduates after enough right answers in a row and resets on a miss', () => {
+  it('counts one right answer a day', () => {
+    const noon = new Date(2026, 0, 1, 12).getTime();
     let m = entry('article', 1);
-    for (let i = 0; i < GRADUATE_STREAK - 1; i++) m = applyWarmupAnswer(m, true, 1);
+    for (let i = 0; i < GRADUATE_STREAK + 2; i++) m = applyWarmupAnswer(m, true, noon + i);
+    expect(m.cleanStreak).toBe(1);
     expect(m.graduated).toBe(false);
-    expect(applyWarmupAnswer(m, false, 1).cleanStreak).toBe(0);
-    expect(applyWarmupAnswer(m, true, 1).graduated).toBe(true);
+  });
+  it('moves to the next example after each answer', () => {
+    const ex = (w: string) => ({ wrong: w, right: `${w}!`, why: '', sessionId: 's', at: 0 });
+    let m = entry('article', 1, { examples: [ex('a'), ex('b')] });
+    const seen: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      seen.push(pickWarmup([m])[0].wrong);
+      m = applyWarmupAnswer(m, true, i);
+    }
+    expect(seen).toEqual(['a', 'b', 'a']);
+  });
+  it('graduates after enough right answers in a row and resets on a miss', () => {
+    const day = (n: number) => new Date(2026, 0, n, 12).getTime();
+    let m = entry('article', 1);
+    for (let i = 1; i < GRADUATE_STREAK; i++) m = applyWarmupAnswer(m, true, day(i));
+    expect(m.graduated).toBe(false);
+    expect(applyWarmupAnswer(m, false, day(9)).cleanStreak).toBe(0);
+    expect(applyWarmupAnswer(m, true, day(9)).graduated).toBe(true);
     expect(patternLabel('article')).toBe('a / an / the');
     expect(patternLabel('new_one')).toBe('new_one');
   });

@@ -1,6 +1,8 @@
 // noda - Talk: the mistake bank. Fixes from every talk, grouped by pattern
 // (verb tense, articles...). The next talk warms up on the top patterns;
-// GRADUATE_STREAK right answers in a row and a pattern is done. Pure.
+// GRADUATE_STREAK right answers in a row, on different days, and a pattern is done. Pure.
+
+import { dayKey } from '@/lib/daily-queue';
 
 import type { TalkTurn } from './types';
 
@@ -17,6 +19,10 @@ export type TalkMistake = {
   graduated: boolean;
   examples: MistakeExample[];
   updatedAt: number;
+  /** Warm-up answers since the last new fix: picks which example comes next. */
+  tries?: number;
+  /** Local day of the last right answer that counted. */
+  rightDay?: string;
 };
 
 export const PATTERN_LABELS: Record<string, string> = {
@@ -48,7 +54,7 @@ export function addSessionFixes(bank: Map<string, TalkMistake>, turns: TalkTurn[
       const prev = changed.get(f.pattern) ?? bank.get(f.pattern);
       const example = { wrong: f.wrong, right: f.right, why: f.why, sessionId, at: now };
       const examples = [example, ...(prev?.examples ?? []).filter((e) => e.wrong.toLowerCase() !== f.wrong.toLowerCase())].slice(0, MAX_EXAMPLES);
-      changed.set(f.pattern, { pattern: f.pattern, hits: (prev?.hits ?? 0) + 1, cleanStreak: 0, graduated: false, examples, updatedAt: now });
+      changed.set(f.pattern, { pattern: f.pattern, hits: (prev?.hits ?? 0) + 1, cleanStreak: 0, graduated: false, examples, updatedAt: now, tries: 0, rightDay: '' });
     }),
   );
   return [...changed.values()];
@@ -56,16 +62,29 @@ export function addSessionFixes(bank: Map<string, TalkMistake>, turns: TalkTurn[
 
 export type WarmupItem = { pattern: string; wrong: string; right: string; why: string };
 
-/** One recent example from each of the most frequent open patterns. */
+/** One example from each of the most frequent open patterns; the newest first, then a different one each time. */
 export function pickWarmup(bank: TalkMistake[], n = WARMUP_COUNT): WarmupItem[] {
   return bank
     .filter((m) => !m.graduated && m.examples.length > 0)
     .sort((a, b) => b.hits - a.hits || b.updatedAt - a.updatedAt)
     .slice(0, n)
-    .map((m) => ({ pattern: m.pattern, wrong: m.examples[0].wrong, right: m.examples[0].right, why: m.examples[0].why }));
+    .map((m) => {
+      const e = m.examples[(m.tries ?? 0) % m.examples.length];
+      return { pattern: m.pattern, wrong: e.wrong, right: e.right, why: e.why };
+    });
 }
 
+/** A right answer counts once a day per pattern; a wrong one starts the streak again. */
 export function applyWarmupAnswer(m: TalkMistake, right: boolean, now: number): TalkMistake {
-  const cleanStreak = right ? m.cleanStreak + 1 : 0;
-  return { ...m, cleanStreak, graduated: cleanStreak >= GRADUATE_STREAK, updatedAt: now };
+  const today = dayKey(now);
+  const counts = right && m.rightDay !== today;
+  const cleanStreak = right ? m.cleanStreak + (counts ? 1 : 0) : 0;
+  return {
+    ...m,
+    cleanStreak,
+    graduated: cleanStreak >= GRADUATE_STREAK,
+    updatedAt: now,
+    tries: (m.tries ?? 0) + 1,
+    rightDay: counts ? today : (m.rightDay ?? ''),
+  };
 }
