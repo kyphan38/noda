@@ -1,7 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { SLOW_FACTOR } from '@/lib/dictation-misses';
 import { slowSentenceStore } from '@/lib/lesson-session';
-import { Lightbulb } from 'lucide-react';
 import { Sentence } from '@/types';
 import { normalizeDictationTarget, alignDictationInput } from '@/lib/utils';
 import { clozeChange, clozeFill, clozeMask } from '@/lib/cloze';
@@ -287,9 +286,9 @@ export function DictationControls({
             title="Hint - fill next character"
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleHint}
-            className="shrink-0 h-10 w-10 flex items-center justify-center rounded-lg border border-gray-700 bg-gray-800/60 text-gray-100 active:bg-gray-700"
+            className="shrink-0 h-10 px-3 flex items-center justify-center rounded-lg border border-gray-700 bg-gray-800/60 text-sm text-gray-100 active:bg-gray-700"
           >
-            <Lightbulb className="h-4 w-4" />
+            Hint
           </button>
         </div>
       )}

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Check, Music2 } from 'lucide-react';
 import type { LessonFilePair } from '@/lib/lessonFiles';
 import { Button } from '@/components/ui/button';
 
@@ -34,14 +33,11 @@ export function NewLessonBatchList({
       <ul className="divide-y divide-gray-700/70 rounded-lg border border-gray-700 bg-gray-900">
         {batch.map((row) => (
           <li key={row.media.name} className={`flex items-center gap-3 px-3 py-2 ${row.error ? 'opacity-50' : ''}`}>
-            <Music2 size={14} className="shrink-0 text-gray-500" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-sm text-gray-100" title={row.media.name}>
               {row.name}
             </span>
             <span className="shrink-0 text-xs text-gray-400">
-              {row.error ?? (row.transcript ? (
-                <span className="inline-flex items-center gap-1"><Check size={12} aria-hidden /> .srt</span>
-              ) : 'No transcript')}
+              {row.error ?? (row.transcript ? 'With .srt' : 'No transcript')}
             </span>
           </li>
         ))}

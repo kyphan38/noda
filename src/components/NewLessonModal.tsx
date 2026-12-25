@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react';
-import { Music2, X } from 'lucide-react';
 import {
   MEDIA_WARN_BYTES,
   lessonNameFromFile,
@@ -260,19 +259,18 @@ export function NewLessonModal({
       closeOnBackdrop={false}
     >
       <div className="flex justify-between items-center mb-6">
-        <h2 id="noda-new-lesson-title" className="text-2xl font-bold text-white flex items-center gap-2">
-          <Music2 size={22} strokeWidth={1.75} aria-hidden /> New Lesson
+        <h2 id="noda-new-lesson-title" className="text-2xl font-bold text-white">
+          New lesson
         </h2>
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="sm"
           className="text-gray-400 hover:text-white"
           onClick={onClose}
           disabled={isSaving}
-          aria-label="Close"
         >
-          <X size={18} aria-hidden />
+          Close
         </Button>
       </div>
 

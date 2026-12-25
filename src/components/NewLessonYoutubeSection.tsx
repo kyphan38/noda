@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, FileText, Loader2 } from 'lucide-react';
 import type { YoutubeGateError, YoutubeGateState } from '@/hooks/useYoutubeSubtitleGate';
 import { Notice, noticeClass } from '@/components/ui/notice';
 
@@ -58,17 +57,14 @@ export function NewLessonYoutubeLinkField({
             <span className={noticeClass}>Not a YouTube video link.</span>
           ) : youtubeGate.status === 'ok' ? (
             <>
-              <Check size={14} className="shrink-0 text-gray-300" aria-hidden />
+              <span className="shrink-0 text-gray-300">Found:</span>
               <span className="truncate text-gray-200" title={youtubeGate.title}>{youtubeGate.title}</span>
               <span className="shrink-0 text-xs text-gray-500">{youtubeGate.trackLang}</span>
             </>
           ) : youtubeGate.status === 'error' ? (
             <span className={noticeClass}>{YOUTUBE_GATE_MESSAGES[youtubeGate.reason]}</span>
           ) : (
-            <>
-              <Loader2 size={14} className="shrink-0 animate-spin text-gray-400" aria-hidden />
-              <span className="text-gray-400">Checking subtitles…</span>
-            </>
+            <span className="text-gray-400">Checking subtitles…</span>
           )}
         </p>
       )}
@@ -119,7 +115,6 @@ export function NewLessonYoutubeSrtDropzone({
       }}
       className={`flex items-center gap-3 p-3 bg-gray-900/50 rounded-lg relative transition-colors border-2 border-dashed border-gray-700 ${dragging ? 'ring-1 ring-gray-500 bg-gray-800/60' : ''}`}
     >
-      <FileText size={20} className="text-gray-400 shrink-0" />
       <div className="flex-1 text-left min-w-0">
         <p className="text-sm font-medium text-gray-300">+ Add transcript (.srt)</p>
         {youtubeSrt && youtubeSrtCheck ? (
@@ -127,7 +122,7 @@ export function NewLessonYoutubeSrtDropzone({
             <Notice className="mt-1">{youtubeSrtCheck.error}</Notice>
           ) : (
             <p className="text-xs text-gray-300 mt-1 inline-flex max-w-full items-center gap-1">
-              <Check size={12} className="shrink-0" aria-hidden />
+              <span className="shrink-0">Added:</span>
               <span className="truncate">{youtubeSrt.file.name}</span>
               <span className="shrink-0 text-gray-500">· {youtubeSrtCheck.count} sentences</span>
             </p>

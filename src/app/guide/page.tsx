@@ -90,7 +90,7 @@ const BLOCKS: Block[] = [
     title: 'Dictation',
     lines: [
       'Listen to a line and type what you hear. A right letter appears, a wrong one shakes.',
-      'Tab (or the hint button) shows the next letter.',
+      'Tab (or Hint on the phone) shows the next letter.',
       'Control plays the line again.',
       'After 2 misses on a line (wrong letters or hints), it plays again at 0.8x. The next line is back to your speed.',
       'Three ways, in More at the top right of the lesson: Sentences, Gaps and Paragraphs. A new lesson starts with Sentences.',

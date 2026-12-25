@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, FileText, Music2 } from 'lucide-react';
 
 interface NewLessonUploadDropzonesProps {
   mediaFile: File | null;
@@ -46,9 +45,6 @@ export function NewLessonUploadDropzones({
         }}
         className={`text-center pb-6 border-b border-gray-700 mb-4 relative rounded-xl transition-colors ${mediaDrag ? 'bg-gray-800/60 border border-dashed border-gray-500' : ''}`}
       >
-        <div className="flex justify-center mb-3 text-gray-300">
-          <Music2 size={40} />
-        </div>
         <p className="text-lg font-medium text-white mb-1">Upload audio or video</p>
         <p className="text-sm text-gray-400 mb-2">MP3, WAV, M4A, MP4, WebM - click or drop here</p>
         <p className="text-xs text-gray-500 mb-4">
@@ -67,7 +63,7 @@ export function NewLessonUploadDropzones({
         />
         {mediaFile && !mediaNameConflict && (
           <p className="text-gray-200 font-medium relative z-10 pointer-events-none inline-flex max-w-full items-center gap-1.5">
-            <Check size={16} className="shrink-0" aria-hidden /> <span className="truncate">{mediaFile.name}</span>
+            <span className="shrink-0">Added:</span> <span className="truncate">{mediaFile.name}</span>
           </p>
         )}
       </div>
@@ -95,13 +91,12 @@ export function NewLessonUploadDropzones({
         }}
         className={`flex items-center gap-3 p-3 bg-gray-900/50 rounded-lg relative transition-colors ${transcriptDrag ? 'ring-1 ring-gray-500 bg-gray-800/60' : ''}`}
       >
-        <FileText size={20} className="text-gray-400 shrink-0" />
         <div className="flex-1 text-left min-w-0">
           <p className="text-sm font-medium text-gray-300">+ Add transcript (.srt)</p>
           <p className="text-xs text-gray-500 mt-0.5">Drop file here or click</p>
           {transcriptFile && (
             <p className="text-xs text-gray-300 mt-1 inline-flex max-w-full items-center gap-1">
-              <Check size={12} className="shrink-0" aria-hidden /> <span className="truncate">{transcriptFile.name}</span>
+              <span className="shrink-0">Added:</span> <span className="truncate">{transcriptFile.name}</span>
             </p>
           )}
         </div>
