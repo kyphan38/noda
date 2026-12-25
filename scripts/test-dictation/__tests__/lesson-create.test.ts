@@ -59,6 +59,21 @@ describe('lesson create flow', () => {
     expect(calls.toasts.at(-1)).toMatchObject({ type: 'success' });
   });
 
+  it('puts the new lesson in the address, but only on the Listen page', async () => {
+    const media = { path: 'users/u/media/x.mp3', downloadURL: 'u', contentType: 'audio/mpeg', size: 1 };
+    window.history.replaceState({}, '', '/?view=listen');
+    upload.mockResolvedValueOnce(media);
+    const { result } = setup();
+    await result.current.handleLessonCreated(input);
+    expect(window.location.search).toMatch(/^\?lesson=talk&id=\d+$/);
+
+    window.history.replaceState({}, '', '/talk/');
+    upload.mockResolvedValueOnce(media);
+    await result.current.handleLessonCreated(input);
+    expect(window.location.pathname + window.location.search).toBe('/talk/');
+    window.history.replaceState({}, '', '/');
+  });
+
   it('passes upload progress through to the caller', async () => {
     upload.mockImplementationOnce(async (_id: string, _file: File, onProgress?: (f: number) => void) => {
       onProgress?.(0.25);

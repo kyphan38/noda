@@ -45,3 +45,14 @@ export function pickLatestLessonId(
   const live = new Set(rows.filter((r) => !r.isTrashed).map((r) => r.id));
   return recentIds.find((id) => live.has(id)) ?? null;
 }
+
+/** Puts the open lesson in the address, so a reload or Back finds it again. */
+export function pushItemHistoryState(row: { id: string; name: string }) {
+  const qs = buildItemSearchString(row);
+  const url = new URL(window.location.href);
+  // A long upload can end after the user left Listen: leave the other page's address alone.
+  if (url.pathname !== '/') return;
+  const cur = url.search.startsWith('?') ? url.search.slice(1) : url.search;
+  if (cur === qs) return;
+  window.history.pushState({ itemId: row.id, itemType: 'lesson' }, '', `${url.pathname}?${qs}`);
+}

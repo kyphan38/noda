@@ -1,4 +1,5 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { pushItemHistoryState } from '@/lib/item-url';
 import { parseTranscript, uniquifyName } from '@/lib/utils';
 import { saveLessonFirestore, type LessonRecord, uploadLessonMediaToFirebase } from '@/lib/db';
 import type { AppMode, LessonItem, LessonSource } from '@/types';
@@ -137,6 +138,7 @@ export function useLessonCreateFlow(
         type: 'lesson',
       };
       setSelectedItem({ id: lessonId, type: 'lesson', data: lessonItem });
+      pushItemHistoryState(lessonItem);
       const loaded = await handleLoadLesson(lessonId);
       await handleModeChange('listen');
       return loaded !== 'failed';

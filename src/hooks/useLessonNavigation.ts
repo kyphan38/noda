@@ -2,7 +2,7 @@
 
 import type React from 'react';
 import { useCallback, useEffect, useEffectEvent, useRef, type MutableRefObject, type RefObject } from 'react';
-import { buildItemSearchString, parseItemFromSearch, pickLatestLessonId } from '@/lib/item-url';
+import { buildItemSearchString, parseItemFromSearch, pickLatestLessonId, pushItemHistoryState } from '@/lib/item-url';
 import { OPEN_LIBRARY_EVENT } from '@/lib/nav';
 import type { LessonRow } from '@/lib/lessonRows';
 import type { AppToast } from '@/components/AppModals';
@@ -10,13 +10,6 @@ import type { AppMode, ExpandedSections, LessonItem, LessonSource, SidebarFolder
 
 const LIBRARY_SEARCH = '?view=listen';
 
-function pushItemHistoryState(row: { id: string; name: string }) {
-  const qs = buildItemSearchString(row);
-  const url = new URL(window.location.href);
-  const cur = url.search.startsWith('?') ? url.search.slice(1) : url.search;
-  if (cur === qs) return;
-  window.history.pushState({ itemId: row.id, itemType: 'lesson' }, '', `${url.pathname}?${qs}`);
-}
 
 interface UseLessonNavigationOptions {
   selectedItem: { id: string; type: 'lesson'; data: LessonItem } | null;
