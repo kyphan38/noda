@@ -3,6 +3,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 
 import { loadYoutubeIframeApi, YT_STATE, type YTPlayer } from '@/lib/youtubeIframeApi';
+import { Notice } from '@/components/ui/notice';
 
 export type ClipHandle = { play: () => void };
 
@@ -82,7 +83,7 @@ export function YoutubeClip({ videoId, start, end, ref }: { videoId: string; sta
   return (
     <div className="space-y-1">
       <div ref={hostRef} className="aspect-video w-full max-w-xs overflow-hidden rounded-lg bg-black" />
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <Notice>{error}</Notice>}
     </div>
   );
 }

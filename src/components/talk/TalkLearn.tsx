@@ -5,6 +5,7 @@ import { Volume2 } from 'lucide-react';
 
 import { TalkDrill } from '@/components/talk/TalkDrill';
 import { TalkMatching } from '@/components/talk/TalkMatching';
+import { Button } from '@/components/ui/button';
 import { matchingRounds } from '@/lib/talk/learn-queue';
 import { addMisses, isUsableState, phraseSetKey, stateLabel, type LearnState } from '@/lib/talk/learn-state';
 import { speak } from '@/lib/talk/speak';
@@ -166,9 +167,9 @@ function Cards({ phrases, onStart }: { phrases: TalkPhrase[]; onStart: () => voi
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onStart} className="w-full rounded-lg bg-gray-100 font-medium text-gray-900 hover:bg-white py-2 text-sm">
+      <Button onClick={onStart} size="lg" className="w-full">
         Start
-      </button>
+      </Button>
     </div>
   );
 }
@@ -191,12 +192,12 @@ function Done({ phrases, misses, onAgain, onExit }: { phrases: TalkPhrase[]; mis
         </div>
       )}
       <div className="flex gap-2">
-        <button type="button" onClick={onAgain} className="rounded-lg border border-gray-700 px-3 py-1.5 text-sm text-gray-300 hover:text-gray-100">
+        <Button onClick={onAgain} variant="quiet" className="px-3">
           Learn again
-        </button>
-        <button type="button" onClick={onExit} className="rounded-lg bg-gray-100 font-medium text-gray-900 hover:bg-white px-3 py-1.5 text-sm">
+        </Button>
+        <Button onClick={onExit} className="px-3">
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );

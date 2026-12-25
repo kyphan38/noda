@@ -74,7 +74,7 @@ export function SegmentBody({
           {recording ? <Square className="fill-current" /> : <Mic />}
           {recording ? (timeUp ? 'Time is up. Check it' : `Stop ${formatClock(elapsedMs)}`) : result ? 'Try again' : 'Record'}
         </Button>
-        {recording && <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" aria-label="Recording" />}
+        {recording && <span className="h-2 w-2 animate-pulse rounded-full bg-gray-100" aria-label="Recording" />}
         {recording && (
           <Button type="button" variant="ghost" onClick={onCancel} data-speaking-cancel>
             <X />

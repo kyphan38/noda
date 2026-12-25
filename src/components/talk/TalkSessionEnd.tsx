@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { TalkCompare } from '@/components/talk/TalkCompare';
 import { TalkNotes } from '@/components/talk/TalkNotes';
 import { TalkReviewCard } from '@/components/talk/TalkReviewCard';
+import { Button } from '@/components/ui/button';
+import { Row, RowList } from '@/components/ui/row';
 import { addSessionFixes } from '@/lib/talk/mistake-bank';
 import { GRADE_LABEL, rateTalk } from '@/lib/talk/rating';
 import { topSessionFixes, wordsPerMinute } from '@/lib/talk/session';
@@ -85,15 +87,15 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
 
       <section className="space-y-2">
         <h2 className="text-sm font-medium text-gray-400">Your answers</h2>
-        <ul className="divide-y divide-gray-800 rounded-xl border border-gray-800 bg-gray-900/60">
+        <RowList>
           {turns.map((t, i) => (
             <li key={i}>
-              <button type="button" onClick={() => setOpen(open === i ? null : i)} className="w-full px-4 py-3 text-left hover:bg-gray-800/60">
+              <Row onClick={() => setOpen(open === i ? null : i)} className="block">
                 <span className="block text-xs text-gray-500">{t.ai.text}</span>
                 <span className="block truncate text-sm text-gray-100">{t.transcript}</span>
-              </button>
+              </Row>
               {open === i && (
-                <div className="px-4 pb-4">
+                <div className="px-2 pb-4">
                   <TalkReviewCard
                     turn={t}
                     selfRepair={false}
@@ -107,18 +109,18 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
               )}
             </li>
           ))}
-        </ul>
+        </RowList>
       </section>
 
       <div className="flex gap-2">
         {onRedo && turns.length > 0 && (
-          <button type="button" onClick={onRedo} className="rounded-lg border border-gray-800 px-4 py-2 text-sm text-gray-300 hover:bg-gray-100/[0.06]">
+          <Button onClick={onRedo} variant="quiet" size="lg">
             Talk this again
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onExit} className="flex-1 rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white">
+        <Button onClick={onExit} size="lg" className="flex-1">
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );

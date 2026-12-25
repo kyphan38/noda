@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { MissPractice, type LessonMedia } from '@/components/MissPractice';
+import { Row, RowList } from '@/components/ui/row';
 
 import { listLessonsFirestore, listMissesFirestore, saveMissReview } from '@/lib/db';
 import { topMisses, type MissRow } from '@/lib/dictation-misses';
@@ -46,7 +47,7 @@ export function MistakesView() {
 
   const key = (r: MissRow) => `${r.lessonId}:${r.sentenceId}`;
   return (
-    <ul className="divide-y divide-gray-800 rounded-xl border border-gray-800 bg-gray-900/60">
+    <RowList>
       {rows.map((r) => (
         <li key={key(r)}>
           {open === key(r) ? (
@@ -62,15 +63,15 @@ export function MistakesView() {
               }}
             />
           ) : (
-            <button type="button" onClick={() => setOpen(key(r))} className="flex w-full items-baseline gap-3 px-4 py-3 text-left hover:bg-gray-800/60">
+            <Row onClick={() => setOpen(key(r))} className="items-baseline">
               <span className="min-w-0 flex-1 truncate text-sm text-gray-100">{media.get(r.lessonId)?.name ?? r.lessonName}</span>
               <span className="shrink-0 text-xs text-gray-500 tabular-nums">
                 {r.n} {r.n === 1 ? 'miss' : 'misses'}
               </span>
-            </button>
+            </Row>
           )}
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 }

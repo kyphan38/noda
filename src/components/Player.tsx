@@ -14,6 +14,7 @@ import {
 import { RepeatCount, type AppMode } from '@/types';
 import { useLessonOptions } from '@/components/LessonOptions';
 import { MorePopover, RepeatPopover } from '@/components/PlayerPopovers';
+import { Button } from '@/components/ui/button';
 import { isRepeatCountActive, repeatCountAriaLabel, repeatCountTitle } from '@/lib/repeat-count';
 import { formatTime } from '@/lib/utils';
 import { usePlaybackTime, type PlaybackClock } from '@/lib/playbackClock';
@@ -127,10 +128,10 @@ export function Player({
           if ((e.target as HTMLElement).closest('button')) e.preventDefault();
         }}
       >
-        <button
+        <Button
           type="button"
           onClick={onPlayPause}
-          className="flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-900 transition-colors hover:bg-white active:scale-95 active:bg-gray-300"
+          className="size-10 rounded-full active:scale-95 active:bg-gray-300 sm:size-8"
           aria-label={isPlaying ? 'Pause' : 'Play'}
           title={isPlaying ? 'Pause' : 'Play'}
         >
@@ -140,7 +141,7 @@ export function Player({
           ) : (
             <Play key="play" className={`ml-0.5 h-4 w-4 fill-current${toggled ? ' pop' : ''}`} aria-hidden />
           )}
-        </button>
+        </Button>
 
         <div className="order-first flex w-full min-w-0 flex-none items-center gap-1.5 @lg:order-none @lg:w-auto @lg:flex-1 sm:gap-2">
           <span className="w-9 shrink-0 text-right font-mono text-xs tabular-nums text-gray-400 sm:w-10 sm:text-sm">

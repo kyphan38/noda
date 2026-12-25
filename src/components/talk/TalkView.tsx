@@ -8,6 +8,10 @@ import { TalkCaptureBox } from '@/components/talk/TalkCaptureBox';
 import { TalkTopicView } from '@/components/talk/TalkTopicView';
 import { TalkDrills } from '@/components/talk/drills/TalkDrills';
 import { TalkWeekCard } from '@/components/talk/TalkWeekCard';
+import { Notice } from '@/components/ui/notice';
+import { Button } from '@/components/ui/button';
+import { Tabs } from '@/components/ui/tabs';
+import { Row, RowList } from '@/components/ui/row';
 import { TALK_CATEGORIES, TALK_PRESETS, presetTopicId, randomPreset, type TalkPreset } from '@/lib/talk/presets';
 import { PREFILL_EVENT, pendingStore, takePrefill } from '@/lib/talk/prefill';
 import { LEVEL_KEY, readTalkLevel } from '@/lib/talk/prefs';
@@ -16,10 +20,15 @@ import { getTalkStore } from '@/lib/talk/store';
 import { TALK_LEVELS, type TalkLevel, type TalkTopic } from '@/lib/talk/types';
 import type { TopicRequest } from '@/lib/db';
 import { userMessage } from '@/shared/errors/networkError';
+import { cn } from '@/lib/utils';
 
 const TAB_KEY = 'noda.talk.tab';
 const SECTION_KEY = 'noda.talk.section';
 type Section = 'topics' | 'drills';
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'topics', label: 'Topics' },
+  { id: 'drills', label: 'Drills' },
+];
 
 function save(key: string, value: string) {
   try {
@@ -164,8 +173,6 @@ export function TalkView() {
     ...TALK_CATEGORIES.map((c) => ({ id: c, label: c })),
   ];
   const current = categories.find((t) => t.id === tab)?.id ?? categories[0].id;
-  const chip = (on: boolean) =>
-    `shrink-0 rounded-lg border px-2.5 py-1 text-xs transition-colors max-md:py-2.5 ${on ? 'border-gray-500 bg-gray-800 text-gray-100' : 'border-gray-800 text-gray-400 hover:text-gray-100'}`;
   const select =
     'rounded-lg border border-gray-800 bg-transparent py-1 pl-2.5 pr-1 text-sm text-gray-300 hover:text-gray-100 focus:border-gray-500 focus:outline-none';
 
@@ -174,30 +181,25 @@ export function TalkView() {
       <TalkWeekCard />
 
       <div className="flex items-center gap-2">
-        <div className="flex gap-1" role="tablist">
-          {(['topics', 'drills'] as const).map((id) => (
-            <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => pickSection(id)} className={chip(section === id)}>
-              {id === 'topics' ? 'Topics' : 'Drills'}
-            </button>
-          ))}
-        </div>
+        <Tabs items={SECTIONS} value={section} onChange={pickSection} />
         <div className="ml-auto flex gap-1">
-          <button
-            type="button"
+          <Button
+            variant="quiet"
+            size="sm"
             title="Surprise me"
             aria-label="Surprise me"
             disabled={making !== null}
             onClick={() => void openPreset(randomPreset())}
-            className={chip(false)}
+            className="max-md:h-9"
           >
             <Shuffle className="h-3.5 w-3.5" aria-hidden />
-          </button>
-          <button type="button" aria-expanded={showNew} onClick={() => {
+          </Button>
+          <Button variant="quiet" size="sm" aria-expanded={showNew} onClick={() => {
               if (showNew) setDraft(null);
               setShowNew(!showNew);
-            }} className={`${chip(showNew)} inline-flex items-center gap-1`}>
+            }} className="max-md:h-9">
             <Plus className="h-3.5 w-3.5" aria-hidden /> New
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -223,7 +225,7 @@ export function TalkView() {
         </div>
       )}
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <Notice className="text-sm">{error}</Notice>}
 
       {section === 'drills' && <TalkDrills />}
       {section === 'topics' && (
@@ -246,13 +248,13 @@ export function TalkView() {
           </div>
 
           {current === 'yours' ? (
-            <TopicList>
+            <RowList>
               {custom.map((t) => (
                 <TopicRow key={t.id} title={t.title} hint={t.description} ready busy={making === t.id} onOpen={() => setOpen(t)} />
               ))}
-            </TopicList>
+            </RowList>
           ) : (
-            <TopicList>
+            <RowList>
               {TALK_PRESETS.filter((p) => p.category === current).map((p) => {
                 const id = presetTopicId(p.id, level);
                 return (
@@ -272,16 +274,12 @@ export function TalkView() {
                   />
                 );
               })}
-            </TopicList>
+            </RowList>
           )}
         </div>
       )}
     </div>
   );
-}
-
-function TopicList({ children }: { children: React.ReactNode }) {
-  return <ul className="divide-y divide-gray-800 rounded-xl border border-gray-800 bg-gray-900/60">{children}</ul>;
 }
 
 function TopicRow({
@@ -299,19 +297,18 @@ function TopicRow({
 }) {
   return (
     <li ref={ref}>
-      <button
-        type="button"
+      <Row
         disabled={props.disabled}
         aria-current={props.marked || undefined}
         onClick={props.onOpen}
-        className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-800/60 disabled:cursor-wait ${props.marked ? 'bg-gray-800/60 ring-1 ring-inset ring-gray-500' : ''}`}
+        className={cn('disabled:cursor-wait', props.marked && 'bg-gray-800/60 ring-1 ring-inset ring-gray-500')}
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-gray-100">{props.title}</span>
           <span className="block truncate text-xs text-gray-500">{props.hint}</span>
         </span>
         <span className="shrink-0 text-xs text-gray-500">{props.busy ? <span className="breathe">Making…</span> : props.ready ? '' : 'New'}</span>
-      </button>
+      </Row>
     </li>
   );
 }

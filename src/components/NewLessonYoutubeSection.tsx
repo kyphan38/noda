@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Check, FileText, Loader2 } from 'lucide-react';
 import type { YoutubeGateError, YoutubeGateState } from '@/hooks/useYoutubeSubtitleGate';
+import { Notice, noticeClass } from '@/components/ui/notice';
 
 const YOUTUBE_GATE_MESSAGES: Record<YoutubeGateError, string> = {
   'no-uploaded-subs': 'No uploaded English subtitles for this video.',
@@ -54,7 +55,7 @@ export function NewLessonYoutubeLinkField({
       {youtubeMode && (
         <p className="mt-2 flex min-w-0 items-center gap-1.5 text-sm" aria-live="polite">
           {youtubeLinkInvalid ? (
-            <span className="text-red-400">Not a YouTube video link.</span>
+            <span className={noticeClass}>Not a YouTube video link.</span>
           ) : youtubeGate.status === 'ok' ? (
             <>
               <Check size={14} className="shrink-0 text-gray-300" aria-hidden />
@@ -62,7 +63,7 @@ export function NewLessonYoutubeLinkField({
               <span className="shrink-0 text-xs text-gray-500">{youtubeGate.trackLang}</span>
             </>
           ) : youtubeGate.status === 'error' ? (
-            <span className="text-red-400">{YOUTUBE_GATE_MESSAGES[youtubeGate.reason]}</span>
+            <span className={noticeClass}>{YOUTUBE_GATE_MESSAGES[youtubeGate.reason]}</span>
           ) : (
             <>
               <Loader2 size={14} className="shrink-0 animate-spin text-gray-400" aria-hidden />
@@ -123,7 +124,7 @@ export function NewLessonYoutubeSrtDropzone({
         <p className="text-sm font-medium text-gray-300">+ Add transcript (.srt)</p>
         {youtubeSrt && youtubeSrtCheck ? (
           youtubeSrtCheck.error ? (
-            <p className="text-xs text-red-400 mt-1">{youtubeSrtCheck.error}</p>
+            <Notice className="mt-1">{youtubeSrtCheck.error}</Notice>
           ) : (
             <p className="text-xs text-gray-300 mt-1 inline-flex max-w-full items-center gap-1">
               <Check size={12} className="shrink-0" aria-hidden />

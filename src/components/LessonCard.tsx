@@ -9,7 +9,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { LessonItem } from '@/types';
-import { PortalMenu } from './PortalMenu';
+import { Menu, MenuItem } from '@/components/ui/menu';
 import { LessonProgressBars } from './LessonProgressBars';
 
 interface LessonCardProps {
@@ -47,19 +47,6 @@ export function LessonCard({
   }, [lesson.name]);
 
   const mainMenuOpen = activeMenu === lesson.id;
-
-  useEffect(() => {
-    if (!mainMenuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (menuBtnRef.current?.contains(t)) return;
-      const panel = document.getElementById(`lesson-card-menu-${lesson.id}`);
-      if (panel?.contains(t)) return;
-      setActiveMenu(null);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [mainMenuOpen, lesson.id, setActiveMenu]);
 
   const handleRenameSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -153,35 +140,32 @@ export function LessonCard({
                 <MoreVertical size={14} />
               </button>
 
-              <PortalMenu
+              <Menu
                 menuId={`lesson-card-menu-${lesson.id}`}
                 open={mainMenuOpen}
                 anchorRef={menuBtnRef}
                 onClose={() => setActiveMenu(null)}
               >
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
+                <MenuItem
+                  icon={<Edit2 size={14} />}
+                  onClick={() => {
                     setIsRenaming(true);
                     setActiveMenu(null);
                   }}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white flex items-center gap-2 transition-colors"
                 >
-                  <Edit2 size={14} /> Rename
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
+                  Rename
+                </MenuItem>
+                <MenuItem
+                  icon={<Trash2 size={14} />}
+                  strong
+                  onClick={() => {
                     setActiveMenu(null);
                     onTrashItem(lesson.id);
                   }}
-                  className="w-full text-left px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-700 hover:text-white flex items-center gap-2 transition-colors"
                 >
-                  <Trash2 size={14} /> Delete
-                </button>
-              </PortalMenu>
+                  Delete
+                </MenuItem>
+              </Menu>
             </div>
           </>
         )}

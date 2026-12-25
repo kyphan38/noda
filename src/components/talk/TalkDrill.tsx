@@ -8,6 +8,9 @@ import { answerItem, buildQueue, currentItem, isQueueDone, type DrillItem, type 
 import { isPhraseSpoken, isPhraseTyped, makeCloze, phraseHint } from '@/lib/talk/phrase-check';
 import { speak } from '@/lib/talk/speak';
 import type { TalkPhrase } from '@/lib/talk/types';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { MicButton } from '@/components/talk/MicButton';
 
 type Result = { right: boolean; heard?: string } | null;
 
@@ -124,26 +127,18 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
             className="min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
           />
           {item.kind === 'recall' && (
-            <button
-              type="button"
-              aria-label={rec.status === 'listening' ? 'Stop' : 'Say it'}
-              disabled={rec.status === 'checking'}
-              onClick={() => (rec.status === 'listening' ? rec.stop() : void say())}
-              className={`rounded-lg border px-3 disabled:opacity-50 ${rec.status === 'listening' ? 'border-red-400 text-red-400' : 'border-gray-700 text-gray-300 hover:text-gray-100'}`}
-            >
-              <Mic className="h-4 w-4" />
-            </button>
+            <MicButton status={rec.status} onStart={() => void say()} onStop={rec.stop} />
           )}
         </div>
       )}
       {!result && rec.status !== 'idle' && (
         <p className="text-xs text-gray-500">{rec.status === 'listening' ? 'Listening… tap the mic again when you are done.' : <span className="breathe">Checking…</span>}</p>
       )}
-      {!result && error && <p className="text-xs text-red-400">{error}</p>}
+      {!result && error && <Notice>{error}</Notice>}
 
       {result && (
         <div className="space-y-1">
-          <p className={`text-sm ${result.right ? 'text-gray-100' : 'text-red-400'}`}>{result.right ? 'Right' : 'Not quite'}</p>
+          <p className={`text-sm ${result.right ? 'text-gray-100' : 'font-medium text-gray-100'}`}>{result.right ? 'Right' : 'Not quite'}</p>
           {result.heard && <p className="text-xs text-gray-500">Heard: “{result.heard}”</p>}
           <p className="flex items-center gap-2 text-base text-gray-100">
             <button type="button" aria-label="Play again" onClick={() => speak(phrase.text)} className="text-gray-500 hover:text-gray-100">
@@ -162,9 +157,9 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
         ) : (
           <span />
         )}
-        <button ref={nextRef} type="submit" className="rounded-lg bg-gray-100 font-medium text-gray-900 hover:bg-white px-3 py-1.5 text-sm">
+        <Button ref={nextRef} type="submit" className="px-3">
           {result ? 'Next' : 'Check'}
-        </button>
+        </Button>
       </div>
     </form>
   );

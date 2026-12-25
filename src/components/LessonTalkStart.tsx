@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useConfirm } from '@/components/ConfirmDialog';
+import { Notice } from '@/components/ui/notice';
+import { Button } from '@/components/ui/button';
 import { getLessonMisses, listWordsForSentences } from '@/lib/db';
 import { buildLessonNotes, lessonTopicId } from '@/lib/lesson-talk';
 import { readTalkLevel } from '@/lib/talk/prefs';
@@ -79,27 +81,25 @@ export function LessonTalkStart({ lesson, transcript }: { lesson: Lesson; transc
   };
 
   if (topic === undefined) return null;
-  const primary = 'w-full rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white disabled:opacity-60';
-  const secondary = 'w-full rounded-lg border border-gray-800 py-2 text-sm text-gray-300 hover:bg-gray-100/[0.06] disabled:opacity-60';
 
   return (
     <div className="space-y-2">
       <p className="text-center text-sm text-gray-400">Talk about this clip, using the lines and words you missed.</p>
       {topic ? (
         <>
-          <button type="button" onClick={open} disabled={busy} className={primary}>
+          <Button onClick={open} disabled={busy} size="lg" className="w-full">
             Open the talk
-          </button>
-          <button type="button" onClick={() => void make(true)} disabled={busy} className={secondary}>
+          </Button>
+          <Button onClick={() => void make(true)} disabled={busy} variant="quiet" size="lg" className="w-full">
             {busy ? 'Making the talk...' : 'Make a new one'}
-          </button>
+          </Button>
         </>
       ) : (
-        <button type="button" onClick={() => void make(false)} disabled={busy} className={primary}>
+        <Button onClick={() => void make(false)} disabled={busy} size="lg" className="w-full">
           {busy ? 'Making the talk...' : 'Make the talk'}
-        </button>
+        </Button>
       )}
-      {error && <p className="text-center text-xs text-red-400">{error}</p>}
+      {error && <Notice className="text-center">{error}</Notice>}
     </div>
   );
 }

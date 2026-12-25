@@ -6,6 +6,7 @@ import { SHADOWING_PREFETCH_COUNT } from '@/constants';
 import { NOTE_LABEL, TONE_ARROW, isRenderableAnalysis, noteBadgeClass } from '@/lib/shadowingChunks';
 import type { ShadowingChunk, ShadowingNote, ShadowingPatternAnalysis } from '@/types';
 import type { ShadowingPatternStatus } from '@/hooks/useShadowingPatternAnalysis';
+import { Button } from '@/components/ui/button';
 
 interface ShadowingPatternPanelProps {
   status: ShadowingPatternStatus;
@@ -206,17 +207,17 @@ export function ShadowingPatternPanel({
         {sentenceLine}
         <div className="flex items-center justify-between gap-3 border-t border-gray-800 px-1 pt-2 pb-1">
           <span className="text-[13px] text-gray-500">Not analyzed yet.</span>
-          <button
-            type="button"
+          <Button
             data-shadowing-analyze
             onClick={(e) => {
               e.stopPropagation();
               onAnalyze();
             }}
-            className="shrink-0 rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-900 transition-colors hover:bg-white"
+            size="sm"
+            className="shrink-0"
           >
             Analyze with AI
-          </button>
+          </Button>
         </div>
       </div>
     );

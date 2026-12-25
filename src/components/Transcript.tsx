@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ParagraphDictation } from './ParagraphDictation';
 import { endSlowNow, openWordStore } from '@/lib/lesson-session';
 import { Sentence, AppMode, DictationInputs, CompletedSentences } from '@/types';
+import { Tabs } from '@/components/ui/tabs';
 import { MemoTranscriptSentence } from './TranscriptSentence';
 import { personalWords } from '@/lib/cloze';
 import { getMissedWordCounts } from '@/lib/db/missed-words';
@@ -126,25 +127,18 @@ export function Transcript({
 }
 
 type DictationViewId = 'sentence' | 'gaps' | 'paragraph';
+const DICTATION_VIEWS: { id: DictationViewId; label: string; title?: string }[] = [
+  { id: 'sentence', label: 'sentence' },
+  { id: 'gaps', label: 'gaps', title: 'Type only the small, fast words' },
+  { id: 'paragraph', label: 'paragraph' },
+];
 const NO_WORDS: ReadonlySet<string> = new Set();
 
 /** Dictation one sentence at a time, only its hard words, or a part of several sentences (N7). */
 function DictationView({ value, onChange }: { value: DictationViewId; onChange: (v: DictationViewId) => void }) {
   return (
-    <div className="flex items-center border-b border-gray-800 px-1.5 text-xs" role="radiogroup" aria-label="Dictation by">
-      {(['sentence', 'gaps', 'paragraph'] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          role="radio"
-          aria-checked={value === v}
-          onClick={() => onChange(v)}
-          title={v === 'gaps' ? 'Type only the small, fast words' : undefined}
-          className={`px-1.5 py-2 max-md:py-3 ${value === v ? 'text-gray-100' : 'text-gray-500 hover:text-gray-300'}`}
-        >
-          {v}
-        </button>
-      ))}
+    <div className="border-b border-gray-800 px-3 py-0.5">
+      <Tabs choice small label="Dictation by" items={DICTATION_VIEWS} value={value} onChange={onChange} />
     </div>
   );
 }

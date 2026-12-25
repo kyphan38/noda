@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Drill432 } from '@/components/talk/drills/Drill432';
 import { DrillCapsule } from '@/components/talk/drills/DrillCapsule';
 import { DrillRetell } from '@/components/talk/drills/DrillRetell';
+import { Row, RowList } from '@/components/ui/row';
 
 const DRILLS = [
   { id: '432', title: '60 · 45 · 30', hint: 'Same answer, less time each round' },
@@ -31,16 +32,16 @@ export function TalkDrills() {
   }
   return (
     <section>
-      <ul className="divide-y divide-gray-800 rounded-xl border border-gray-800 bg-gray-900/60">
+      <RowList>
         {DRILLS.map((d) => (
           <li key={d.id}>
-            <button type="button" onClick={() => setOpen(d.id)} className="w-full px-4 py-3 text-left hover:bg-gray-800/60">
+            <Row onClick={() => setOpen(d.id)} className="block">
               <span className="block text-sm text-gray-100">{d.title}</span>
               <span className="block text-xs text-gray-500">{d.hint}</span>
-            </button>
+            </Row>
           </li>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

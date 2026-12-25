@@ -6,8 +6,9 @@ import { X } from 'lucide-react';
 import { ModalShell } from '@/components/ModalShell';
 import { LessonTalkStart } from '@/components/LessonTalkStart';
 import { DrillRetell } from '@/components/talk/drills/DrillRetell';
+import { Tabs } from '@/components/ui/tabs';
 import { retellParts } from '@/lib/lesson-talk';
-import { cn, formatTime } from '@/lib/utils';
+import { formatTime } from '@/lib/utils';
 import type { Sentence } from '@/types';
 
 type Mode = 'retell' | 'talk';
@@ -33,8 +34,6 @@ export function LessonTalkModal({
   const [mode, setMode] = useState<Mode>('retell');
   const [index, setIndex] = useState(0);
   const part = parts[index];
-  const chip = (on: boolean) =>
-    cn('rounded-full border px-3 py-1 text-xs tabular-nums', on ? 'border-gray-100 bg-gray-100 text-gray-900' : 'border-gray-800 text-gray-400 hover:text-gray-100');
 
   return (
     <ModalShell
@@ -50,13 +49,7 @@ export function LessonTalkModal({
         <h3 id="noda-retell-title" className="sr-only">
           Speak about this lesson
         </h3>
-        <div className="flex gap-1.5" role="tablist" aria-label="Mode">
-          {MODES.map((m) => (
-            <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)} className={chip(mode === m.id)}>
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Mode" items={MODES} value={mode} onChange={setMode} />
         <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white">
           <X className="h-4 w-4" />
         </button>
@@ -64,20 +57,14 @@ export function LessonTalkModal({
       <div className="space-y-3 overflow-y-auto overflow-x-hidden overscroll-x-none p-4">
         {mode === 'talk' && <LessonTalkStart lesson={lesson} transcript={transcript} />}
         {mode === 'retell' && parts.length > 1 && (
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Part">
-            {parts.map((p, i) => (
-              <button
-                key={i}
-                type="button"
-                role="tab"
-                aria-selected={i === index}
-                onClick={() => setIndex(i)}
-                className={chip(i === index)}
-              >
-                {formatTime(p.start)}-{formatTime(p.end)}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            small
+            label="Part"
+            className="tabular-nums"
+            items={parts.map((p, i) => ({ id: i, label: `${formatTime(p.start)}-${formatTime(p.end)}` }))}
+            value={index}
+            onChange={setIndex}
+          />
         )}
         {mode === 'retell' && (part ? <DrillRetell key={index} source={part.text} /> : <p className="text-sm text-gray-400">This lesson has no transcript.</p>)}
       </div>

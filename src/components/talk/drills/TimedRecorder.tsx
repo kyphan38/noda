@@ -5,6 +5,8 @@ import { Mic, Square } from 'lucide-react';
 
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { stopSpeaking } from '@/lib/talk/speak';
+import { Notice } from '@/components/ui/notice';
+import { RecordButton } from '@/components/talk/MicButton';
 
 /**
  * Record for up to `limit` seconds. Tap to stop and send. At the limit the take is kept
@@ -41,17 +43,12 @@ export function TimedRecorder({ limit, busy, onBlob }: { limit: number; busy?: b
   const left = Math.max(0, limit - Math.floor(rec.elapsedMs / 1000));
   return (
     <div className="flex flex-col items-center gap-2 py-2">
-      <button
-        type="button"
+      <RecordButton
+        recording={recording}
         aria-label={rec.limitReached ? 'Send' : recording ? 'Stop' : 'Record'}
         disabled={busy || rec.status === 'starting'}
         onClick={() => void (recording ? send() : start())}
-        className={`flex h-14 w-14 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
-          recording ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-gray-100 text-gray-900 hover:bg-white'
-        }`}
-      >
-        {recording ? <Square className="h-5 w-5" /> : <Mic className="h-6 w-6" />}
-      </button>
+      />
       <p className="text-xs text-gray-500 tabular-nums">
         {busy ? (
           <span className="breathe">Checking…</span>
@@ -68,7 +65,7 @@ export function TimedRecorder({ limit, busy, onBlob }: { limit: number; busy?: b
           Cancel
         </button>
       )}
-      {rec.error && <p className="text-xs text-red-400">{rec.error}</p>}
+      {rec.error && <Notice>{rec.error}</Notice>}
     </div>
   );
 }

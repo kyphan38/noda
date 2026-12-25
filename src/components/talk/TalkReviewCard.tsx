@@ -7,6 +7,7 @@ import { fixSegments } from '@/lib/talk/session';
 import { speak } from '@/lib/talk/speak';
 import { noLongDash } from '@/lib/talk/text';
 import type { TalkTurn } from '@/lib/talk/types';
+import { Tabs } from '@/components/ui/tabs';
 
 export type VersionKey = 'correct' | 'natural' | 'levelUp';
 export const VERSIONS: { key: VersionKey; label: string }[] = [
@@ -70,20 +71,21 @@ export function TalkReviewCard({ turn, selfRepair, onChange, level, onLevel, sho
 
       {shown && (
         <div className="space-y-3 border-t border-gray-800 pt-3">
-          <div className="flex items-center gap-4 text-xs" role="tablist">
-            {versions.map((v) => (
-              <button
-                key={v.key}
-                type="button"
-                role="tab"
-                aria-selected={showing === v.key}
-                onClick={() => pick(v.key)}
-                className={`pb-0.5 ${showing === v.key ? 'border-b border-gray-100 text-gray-100' : 'text-gray-500 hover:text-gray-300'}`}
-              >
-                {v.label}
-                {showKeys && <span className="ml-1 text-[10px] text-gray-600">{VERSIONS.indexOf(v) + 1}</span>}
-              </button>
-            ))}
+          <div className="flex items-center gap-4">
+            <Tabs
+              small
+              items={versions.map((v) => ({
+                id: v.key,
+                label: (
+                  <>
+                    {v.label}
+                    {showKeys && <span className="ml-1 text-[10px] text-gray-600">{VERSIONS.indexOf(v) + 1}</span>}
+                  </>
+                ),
+              }))}
+              value={showing}
+              onChange={pick}
+            />
             <button type="button" aria-label="Play" onClick={() => speak(turn.review[showing])} className="ml-auto text-gray-500 hover:text-gray-100">
               <Volume2 className="h-4 w-4" />
             </button>

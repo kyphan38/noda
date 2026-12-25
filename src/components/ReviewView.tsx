@@ -7,8 +7,8 @@ import { MistakesView } from '@/components/MistakesView';
 import { SpeakingView } from '@/components/SpeakingView';
 import { TalkMistakesList } from '@/components/talk/TalkMistakesList';
 import { TalkStarredList } from '@/components/talk/TalkStarredList';
+import { Tabs } from '@/components/ui/tabs';
 import { REVIEW_TABS, reviewTabFromSearch, type ReviewTab } from '@/lib/nav';
-import { cn } from '@/lib/utils';
 
 type Source = 'all' | 'talk' | 'dictation';
 const SOURCES: { id: Source; label: string }[] = [
@@ -16,12 +16,6 @@ const SOURCES: { id: Source; label: string }[] = [
   { id: 'talk', label: 'Talk' },
   { id: 'dictation', label: 'Dictation' },
 ];
-
-export const chipClass = (on: boolean) =>
-  cn(
-    'shrink-0 rounded-lg border px-2.5 py-1 text-xs transition-colors max-md:py-2.5',
-    on ? 'border-gray-500 bg-gray-800 text-gray-100' : 'border-gray-800 text-gray-400 hover:text-gray-100'
-  );
 
 /** Everything to look back on: today's review, mistakes, speaking scores and starred phrases. */
 export function ReviewView() {
@@ -36,24 +30,12 @@ export function ReviewView() {
 
   return (
     <div className="space-y-5">
-      <div className="flex gap-1" role="tablist">
-        {REVIEW_TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={chipClass(tab === t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs items={REVIEW_TABS} value={tab} onChange={setTab} />
 
       {tab === 'today' && <DailyView />}
       {tab === 'mistakes' && (
         <div className="space-y-5">
-          <div className="flex gap-1" role="radiogroup" aria-label="Source">
-            {SOURCES.map((s) => (
-              <button key={s.id} type="button" role="radio" aria-checked={source === s.id} onClick={() => setSource(s.id)} className={chipClass(source === s.id)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <Tabs choice small label="Source" items={SOURCES} value={source} onChange={setSource} />
           {source !== 'dictation' && <TalkMistakesList showEmpty={source === 'talk'} />}
           {source !== 'talk' && (
             <section className="space-y-2">

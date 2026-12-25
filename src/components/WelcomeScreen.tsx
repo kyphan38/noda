@@ -2,6 +2,8 @@ import React from 'react';
 import { Plus, Video, Music2, PanelLeft } from 'lucide-react';
 import type { LessonItem } from '@/types';
 import { LessonProgressBars } from './LessonProgressBars';
+import { Button } from '@/components/ui/button';
+import { Row, RowList } from '@/components/ui/row';
 
 interface WelcomeScreenProps {
   /** Most recently opened lessons first. */
@@ -10,7 +12,7 @@ interface WelcomeScreenProps {
   listenAgainLessons: LessonItem[];
   onSelectLesson: (lesson: LessonItem) => void;
   onNewLesson: () => void;
-  /** Phone only: the sidebar button sits in the title row, on the right so the title lines up with other pages. */
+  /** Phone only: the sidebar button sits top left, as in a lesson. */
   onOpenSidebar?: () => void;
 }
 
@@ -20,19 +22,19 @@ export function WelcomeScreen({ recentLessons, listenAgainLessons, onSelectLesso
     <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none">
       <div className="mx-auto w-full max-w-[38rem] px-1 pt-[max(1.75rem,calc(env(safe-area-inset-top)-0.75rem))] pb-10 sm:pb-16 md:px-4 md:pt-12 space-y-8">
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-semibold text-gray-100">noda</h1>
+          <div className="flex items-center gap-1.5">
             {onOpenSidebar && (
               <button
                 type="button"
                 onClick={onOpenSidebar}
-                className="-my-2 -mr-2 rounded-lg p-2 text-gray-400 hover:bg-gray-800 hover:text-white md:hidden"
+                className="-my-2 -ml-2 rounded-lg p-2 text-gray-400 hover:bg-gray-800 hover:text-white md:hidden"
                 title="Open Sidebar"
                 aria-label="Open sidebar"
               >
                 <PanelLeft size={22} aria-hidden />
               </button>
             )}
+            <h1 className="text-2xl font-semibold text-gray-100">noda</h1>
           </div>
           <p className="text-sm text-gray-400">Listen, write what you hear, then speak along.</p>
         </div>
@@ -41,13 +43,12 @@ export function WelcomeScreen({ recentLessons, listenAgainLessons, onSelectLesso
         <LessonList title="Listen again" lessons={listenAgainLessons} onSelect={onSelectLesson} />
 
         <div className="flex flex-wrap items-center gap-5">
-          <button
-            type="button"
+          <Button
             onClick={onNewLesson}
-            className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-900 hover:bg-white"
+            className="h-10 px-4"
           >
             <Plus size={16} aria-hidden /> New lesson
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -59,14 +60,11 @@ function LessonList({ title, lessons, onSelect }: { title: string; lessons: Less
   return (
     <section className="space-y-2">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</h2>
-      <ul className="divide-y divide-gray-800 rounded-xl border border-gray-800 bg-gray-900/60">
+      <RowList>
         {lessons.map((lesson) => (
           <li key={lesson.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(lesson)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-800/60"
-            >
+            <Row
+              onClick={() => onSelect(lesson)}>
               <span className="shrink-0 text-gray-500" aria-hidden>
                 {lesson.mediaType === 'video' ? <Video size={16} /> : <Music2 size={16} />}
               </span>
@@ -77,10 +75,10 @@ function LessonList({ title, lessons, onSelect }: { title: string; lessons: Less
                 </span>
               </span>
               <LessonProgressBars dictation={lesson.dictationProgress} shadowing={lesson.shadowingProgress} />
-            </button>
+            </Row>
           </li>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

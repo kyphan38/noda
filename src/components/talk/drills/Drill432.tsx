@@ -2,6 +2,8 @@
 
 import { TimedRecorder } from '@/components/talk/drills/TimedRecorder';
 import { ResendTake, useDrillTake } from '@/components/talk/drills/useDrillTake';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { useStoredState } from '@/hooks/useStoredState';
 import { blobToBase64 } from '@/lib/speakingCheck';
 import { DRILL_QUESTIONS, ROUND_SECONDS, roundNumbers, type RoundNumbers } from '@/lib/talk/drills';
@@ -68,12 +70,12 @@ export function Drill432() {
           ) : (
             <TimedRecorder key={round} limit={ROUND_SECONDS[round]} busy={busy} onBlob={(b) => void take.send(b)} />
           )}
-          {error && <p className="text-center text-xs text-red-400">{error}</p>}
+          {error && <Notice className="text-center">{error}</Notice>}
         </div>
       ) : (
-        <button type="button" onClick={() => setRounds([])} className="w-full rounded-lg border border-gray-800 py-2 text-sm text-gray-300 hover:bg-gray-100/[0.06]">
+        <Button onClick={() => setRounds([])} variant="quiet" size="lg" className="w-full">
           Start again
-        </button>
+        </Button>
       )}
 
       {rounds.length > 0 && (

@@ -20,6 +20,10 @@ const buttonVariants = cva(
           "bg-gray-800 font-medium text-gray-100 hover:bg-gray-700 focus-visible:border-gray-500 focus-visible:ring-gray-500/20",
         danger:
           "border-transparent bg-gray-100 text-gray-900 hover:bg-white focus-visible:border-gray-400 focus-visible:ring-gray-500/35",
+        /** A second choice beside the filled one. */
+        quiet: "border-gray-700 text-gray-300 hover:bg-gray-800 hover:text-gray-100 aria-expanded:bg-gray-800 aria-expanded:text-gray-100",
+        /** Just a word. */
+        word: "text-gray-400 hover:text-gray-100",
         link: "border-transparent text-gray-200 hover:text-white",
       },
       size: {

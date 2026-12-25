@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { Sentence } from '@/types';
 import { checkParagraph, groupParagraphs, type ParagraphCheck } from '@/lib/paragraph-dictation';
 import { playRange, playRangeStore } from '@/lib/lesson-session';
+import { Button } from '@/components/ui/button';
 
 /**
  * Paragraph dictation (N7): play a few sentences in one go, write them all in one
@@ -33,9 +34,9 @@ export function ParagraphDictation({ transcript }: { transcript: Sentence[] }) {
   return (
     <div className="space-y-4 p-1">
       <div className="flex items-center gap-4 text-sm">
-        <button type="button" onClick={play} className="rounded-lg bg-gray-100 px-3 py-1.5 font-medium text-gray-900 hover:bg-white">
+        <Button onClick={play} className="px-3">
           Play part
-        </button>
+        </Button>
         <span className="text-gray-500 tabular-nums">
           Part {part + 1} of {groups.length} · {group.length} sentences
         </span>

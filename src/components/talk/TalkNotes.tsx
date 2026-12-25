@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 
 import { TalkSayCheck } from '@/components/talk/TalkSayCheck';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { checkParagraph, type ParagraphCheck } from '@/lib/paragraph-dictation';
 import { progressId } from '@/lib/talk/phrase-stage';
 import { speak } from '@/lib/talk/speak';
@@ -47,7 +49,7 @@ export function TalkNotes({ session, phrases, onWrap }: Props) {
   }, [session.id]);
 
   if (session.turns.length === 0) return null;
-  if (error) return <p className="text-sm text-red-400">{error}</p>;
+  if (error) return <Notice className="text-sm">{error}</Notice>;
   if (!wrap) return <p className="breathe text-sm text-gray-500">Making your notes…</p>;
 
   const byId = new Map(phrases.map((p) => [p.id, p.text]));
@@ -148,16 +150,15 @@ function ClosingDrill({ picks }: { picks: TalkWrap['closingPicks'] }) {
               <button type="button" onClick={() => speak(pick.target)} className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-100">
                 <Volume2 className="h-3.5 w-3.5" /> Play
               </button>
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   setResult(null);
                   setI(i + 1);
                 }}
-                className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-900 hover:bg-white"
+                className="px-3"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </>
         )}

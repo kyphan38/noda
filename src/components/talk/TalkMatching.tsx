@@ -110,7 +110,7 @@ function Round({ items, onMiss, onDone }: { items: TalkPhrase[]; onMiss: (id: st
               matched.has(p.id)
                 ? 'border-gray-800 text-gray-600'
                 : wrong === p.id
-                  ? 'border-red-400 text-red-400'
+                  ? 'border-gray-500 text-gray-500 line-through'
                   : 'border-gray-800 text-gray-300 hover:border-gray-600'
             }`}
           >

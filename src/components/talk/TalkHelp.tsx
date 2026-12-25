@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 import type { TalkHint } from '@/lib/db';
 import { getTalkStore } from '@/lib/talk/store';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 
 /** Hint level 2: type the idea in simple words, get chunks to build the answer. Never a full answer. */
 export function TalkHelp({ topicId, aiLine }: { topicId: string; aiLine: string }) {
@@ -39,11 +41,11 @@ export function TalkHelp({ topicId, aiLine }: { topicId: string; aiLine: string 
           placeholder="Your idea in simple words"
           className="min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 py-1.5 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
         />
-        <button type="submit" disabled={busy} className="rounded-lg border border-gray-700 px-3 text-sm text-gray-300 hover:text-gray-100 disabled:cursor-wait">
+        <Button type="submit" disabled={busy} variant="quiet" className="h-auto px-3">
           {busy ? '…' : 'Get words'}
-        </button>
+        </Button>
       </form>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       {hints && (
         <ul className="space-y-1">
           {hints.map((h) => (

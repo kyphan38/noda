@@ -5,6 +5,9 @@ import { Mic, Square } from 'lucide-react';
 
 import { useListen } from '@/hooks/useListen';
 import { checkParagraph, type ParagraphCheck } from '@/lib/paragraph-dictation';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { MicButton, RecordButton } from '@/components/talk/MicButton';
 
 /** Pinned to the bottom of the screen, above the iPhone home bar. */
 const PINNED = 'sticky bottom-0 z-10 mt-auto -mx-4 border-t border-gray-800 bg-[var(--background)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]';
@@ -30,17 +33,7 @@ export function TalkAnswerBar({ recording, busy, checking, seconds, timeUp, erro
   const status = checking ? 'Checking your answer…' : timeUp ? 'Time is up · tap to send' : recording ? `${seconds}s · tap to send` : 'Tap to answer';
   return (
     <div className={`${PINNED} flex flex-col items-center gap-1.5`}>
-      <button
-        type="button"
-        aria-label={recording ? 'Stop and send' : 'Answer'}
-        disabled={busy}
-        onClick={onToggle}
-        className={`flex h-14 w-14 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
-          recording ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-gray-100 text-gray-900 hover:bg-white'
-        }`}
-      >
-        {recording ? <Square className="h-5 w-5" /> : <Mic className="h-6 w-6" />}
-      </button>
+      <RecordButton recording={recording} aria-label={recording ? 'Stop and send' : 'Answer'} disabled={busy} onClick={onToggle} />
       <p className="text-xs text-gray-500">
         {checking ? <span className="breathe">{status}</span> : status}
         {fine && !checking && <Kbd k="Space" />}
@@ -50,7 +43,7 @@ export function TalkAnswerBar({ recording, busy, checking, seconds, timeUp, erro
           Cancel{fine && <Kbd k="Esc" />}
         </button>
       )}
-      {error && <p className="text-center text-xs text-red-400">{error}</p>}
+      {error && <Notice className="text-center">{error}</Notice>}
       {onResend && !recording && !checking && (
         <button type="button" onClick={onResend} className="text-xs font-medium text-gray-300 hover:text-gray-100 active:text-gray-100">
           Send again
@@ -90,7 +83,7 @@ export function TalkReviewBar({ target, nextLabel, fine, onTry, onNext, onScore 
   return (
     <div className={`${PINNED} space-y-2`}>
       {rec.status !== 'idle' && <p className="text-xs text-gray-500">{rec.status === 'listening' ? 'Say the Natural version… tap the mic again when done.' : 'Checking…'}</p>}
-      {reason && <p className="text-xs text-red-400">{reason}</p>}
+      {reason && <Notice>{reason}</Notice>}
       {result && rec.status === 'idle' && !reason && (
         <p className="text-sm leading-relaxed">
           {result.marks.map((m, i) => (
@@ -106,19 +99,11 @@ export function TalkReviewBar({ target, nextLabel, fine, onTry, onNext, onScore 
         <button type="button" onClick={onTry} className="px-2 py-2 text-sm text-gray-400 hover:text-gray-100">
           Try again{fine && <Kbd k="R" />}
         </button>
-        <button
-          type="button"
-          aria-label={rec.status === 'listening' ? 'Stop' : 'Say it again'}
-          disabled={rec.status === 'checking'}
-          onClick={() => (rec.status === 'listening' ? rec.stop() : void say())}
-          className={`rounded-full p-2.5 disabled:opacity-50 ${rec.status === 'listening' ? 'bg-red-500 text-white' : 'text-gray-300 hover:text-gray-100'}`}
-        >
-          <Mic className="h-5 w-5" />
-        </button>
-        <button type="button" onClick={onNext} className="flex-1 rounded-full bg-gray-100 py-2.5 text-sm font-medium text-gray-900 hover:bg-white">
+        <MicButton status={rec.status} label="Say it again" onStart={() => void say()} onStop={rec.stop} className="h-10 rounded-full" />
+        <Button onClick={onNext} className="flex-1 rounded-full h-10">
           {nextLabel}
           {fine && <Kbd k="Enter" />}
-        </button>
+        </Button>
       </div>
     </div>
   );

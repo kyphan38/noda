@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, type RefObject } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { PanelLeft, Trash2, MoreVertical, Edit2, RotateCcw, MessageSquareQuote } from 'lucide-react';
 import type { AppMode, LessonItem, Sentence } from '@/types';
 import { LessonTalkModal } from '@/components/LessonTalkModal';
+import { Menu, MenuItem } from '@/components/ui/menu';
 import { cn } from '@/lib/utils';
 import { LESSON_MODES } from '@/constants';
 import { useIndicator } from '@/hooks/useIndicator';
@@ -51,7 +52,6 @@ export interface AppHeaderProps {
   onModeChange: (mode: AppMode) => void | Promise<void>;
   headerItemMenuOpen: boolean;
   setHeaderItemMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  headerMenuRef: RefObject<HTMLDivElement | null>;
   onRenameCurrent: () => void;
   onDeleteCurrent: () => void;
   /** Share of the lesson done in the current tab; null in listen. */
@@ -71,7 +71,6 @@ export function AppHeader({
   onModeChange,
   headerItemMenuOpen,
   setHeaderItemMenuOpen,
-  headerMenuRef,
   onRenameCurrent,
   onDeleteCurrent,
   modeProgress,
@@ -79,6 +78,8 @@ export function AppHeader({
   transcript = [],
 }: AppHeaderProps) {
   const [retellOpen, setRetellOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setHeaderItemMenuOpen(false), [setHeaderItemMenuOpen]);
   const modeLabel = LESSON_MODES.find((m) => m.mode === appMode)?.label ?? appMode;
   // On a phone the start page puts the sidebar button in its own title row.
   if (isMobile && !selectedItem) return null;
@@ -115,7 +116,6 @@ export function AppHeader({
       )}
 
       <div
-        ref={headerMenuRef}
         className={`relative z-20 flex items-center justify-end shrink-0 ${
           selectedItem ? 'w-auto min-w-[44px]' : 'md:w-[150px]'
         }`}
@@ -123,6 +123,7 @@ export function AppHeader({
         {selectedItem ? (
           <>
             <button
+              ref={menuButton}
               type="button"
               onClick={() => setHeaderItemMenuOpen((o) => !o)}
               className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
@@ -131,46 +132,36 @@ export function AppHeader({
             >
               <MoreVertical size={22} aria-hidden />
             </button>
-            {headerItemMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 w-48 bg-gray-800 border border-gray-700 rounded-lg py-1 z-30">
-                <button
-                  type="button"
-                  onClick={onRenameCurrent}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white flex items-center gap-2"
+            <Menu open={headerItemMenuOpen} anchorRef={menuButton} onClose={closeMenu}>
+              <MenuItem
+                icon={<Edit2 size={14} aria-hidden />}
+                onClick={() => {
+                  closeMenu();
+                  onRenameCurrent();
+                }}
+              >
+                Rename
+              </MenuItem>
+              {transcript.length > 0 && (
+                <MenuItem
+                  icon={<MessageSquareQuote size={14} aria-hidden />}
+                  onClick={() => {
+                    setHeaderItemMenuOpen(false);
+                    setRetellOpen(true);
+                  }}
                 >
-                  <Edit2 size={14} aria-hidden /> Rename
-                </button>
-                {transcript.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHeaderItemMenuOpen(false);
-                      setRetellOpen(true);
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white flex items-center gap-2"
-                  >
-                    <MessageSquareQuote size={14} aria-hidden /> Speak about it
-                  </button>
-                )}
-                {onResetProgress && (
-                  <button
-                    type="button"
-                    onClick={onResetProgress}
-                    aria-label={`Reset ${appMode} progress`}
-                    className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white flex items-center gap-2"
-                  >
-                    <RotateCcw size={14} aria-hidden /> Reset {modeLabel.toLowerCase()}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={onDeleteCurrent}
-                  className="w-full text-left px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-700 hover:text-white flex items-center gap-2"
-                >
-                  <Trash2 size={14} aria-hidden /> Delete
-                </button>
-              </div>
-            )}
+                  Speak about it
+                </MenuItem>
+              )}
+              {onResetProgress && (
+                <MenuItem icon={<RotateCcw size={14} aria-hidden />} aria-label={`Reset ${appMode} progress`} onClick={onResetProgress}>
+                  Reset {modeLabel.toLowerCase()}
+                </MenuItem>
+              )}
+              <MenuItem icon={<Trash2 size={14} aria-hidden />} strong onClick={onDeleteCurrent}>
+                Delete
+              </MenuItem>
+            </Menu>
           </>
         ) : null}
       </div>

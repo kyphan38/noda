@@ -21,7 +21,7 @@ import { useResumePositionSaver } from '@/hooks/useResumePositionSaver';
 import { useLessonPlaybackLoop } from '@/hooks/useLessonPlaybackLoop';
 import { useAutoScrollActiveSentence } from '@/hooks/useAutoScrollActiveSentence';
 import { useGlobalPlaybackShortcuts } from '@/hooks/useGlobalPlaybackShortcuts';
-import { useHeaderItemMenuClickOutside } from '@/hooks/useHeaderItemMenu';
+import { useSidebarOnResize } from '@/hooks/useSidebarOnResize';
 import { useMobileViewport } from '@/hooks/use-mobile';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import { useLessonTrash } from '@/hooks/useLessonTrash';
@@ -39,7 +39,6 @@ export default function NodaApp() {
   const dismissToast = useCallback(() => setToast(null), []);
   const [trashDeleteIds, setTrashDeleteIds] = useState<string[] | null>(null);
   const [headerItemMenuOpen, setHeaderItemMenuOpen] = useState(false);
-  const headerMenuRef = useRef<HTMLDivElement | null>(null);
   const [hideCaptions, setHideCaptions] = useState(false);
   // True while LessonView's Focus Mode (expanded single-line video view) is active.
   const [pageFocusActive, setPageFocusActive] = useState(false);
@@ -166,7 +165,7 @@ export default function NodaApp() {
     [setExpandedSections]
   );
 
-  useHeaderItemMenuClickOutside(headerItemMenuOpen, setHeaderItemMenuOpen, headerMenuRef);
+  useSidebarOnResize(viewport.isMobile, viewport.decided, isSidebarOpen, setIsSidebarOpen);
 
   const { showCleanupModal, setShowCleanupModal } = useLessonCompletionModal(
     selectedItem,
@@ -350,7 +349,6 @@ export default function NodaApp() {
               onModeChange={handleModeChange}
               headerItemMenuOpen={headerItemMenuOpen}
               setHeaderItemMenuOpen={setHeaderItemMenuOpen}
-              headerMenuRef={headerMenuRef}
               onRenameCurrent={handleHeaderRenameCurrent}
               transcript={transcript}
               modeProgress={

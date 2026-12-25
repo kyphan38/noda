@@ -6,6 +6,8 @@ import { Volume2 } from 'lucide-react';
 
 import { TimedRecorder } from '@/components/talk/drills/TimedRecorder';
 import { ResendTake, useDrillTake } from '@/components/talk/drills/useDrillTake';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { useStoredState } from '@/hooks/useStoredState';
 import type { SpeechResult } from '@/lib/db';
 import { blobToBase64 } from '@/lib/speakingCheck';
@@ -63,14 +65,14 @@ export function DrillRetell({ source }: { source?: string } = {}) {
           placeholder="Paste a Slack thread, a PR description or a short article"
           className="w-full resize-y rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
         />
-        {error && <p className="text-xs text-red-400">{error}</p>}
-        <button
-          type="button"
+        {error && <Notice>{error}</Notice>}
+        <Button
           onClick={() => (text.trim().length < 40 ? setError('Paste a bit more text first.') : setStep('read'))}
-          className="w-full rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white"
+          size="lg"
+          className="w-full"
         >
           Read it
-        </button>
+        </Button>
       </div>
     );
 
@@ -80,13 +82,13 @@ export function DrillRetell({ source }: { source?: string } = {}) {
         {showText ? (
           <p className="max-h-80 overflow-y-auto overflow-x-hidden overscroll-x-none whitespace-pre-wrap rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm text-gray-200">{text}</p>
         ) : (
-          <button type="button" onClick={() => setShowText(true)} className="w-full rounded-lg border border-gray-800 py-2 text-sm text-gray-400 hover:bg-gray-100/[0.06]">
+          <Button onClick={() => setShowText(true)} variant="quiet" size="lg" className="w-full">
             Show text
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={() => setStep('speak')} className="w-full rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white">
+        <Button onClick={() => setStep('speak')} size="lg" className="w-full">
           {source ? 'Tell it' : 'Hide it and tell me'}
-        </button>
+        </Button>
       </div>
     );
 
@@ -99,7 +101,7 @@ export function DrillRetell({ source }: { source?: string } = {}) {
         ) : (
           <TimedRecorder limit={RETELL_SECONDS} busy={busy} onBlob={(b) => void take.send(b)} />
         )}
-        {error && <p className="text-center text-xs text-red-400">{error}</p>}
+        {error && <Notice className="text-center">{error}</Notice>}
       </div>
     );
 
@@ -142,17 +144,17 @@ export function DrillRetell({ source }: { source?: string } = {}) {
         </ul>
       )}
       <div className="flex gap-2">
-        <button type="button" onClick={() => setStep('speak')} className="flex-1 rounded-lg border border-gray-800 py-2 text-sm text-gray-300 hover:bg-gray-100/[0.06]">
+        <Button onClick={() => setStep('speak')} variant="quiet" size="lg" className="flex-1">
           Tell it again
-        </button>
+        </Button>
         {!source && (
-          <button
-            type="button"
+          <Button
             onClick={() => patch({ text: '', result: null, step: 'paste' })}
-            className="flex-1 rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white"
+            size="lg"
+            className="flex-1"
           >
             New text
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { canPlayLines, MissPractice, type LessonMedia } from '@/components/MissPractice';
 import { TalkWarmup } from '@/components/talk/TalkWarmup';
+import { Button } from '@/components/ui/button';
 import { pickDailyLines, dayKey } from '@/lib/daily-queue';
 import { listLessonsFirestore, listMissesFirestore, saveMissReview } from '@/lib/db';
 import { topMisses, type MissRow } from '@/lib/dictation-misses';
@@ -145,17 +146,9 @@ export function DailyView() {
             {plan.lines.length > 0 && <li className="tabular-nums">{plan.lines.length} {plan.lines.length === 1 ? 'line' : 'lines'} to hear and write</li>}
             {plan.fixes > 0 && <li className="tabular-nums">{plan.fixes} Talk {plan.fixes === 1 ? 'mistake' : 'mistakes'} to fix</li>}
           </ul>
-          <button
-            type="button"
-            onClick={start}
-            className={
-              done
-                ? 'w-full rounded-lg border border-gray-800 py-2 text-sm text-gray-300 hover:bg-gray-100/[0.06]'
-                : 'w-full rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white'
-            }
-          >
+          <Button onClick={start} variant={done ? 'quiet' : 'default'} size="lg" className="w-full">
             {done ? 'Again' : 'Start'}
-          </button>
+          </Button>
         </>
       )}
     </div>

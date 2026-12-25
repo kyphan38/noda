@@ -1,6 +1,6 @@
 # PLAN-write - noda: dọn lại khung app, rồi thêm kĩ năng Viết
 
-Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. Tiếp theo: A1.
+Viết ngày 2026-12-25. Trạng thái: **owner đã duyệt 2026-12-25**. B1 xong phần code. A1 xong. Tiếp theo: A2.
 
 Hai phần. **Thứ tự làm: B1, A1, A2, A4, B2, B3, A3**, rồi dùng thật 2 tuần. B1 đi trước vì là phần dễ sai nhất
 (AI đánh dấu có đúng không) và chưa cần UI.
@@ -95,7 +95,7 @@ Lưu ở Firestore `users/{uid}/days/{YYYY-MM-DD}`, nên máy nào cũng thấy:
 
 ## 3. Phần A: các phase
 
-### A1. Thành phần chung (không đổi luồng)
+### A1. Thành phần chung (không đổi luồng) - xong 2026-12-25
 - Làm bộ 2.3, thay từng nhóm file. Bỏ màu đỏ. Sửa 17a và nút sidebar.
 - Xong khi: không còn nút đen chép tay ngoài `ui/`, không còn `red-` trong `src`, unit và E2E qua,
   ảnh chụp trước/sau của 12 màn hình không có gì lệch ngoài ý muốn.

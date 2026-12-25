@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { TimedRecorder } from '@/components/talk/drills/TimedRecorder';
 import { ResendTake, useDrillTake } from '@/components/talk/drills/useDrillTake';
+import { Notice } from '@/components/ui/notice';
 import { blobToBase64 } from '@/lib/speakingCheck';
 import { CAPSULE_PROMPT, CAPSULE_SECONDS, capsuleDue, monthKey, roundNumbers, type TalkCapsule } from '@/lib/talk/drills';
 import { getTalkStore } from '@/lib/talk/store';
@@ -49,7 +50,7 @@ export function DrillCapsule() {
           ) : (
             <TimedRecorder limit={CAPSULE_SECONDS} busy={busy} onBlob={(b) => void take.send(b)} />
           )}
-          {error && <p className="text-center text-xs text-red-400">{error}</p>}
+          {error && <Notice className="text-center">{error}</Notice>}
         </>
       ) : (
         <p className="text-center text-sm text-gray-500">This month is saved. Come back next month.</p>

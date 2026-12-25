@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   PanelLeft,
   ChevronDown,
@@ -15,6 +14,7 @@ import { SidebarSection } from './SidebarSection';
 import { SidebarAddMenu } from './SidebarAddMenu';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import { NavBar } from '@/components/nav/AppNav';
+import { Menu, MenuItem } from '@/components/ui/menu';
 import { useDrawerSwipe } from '@/hooks/useDrawerSwipe';
 
 function TrashedItemRow({
@@ -27,41 +27,9 @@ function TrashedItemRow({
   onDeleteForever: (id: string) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
 
-  useLayoutEffect(() => {
-    if (!menuOpen || !menuBtnRef.current) {
-      setMenuPos(null);
-      return;
-    }
-    const update = () => {
-      const el = menuBtnRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      setMenuPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
-    };
-    update();
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (menuBtnRef.current?.contains(t)) return;
-      const panel = document.getElementById(`trash-row-menu-${item.id}`);
-      if (panel?.contains(t)) return;
-      setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [menuOpen, item.id]);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   return (
     <li
@@ -93,43 +61,27 @@ function TrashedItemRow({
             <MoreVertical size={14} />
           </button>
 
-          {menuOpen &&
-            menuPos &&
-            createPortal(
-              <div
-                id={`trash-row-menu-${item.id}`}
-                role="menu"
-                className="fixed w-40 bg-gray-800 border border-gray-700 rounded-lg z-[210] py-1 overflow-hidden"
-                style={{ top: menuPos.top, right: menuPos.right }}
-                onMouseDown={(e) => e.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuOpen(false);
-                    onRestoreItem(item.id);
-                  }}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-gray-700/60 hover:text-white flex items-center gap-2 transition-colors"
-                >
-                  <RotateCcw size={14} aria-hidden />
-                  Restore
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuOpen(false);
-                    onDeleteForever(item.id);
-                  }}
-                  className="w-full text-left px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-700 hover:text-white flex items-center gap-2 transition-colors"
-                >
-                  <Trash2 size={14} aria-hidden />
-                  Delete
-                </button>
-              </div>,
-              document.body
-            )}
+          <Menu open={menuOpen} anchorRef={menuBtnRef} onClose={closeMenu}>
+            <MenuItem
+              icon={<RotateCcw size={14} aria-hidden />}
+              onClick={() => {
+                setMenuOpen(false);
+                onRestoreItem(item.id);
+              }}
+            >
+              Restore
+            </MenuItem>
+            <MenuItem
+              icon={<Trash2 size={14} aria-hidden />}
+              strong
+              onClick={() => {
+                setMenuOpen(false);
+                onDeleteForever(item.id);
+              }}
+            >
+              Delete
+            </MenuItem>
+          </Menu>
         </div>
       </div>
     </li>

@@ -3,6 +3,8 @@
 import { useState } from 'react';
 
 import { findInternalData } from '@/lib/talk/internal-data';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 
 /** Your own topic. `initial` comes from a navi link; it is checked like typed text. */
 export function NewTopicForm({
@@ -75,10 +77,10 @@ export function NewTopicForm({
         </button>
       )}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-red-400">{leaks.length ? `Remove ${leaks.join(', ')} first.` : error}</span>
-        <button type="submit" disabled={busy || leaks.length > 0} className="rounded-lg bg-gray-100 font-medium text-gray-900 hover:bg-white px-3 py-1.5 text-sm disabled:opacity-50">
+        <Notice>{leaks.length ? `Remove ${leaks.join(', ')} first.` : error}</Notice>
+        <Button type="submit" disabled={busy || leaks.length > 0} className="ml-auto px-3">
           Make topic
-        </button>
+        </Button>
       </div>
     </form>
   );

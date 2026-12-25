@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { TalkSayCheck } from '@/components/talk/TalkSayCheck';
+import { Button } from '@/components/ui/button';
 import { applyWarmupAnswer, patternLabel, pickWarmup, type TalkMistake, type WarmupItem } from '@/lib/talk/mistake-bank';
 import { isPhraseSpoken, isPhraseTyped } from '@/lib/talk/phrase-check';
 import { getTalkStore } from '@/lib/talk/store';
@@ -69,22 +70,22 @@ export function TalkWarmup({ onDone, title = 'Warm-up', doneLabel = 'Start the t
         ) : (
           <>
             <p className="text-sm">
-              <span className={right ? 'text-gray-100' : 'text-red-400'}>{right ? 'Right' : 'Not quite'}</span>
+              <span className={right ? 'text-gray-100' : 'font-medium text-gray-100'}>{right ? 'Right' : 'Not quite'}</span>
               <span className="mx-2 text-gray-500">·</span>
               <span className="font-medium text-gray-100">{item.right}</span>
             </p>
             {item.why && <p className="text-xs text-gray-400">{item.why}</p>}
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setRight(null);
                 if (i + 1 < items.length) setI(i + 1);
                 else onDone();
               }}
-              className="w-full rounded-lg bg-gray-100 py-2 text-sm font-medium text-gray-900 hover:bg-white"
+              size="lg"
+              className="w-full"
             >
               {i + 1 < items.length ? 'Next' : doneLabel}
-            </button>
+            </Button>
           </>
         )}
       </div>

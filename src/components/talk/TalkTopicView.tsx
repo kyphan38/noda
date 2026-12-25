@@ -6,6 +6,7 @@ import { Star, Volume2 } from 'lucide-react';
 import { useConfirm } from '@/components/ConfirmDialog';
 import { TalkLearn } from '@/components/talk/TalkLearn';
 import { TalkSession } from '@/components/talk/TalkSession';
+import { Button } from '@/components/ui/button';
 import { useNavFocus } from '@/hooks/useNavFocus';
 import { ankiFileName, phrasesToAnki } from '@/lib/talk/anki';
 import { stageAtLeast, summarizeSets } from '@/lib/talk/phrase-stage';
@@ -113,12 +114,12 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
                     {s.learned}/{s.total} learned
                   </span>
                 </button>
-                <button type="button" onClick={() => setLearning(s.setIndex)} className="rounded-lg border border-gray-700 px-3 py-1 text-sm text-gray-300 hover:text-gray-100">
+                <Button onClick={() => setLearning(s.setIndex)} variant="quiet" className="px-3">
                   {s.learned === s.total ? 'Review' : 'Learn'}
-                </button>
-                <button type="button" onClick={() => setTalking(s.setIndex)} className="rounded-lg bg-gray-100 font-medium text-gray-900 hover:bg-white px-3 py-1 text-sm">
+                </Button>
+                <Button onClick={() => setTalking(s.setIndex)} className="px-3">
                   Talk
-                </button>
+                </Button>
               </div>
               {openSet === s.setIndex && (
                 <>
@@ -180,7 +181,7 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
               await getTalkStore().deleteTopic(topic.id).then(onDelete);
             })();
           }}
-          className="text-xs text-gray-500 hover:text-red-400"
+          className="text-xs text-gray-500 hover:text-gray-100"
         >
           Delete topic
         </button>

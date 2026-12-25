@@ -5,6 +5,8 @@ import { X } from 'lucide-react';
 
 import { capturesToNotes, cleanCapture, recentCaptures, type TalkCapture } from '@/lib/talk/capture';
 import { getTalkStore } from '@/lib/talk/store';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 
 type Props = {
   busy?: boolean;
@@ -72,11 +74,11 @@ export function TalkCaptureBox({ busy = false, onPractice }: Props) {
           placeholder="Got stuck? Note it here"
           className="min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
         />
-        <button type="submit" className="rounded-lg bg-gray-100 px-3 text-sm font-medium text-gray-900 hover:bg-white">
+        <Button type="submit" className="h-auto px-3">
           Save
-        </button>
+        </Button>
       </form>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       {rows.length > 0 && (
         <>
           <div className="flex items-center justify-between gap-3">

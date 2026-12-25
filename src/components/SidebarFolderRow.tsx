@@ -11,7 +11,7 @@ import {
   Edit2,
 } from 'lucide-react';
 import type { SidebarFolder } from '@/types';
-import { PortalMenu } from './PortalMenu';
+import { Menu, MenuItem } from '@/components/ui/menu';
 
 export function SidebarFolderRow({
   folder,
@@ -159,48 +159,43 @@ export function SidebarFolderRow({
           <MoreVertical size={14} />
         </button>
 
-        <PortalMenu
+        <Menu
           menuId={menuKey}
           open={menuOpen}
           anchorRef={menuBtnRef}
           onClose={() => setActiveMenu(null)}
         >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+          <MenuItem
+            icon={<Edit2 size={14} />}
+            onClick={() => {
               setActiveMenu(null);
               setIsRenaming(true);
             }}
-            className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white flex items-center gap-2 transition-colors"
           >
-            <Edit2 size={14} /> Rename
-          </button>
+            Rename
+          </MenuItem>
           {depth < 2 && onCreateSubfolder && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
+            <MenuItem
+              icon={<Plus size={14} />}
+              onClick={() => {
                 setActiveMenu(null);
                 void onCreateSubfolder();
               }}
-              className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white flex items-center gap-2 transition-colors"
             >
-              <Plus size={14} /> New subfolder
-            </button>
+              New subfolder
+            </MenuItem>
           )}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+          <MenuItem
+            icon={<Trash2 size={14} />}
+            strong
+            onClick={() => {
               setActiveMenu(null);
               void onDelete();
             }}
-            className="w-full text-left px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-700 hover:text-white flex items-center gap-2 transition-colors"
           >
-            <Trash2 size={14} /> Delete
-          </button>
-        </PortalMenu>
+            Delete
+          </MenuItem>
+        </Menu>
       </div>
     </div>
   );

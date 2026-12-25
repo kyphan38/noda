@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { ScoreChart } from '@/components/ScoreChart';
+import { RowList } from '@/components/ui/row';
 import { listAllSpeakingAttemptsFirestore } from '@/lib/db';
 import { dailyScores, topHabits, topWords, type Habit, type ScorePoint, type WordMiss } from '@/lib/speaking-stats';
 
@@ -43,16 +44,16 @@ export function SpeakingView() {
         {stats.habits.length === 0 ? (
           <p className="text-sm text-gray-400">Every sound habit came through so far.</p>
         ) : (
-          <ul className="divide-y divide-gray-800 rounded-xl border border-gray-800 bg-gray-900/60">
+          <RowList>
             {stats.habits.map((h) => (
-              <li key={h.label} className="flex items-baseline gap-3 px-4 py-2.5 text-sm">
+              <li key={h.label} className="flex items-baseline gap-3 px-2 py-2.5 text-sm">
                 <span className="min-w-0 flex-1 text-gray-100">{h.label}</span>
                 <span className="shrink-0 text-xs text-gray-500 tabular-nums">
                   missed {h.misses} of {h.checks}
                 </span>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
 
