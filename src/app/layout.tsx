@@ -43,7 +43,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
         />
       </head>
       <body
-        className="min-h-screen font-sans overscroll-none antialiased"
+        className="min-h-dvh font-sans overscroll-none antialiased"
         style={{backgroundColor: 'var(--background)', color: 'var(--foreground)'}}
         suppressHydrationWarning
       >

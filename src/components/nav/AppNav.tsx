@@ -68,10 +68,10 @@ export function NavBar({ onLogout }: { onLogout: () => void }) {
   );
 }
 
-/** Rail + content + bottom bar. The content scrolls on its own. */
+/** Rail + content + bottom bar, pinned to the screen so a hard swipe never moves the bar. The content scrolls on its own. */
 export function AppShell({ onLogout, children }: { onLogout: () => void; children: ReactNode }) {
   return (
-    <div className="flex h-dvh flex-col bg-gray-950 text-gray-100 md:flex-row">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-gray-950 text-gray-100 md:flex-row">
       <NavRail onLogout={onLogout} />
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
       <NavBar onLogout={onLogout} />

@@ -402,7 +402,8 @@ html {
   scroll-behavior: smooth;
   /* Vertical scroll only, never horizontal at page level. */
   overflow-x: clip;
-  overscroll-behavior-x: none;
+  /* No bounce either: the browser reads this from html, not body. */
+  overscroll-behavior: none;
   /* iOS: stop layout jumps when the keyboard opens */
   -webkit-text-size-adjust: 100%;
 }
