@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { findInternalData } from '@/lib/talk/internal-data';
 import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, scoreOf } from './marks';
 import { finishedPieces, helpOffer, ownWords, paragraphs, partAfter, pickNewer, redoOffer, waitingParts, withPrior } from './progress';
-import { joinParts, promptTextOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
+import { joinParts, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
 import { findSmells } from './smell';
 import type { Outcome, WriteCheck, WriteHelp, WriteMark, Writing } from './types';
 
@@ -155,6 +155,14 @@ describe('prompts', () => {
       for (const t of [p.situation, ...(p.facts ?? []), ...p.goals, ...p.outline, ...p.phrases]) expect(findSmells(t)).toEqual([]);
       expect(p.facts !== undefined).toBe(p.group !== 'daily');
     }
+  });
+  it('makes a task from your own line', () => {
+    const t = ownTask('Ask for Monday off', 'my-1', 'messages');
+    expect(promptTextOf(t, 1, 'Can I take Monday off?')).toContain('Ask for Monday off');
+    expect(taskOf({ promptId: 'my-1', topic: 'Ask for Monday off', kind: 'work' })).toEqual(t);
+    expect(taskOf({ promptId: 'cafe', kind: 'daily' })?.title).toBe('A place you go to often');
+    expect(taskOf({ kind: 'own' })).toBeUndefined();
+    for (const x of [...t.goals, ...t.outline]) expect(findSmells(x)).toEqual([]);
   });
   it('uses the same smell list as the server', () => {
     const app = readFileSync('src/lib/write/smell.ts', 'utf8');

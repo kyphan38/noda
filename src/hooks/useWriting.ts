@@ -15,7 +15,7 @@ const SAVE_WAIT_MS = 4000;
 
 const isEmpty = (w: Writing) => w.status === 'draft' && !w.text.trim() && !w.idea?.trim();
 /** "My text" leaves this device only with the check, and private data never does. */
-const maySave = (w: Writing) => (w.kind !== 'own' || !!w.check) && findInternalData(`${w.idea ?? ''}\n${w.text}`).length === 0;
+const maySave = (w: Writing) => (w.kind !== 'own' || !!w.check) && findInternalData(`${w.topic ?? ''}\n${w.idea ?? ''}\n${w.text}`).length === 0;
 
 /** One open piece: on this device at once, in Firestore after a short pause. */
 export function useWriting(initial: Writing) {

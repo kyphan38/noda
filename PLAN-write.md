@@ -195,6 +195,7 @@ phần lớn viết tiếng mẹ đẻ, nên chỉ dùng để xếp ưu tiên, 
 - Ở mức 1, cần 6 phần (2 đề) dễ thì app mới đề nghị lên mức.
 - App **đề nghị** lên mức khi 3 bài liền tự sửa được từ 70%, và xuống mức khi 2 bài liền dưới 40%. Bạn quyết định, app không tự đổi.
   Các ngưỡng này là phỏng đoán, chỉnh sau 2 tuần dùng thật.
+- **`Your topic`** (2026-12-25): gõ một dòng, viết theo cùng bốn mức, dàn ý chung, không tốn AI. 42 đề có sẵn chỉ đủ khoảng 6 tuần nếu viết trọn 1 đề mỗi ngày.
 - `My text` không có mức: dữ kiện là của bạn.
 - Không gọi là A2/B1/B2, vì AI chấm trình độ mỗi lần một khác.
 - Chỉ làm ở app, không đổi `writeCheck`. Trường `help: 1 | 2 | 3 | 4` trong `Writing`.

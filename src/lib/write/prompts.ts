@@ -1,7 +1,7 @@
 // noda - Write: built-in tasks. A form (say you are late, a bug ticket...) holds the goals,
 // the outline and useful phrases; its prompts are different situations for the same form.
 // Every text here goes through findSmells in a test.
-import type { WriteChannel, WriteHelp } from './types';
+import type { WriteChannel, WriteHelp, Writing } from './types';
 
 export type WriteGroup = 'daily' | 'messages' | 'tech';
 export const WRITE_GROUPS: { id: WriteGroup; label: string }[] = [
@@ -23,7 +23,7 @@ type Form = {
   channel?: WriteChannel;
   goals: string[];
   outline: [string, string, string];
-  phrases: [string, string, string];
+  phrases: string[];
   prompts: { id: string; title: string; situation: string; facts?: string[] }[];
 };
 
@@ -212,6 +212,22 @@ const FORMS: Form[] = [
 export const WRITE_PROMPTS: WritePrompt[] = FORMS.flatMap(({ id, prompts, ...form }) => prompts.map((p) => ({ ...p, ...form, form: id })));
 
 export const findPrompt = (id: string | undefined): WritePrompt | undefined => WRITE_PROMPTS.find((p) => p.id === id);
+
+/** A task from the learner's own line: a plain outline that fits most messages, and no phrases. */
+export const ownTask = (topic: string, id: string, group: WriteGroup): WritePrompt => ({
+  id,
+  form: 'own',
+  group,
+  title: topic,
+  situation: 'Your own topic.',
+  goals: ['Say the main thing first.', 'Give one real detail.', 'Leave out what the reader does not need.'],
+  outline: ['The main thing', 'One detail or the reason', 'What comes next, or how it ended'],
+  phrases: [],
+});
+
+/** The task of a piece: a built-in one, or the learner's own topic. */
+export const taskOf = (w: Pick<Writing, 'promptId' | 'topic' | 'kind'>): WritePrompt | undefined =>
+  findPrompt(w.promptId) ?? (w.topic && w.promptId ? ownTask(w.topic, w.promptId, w.kind === 'daily' ? 'daily' : 'messages') : undefined);
 
 /**
  * The task as one text: kept on the piece and sent with the check. For one small part it

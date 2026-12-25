@@ -34,6 +34,8 @@ export type Writing = {
   kind: WriteKind;
   channel?: WriteChannel;
   promptId?: string;
+  /** The learner's own topic, one line; `promptId` then starts with "my-". */
+  topic?: string;
   /** Copied, so a prompt that changes later does not spoil an old piece. */
   promptText: string;
   level: TalkLevel;

@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { scoreOf } from '@/lib/write/marks';
 import { ownWords, paragraphs, partAfter, redoOffer, withPrior } from '@/lib/write/progress';
-import { findPrompt } from '@/lib/write/prompts';
+import { taskOf } from '@/lib/write/prompts';
 import type { Writing } from '@/lib/write/types';
 
 /** The finished piece, one line of numbers, and the first version beside a rewrite. */
 export function WriteDone({ piece, before, onNext, onAgain }: { piece: Writing; before?: Writing; onNext: () => void; onAgain: (part?: number) => void }) {
   const [copied, setCopied] = useState(false);
-  const outline = findPrompt(piece.promptId)?.outline;
+  const outline = taskOf(piece)?.outline;
   const score = scoreOf(piece.results);
   const offer = redoOffer(piece);
   const next = partAfter(piece);

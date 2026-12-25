@@ -174,7 +174,7 @@ const BLOCKS: Block[] = [
   {
     title: 'Write',
     lines: [
-      'Short texts for daily life and work. Pick a category and a task. My text is for something you are really about to send.',
+      'Short texts for daily life and work. Pick a category and a task, or type your own topic in one line. My text is for something you are really about to send.',
       'Start with Small steps: a task has 3 parts, and each part is only 1 or 2 sentences. Check and fix one part, then go to the next.',
       'Then Three parts (three small boxes, one check), Whole text (one box) and Free (only the situation, hints on a tap). noda offers another one when the last pieces were easy or hard. The English level is the one from Speak.',
       'Write alone first: nothing is suggested while you type. Missing a word? Put it in Vietnamese in brackets: [bị kẹt].',

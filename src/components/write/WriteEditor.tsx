@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { findInternalData } from '@/lib/talk/internal-data';
-import { findPrompt, joinParts } from '@/lib/write/prompts';
+import { joinParts, taskOf } from '@/lib/write/prompts';
 import { findSmells, type Smell } from '@/lib/write/smell';
 import { countWords, MAX_CHARS, MIN_WORDS, PARTS, type WriteChannel, type Writing } from '@/lib/write/types';
 
@@ -40,7 +40,7 @@ type Props = { piece: Writing; watch: string | null; checking: boolean; error: s
 export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }: Props) {
   const [reading, setReading] = useState(false);
   const [met, setMet] = useState<number[]>([]);
-  const prompt = findPrompt(piece.promptId);
+  const prompt = taskOf(piece);
   const own = piece.kind === 'own';
   const small = piece.step !== undefined && prompt !== undefined;
   const inParts = piece.help === 2 && prompt !== undefined && piece.part === undefined;
@@ -53,7 +53,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
   const guided = (small || inParts) && !piece.redoOf;
   const goals = small || piece.help === 4 ? [] : (prompt?.goals ?? []);
   const words = countWords(piece.text);
-  const found = findInternalData(`${piece.idea ?? ''}\n${piece.text}`);
+  const found = findInternalData(`${piece.topic ?? ''}\n${piece.idea ?? ''}\n${piece.text}`);
   const smells = reading ? findSmells(piece.text, piece.channel === 'slack').slice(0, 3) : [];
 
   return (
@@ -77,7 +77,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
         </div>
       ) : (
         <div className="space-y-2 text-sm">
-          <p className="text-gray-300">{prompt?.situation ?? piece.promptText}</p>
+          {!piece.topic && <p className="text-gray-300">{prompt?.situation ?? piece.promptText}</p>}
           {piece.part !== undefined && <p className="font-medium text-gray-100">Write only part {piece.part + 1} again.</p>}
           {piece.help !== 4 && prompt?.facts && <Bullets items={prompt.facts} />}
           {goals.length > 0 && !reading && (
@@ -86,7 +86,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
               <Bullets items={goals} />
             </div>
           )}
-          {guided && prompt && (
+          {guided && prompt && prompt.phrases.length > 0 && (
             <div className="space-y-1 text-gray-400">
               <p className="text-xs text-gray-500">You can use</p>
               <p>{prompt.phrases.join(' · ')}</p>

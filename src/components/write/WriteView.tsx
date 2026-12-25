@@ -11,7 +11,7 @@ import { readTalkLevel } from '@/lib/talk/prefs';
 import { getTalkStore } from '@/lib/talk/store';
 import { mergeLocal } from '@/lib/write/local';
 import { finishedPieces, helpOffer, partAfter, waitingParts } from '@/lib/write/progress';
-import { findPrompt, HELP_LEVELS, promptTextOf, WRITE_GROUPS, WRITE_PROMPTS, type WriteGroup, type WritePrompt } from '@/lib/write/prompts';
+import { findPrompt, HELP_LEVELS, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS, type WriteGroup, type WritePrompt } from '@/lib/write/prompts';
 import { titleOf } from '@/lib/write/title';
 import type { WriteHelp, Writing } from '@/lib/write/types';
 
@@ -45,6 +45,7 @@ const fromPrompt = (p: WritePrompt, help: WriteHelp, part = { step: 0, prior: ''
     kind: p.group === 'daily' ? 'daily' : 'work',
     ...(p.channel ? { channel: p.channel } : {}),
     promptId: p.id,
+    ...(p.form === 'own' ? { topic: p.title } : {}),
     help,
     ...(help === 1 ? { ...part, promptText: promptTextOf(p, part.step, part.prior) } : { promptText: promptTextOf(p) }),
   });
@@ -65,6 +66,7 @@ export function WriteView() {
   const [open, setOpenState] = useState<Writing | null>(null);
   const [group, setGroup] = useState<WriteGroup>('daily');
   const [help, setHelp] = useState<WriteHelp>(1);
+  const [topic, setTopic] = useState('');
   const [all, setAll] = useState(false);
   const [watch, setWatch] = useState<string | null>(null);
 
@@ -93,7 +95,9 @@ export function WriteView() {
     let alive = true;
     void load().then((rows) => {
       if (!alive) return;
-      const prompt = findPrompt(q.get('prompt') ?? undefined);
+      const id = q.get('prompt');
+      const known = rows.find((w) => w.promptId === id);
+      const prompt = findPrompt(id ?? undefined) ?? (id && known ? taskOf(known) : undefined);
       const wanted = rows.find((w) => w.id === q.get('id')) ?? (prompt && openTask(prompt, rows, h));
       if (wanted) setOpen(wanted);
       else if (q.size > 0) setOpen(null);
@@ -113,10 +117,10 @@ export function WriteView() {
         watch={watch}
         before={pieces.find((w) => w.id === open.redoOf)}
         onAgain={(w, part) =>
-          setOpen(newPiece({ kind: w.kind, channel: w.channel, promptId: w.promptId, promptText: w.promptText, help: w.help, step: w.step, prior: w.prior, redoOf: w.id, part }))
+          setOpen(newPiece({ kind: w.kind, channel: w.channel, promptId: w.promptId, topic: w.topic, promptText: w.promptText, help: w.help, step: w.step, prior: w.prior, redoOf: w.id, part }))
         }
         onNext={(w) => {
-          const p = findPrompt(w.promptId);
+          const p = taskOf(w);
           const next = partAfter(w);
           if (p && next) setOpen(fromPrompt(p, 1, next));
         }}
@@ -184,12 +188,35 @@ export function WriteView() {
           title="Continue"
           pieces={[...drafts, ...waiting]}
           onOpen={(w) => {
-            const p = findPrompt(w.promptId);
+            const p = taskOf(w);
             if (w.status !== 'done') setOpen(w);
             else if (p) start(p);
           }}
         />
       )}
+
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const line = topic.trim().replace(/\s+/g, ' ');
+          if (!line) return;
+          setTopic('');
+          setOpen(fromPrompt(ownTask(line, `my-${Date.now().toString(36)}`, group), help));
+        }}
+      >
+        <input
+          aria-label="Your topic"
+          placeholder="Your topic, like: ask for Monday off"
+          value={topic}
+          maxLength={120}
+          onChange={(e) => setTopic(e.target.value)}
+          className="h-9 min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 text-base text-gray-100 placeholder:text-gray-500 focus:border-gray-500 focus:outline-none md:text-sm"
+        />
+        <Button type="submit" variant="quiet" size="lg" className="px-4" disabled={!topic.trim()}>
+          Start
+        </Button>
+      </form>
 
       <RowList aria-label="Tasks">
         {WRITE_PROMPTS.filter((p) => p.group === group).map((p) => (
