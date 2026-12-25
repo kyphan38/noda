@@ -8,9 +8,9 @@ import { DrillRetell } from '@/components/talk/drills/DrillRetell';
 import { Row, RowList } from '@/components/ui/row';
 
 const DRILLS = [
-  { id: '432', title: '60 · 45 · 30', hint: 'Same answer, less time each round' },
-  { id: 'retell', title: 'Read and retell', hint: 'Paste a text, then tell it' },
-  { id: 'capsule', title: 'Time Capsule', hint: 'One minute, once a month' },
+  { id: '432', title: '60 · 45 · 30', hint: 'Give the same answer 3 times: in 60, 45, then 30 seconds' },
+  { id: 'retell', title: 'Read and retell', hint: 'Paste a text, read it, then tell it from memory' },
+  { id: 'capsule', title: 'Time Capsule', hint: 'Record one minute each month and hear your progress' },
 ] as const;
 type DrillId = (typeof DRILLS)[number]['id'];
 

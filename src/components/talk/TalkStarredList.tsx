@@ -8,7 +8,7 @@ import { speak } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
 import type { TalkPhraseProgress } from '@/lib/talk/types';
 
-/** Phrases you starred as fitting you, and how far each one is. Nothing until you star one. */
+/** Phrases you kept in Speak, and how far each one is there. Nothing until you keep one. */
 export function TalkStarredList() {
   const [rows, setRows] = useState<TalkPhraseProgress[]>([]);
 
@@ -28,7 +28,7 @@ export function TalkStarredList() {
   return (
     <details className="rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-3">
       <summary className="cursor-pointer text-sm text-gray-100">
-        Starred phrases <span className="ml-1 text-xs text-gray-500 tabular-nums">{yours}/{rows.length} yours</span>
+        Kept in Speak <span className="ml-1 text-xs text-gray-500 tabular-nums">{yours}/{rows.length} yours</span>
       </summary>
       <ul className="mt-2 space-y-1">
         {rows.map((r) => (

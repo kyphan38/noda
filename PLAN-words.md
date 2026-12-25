@@ -115,6 +115,6 @@ Vì có 2 bộ, lần sai đầu không gặp lại câu cũ. Hết bộ thì t�
 
 ## Đã làm khác plan (2026-12-25)
 
-- Bộ câu hỏi chỉ tạo một lần cho mỗi từ (4 câu đúng, 4 câu sai, 4 tình huống), rồi xoay vòng. Chưa tự tạo thêm khi dùng hết.
-- Trang `Words` vẫn giữ danh sách cụm đã đánh sao của Speak ở cuối trang.
-- Từ đến từ `[tiếng Việt]` và từ cụm đánh sao không được thêm khi danh sách đã đủ 30.
+- Bộ câu hỏi tạo sẵn cho mỗi từ (4 câu đúng, 4 câu sai, 4 tình huống), rồi xoay vòng. Từ vẫn đang học sau 4 lần ôn thì tự có bộ mới, không lặp câu cũ; tạo lỗi thì giữ bộ cũ.
+- Trang `Words` vẫn giữ danh sách cụm đã đã giữ (Keep) của Speak ở cuối trang.
+- Từ đến từ `[tiếng Việt]` và từ cụm giữ trong Speak không được thêm khi danh sách đã đủ 30.

@@ -14,10 +14,15 @@ const BACK_AFTER = 2;
 /** Misses in all before noda asks if the word is worth it, and again after as many. */
 const ASK_DROP = 4;
 const MAX_MINE = 5;
+/** Reviews before a word still being learned gets new questions. Same as in functions/src/lib/wordSet.ts. */
+export const FRESH_AFTER = 4;
 
 export type Patch = Partial<VocabWord>;
 
 export const isLearning = (w: VocabWord) => w.step < YOURS;
+
+/** No questions yet, or all of them were asked: a hard word must not be answered from memory. */
+export const needsSet = (w: VocabWord) => isLearning(w) && (!w.set || w.asked - (w.set.from ?? 0) >= FRESH_AFTER);
 
 export const newWord = (w: Pick<VocabWord, 'id' | 'word' | 'sentence' | 'source'> & Patch, now: number): VocabWord => ({
   step: 0,

@@ -56,6 +56,7 @@ export function MissPractice({
       </div>
       {canPlayLines(lesson) ? (
         <>
+          <p className="text-sm text-gray-400">You got this line wrong in Dictation. Listen, then write the whole line.</p>
           <LineClip ref={clipRef} lesson={lesson} start={row.start} end={row.end} />
           <form
             onSubmit={(e) => {
@@ -75,7 +76,7 @@ export function MissPractice({
                   play();
                 }
               }}
-              placeholder="Type what you hear. Control plays it again."
+              placeholder="Type what you hear"
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
@@ -87,7 +88,7 @@ export function MissPractice({
                 Check
               </Button>
               <button type="button" onClick={play} className="text-gray-400 hover:text-gray-100">
-                play again
+                play again<span className="hidden text-xs text-gray-500 md:inline"> (Control)</span>
               </button>
               <button type="button" onClick={() => {
                   setShown(true);
@@ -116,6 +117,7 @@ export function MissPractice({
 function WrongWords({ check }: { check: ParagraphCheck }) {
   return (
     <p role="status" className="text-sm leading-relaxed text-gray-300">
+      <span className="block text-xs text-gray-500">Not yet. The gaps are the words you missed: listen again and fix your line.</span>
       {check.marks.map((m, i) => (
         <Fragment key={i}>
           {m.ok ? (

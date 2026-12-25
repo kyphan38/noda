@@ -7,10 +7,10 @@ import { STALL_PHRASES } from '@/lib/talk/session';
 import type { TalkPhrase } from '@/lib/talk/types';
 
 const TABS = [
-  { id: 'ideas', label: 'Ideas' },
-  { id: 'phrases', label: 'Phrases' },
-  { id: 'pause', label: 'Buy time' },
-  { id: 'help', label: 'Help' },
+  { id: 'ideas', label: 'Ideas', say: 'Things you can talk about.' },
+  { id: 'phrases', label: 'Phrases', say: 'Phrases from this set that you can use now.' },
+  { id: 'pause', label: 'Time to think', say: 'Say one of these while you think.' },
+  { id: 'help', label: 'My idea', say: 'You know what to say, but not how? Write it simply and get the words.' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -39,6 +39,7 @@ export function TalkStuckPanel({ topicId, line, ideas, phrases }: Props) {
           </button>
         ))}
       </div>
+      <p className="text-xs text-gray-500">{TABS.find((t) => t.id === tab)?.say}</p>
       {tab === 'ideas' && (
         <ul className="list-disc pl-5 text-sm text-gray-300">
           {ideas.map((i) => (

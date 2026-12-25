@@ -6,7 +6,7 @@ import type { LessonMedia } from '@/components/LineClip';
 import { OwnSentenceStep } from '@/components/words/WordSentence';
 import { Decide, Remember } from '@/components/words/WordRecall';
 import type { StepResult } from '@/components/words/WordParts';
-import { dropWord, saveWord } from '@/lib/db';
+import { dropWord, makeMissingSets, saveWord } from '@/lib/db';
 import { afterMiss, afterPass } from '@/lib/vocab/schedule';
 import { STEP_LABELS, type ReadyWord } from '@/lib/vocab/types';
 
@@ -21,7 +21,11 @@ export function WordReview({ words, media, onDone }: { words: ReadyWord[]; media
     const mine = own ? { text: own, where: 'review' as const, at: now } : undefined;
     if (pass) right.current += 1;
     // Saved at the answer, so leaving before Next loses nothing.
-    void saveWord(word.id, pass ? afterPass(word, now, mine) : afterMiss(word, now, mine)).catch((e) => console.warn('[vocab] save failed', e));
+    const patch = pass ? afterPass(word, now, mine) : afterMiss(word, now, mine);
+    void saveWord(word.id, patch)
+      // Questions used up: new ones are ready before it comes back.
+      .then(() => makeMissingSets([{ ...word, ...patch }]))
+      .catch((e) => console.warn('[vocab] save failed', e));
   };
   const next = () => (i + 1 < words.length ? setI(i + 1) : onDone(right.current));
   const Step = word.step === 0 ? Remember : word.step === 1 ? Decide : OwnSentenceStep;

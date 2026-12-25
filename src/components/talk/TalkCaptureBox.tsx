@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 
 import { capturesToNotes, cleanCapture, recentCaptures, type TalkCapture } from '@/lib/talk/capture';
 import { getTalkStore } from '@/lib/talk/store';
@@ -71,7 +70,7 @@ export function TalkCaptureBox({ busy = false, onPractice }: Props) {
             setText(e.target.value);
             setError(null);
           }}
-          placeholder="Got stuck? Note it here"
+          placeholder="What could you not say? Any language"
           className="min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
         />
         <Button type="submit" className="h-auto px-3">
@@ -96,8 +95,8 @@ export function TalkCaptureBox({ busy = false, onPractice }: Props) {
               {rows.map((r) => (
                 <li key={r.id} className={`flex items-start gap-2 text-sm ${r.usedInTopicId ? 'text-gray-600' : 'text-gray-300'}`}>
                   <span className="min-w-0 flex-1">{r.text}</span>
-                  <button type="button" aria-label={`Delete ${r.text}`} onClick={() => remove(r.id)} className="mt-0.5 text-gray-600 hover:text-gray-100">
-                    <X className="h-3.5 w-3.5" />
+                  <button type="button" aria-label={`Delete ${r.text}`} onClick={() => remove(r.id)} className="mt-0.5 text-xs text-gray-500 hover:text-gray-100">
+                    Delete
                   </button>
                 </li>
               ))}

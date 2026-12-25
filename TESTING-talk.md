@@ -58,10 +58,10 @@ then send the file back.
 
 ## 5. End of a talk
 
-- [ ] The summary shows phrases used, words per answer, words per minute and top fixes.
-- [ ] "Making your notes…" turns into **Next time**, **Missed chances**, **Better words** and **Closing drill**.
+- [ ] The summary shows phrases used, words per answer, words per minute and **Learn these first**.
+- [ ] "Making your notes…" turns into **Next time**, **Phrases you could have used**, **Better words** and **Say it better**.
 - [ ] Better words only uses words you really said.
-- [ ] Closing drill: the idea does not give the answer away. Say it, get a %.
+- [ ] Say it better: the idea does not give the answer away. Say it, get a %.
 - [ ] Open the same talk again (or reload): the notes show at once, no "Making your notes…".
 - [ ] **Your answers**: tap one to see its full review.
 
@@ -73,8 +73,8 @@ then send the file back.
 
 ## 7. Stuck box
 
-- [ ] In Speak, tap **New**, then in "Got stuck? Note it here": type a sentence you could not say (any language), **Save**.
-- [ ] **Saved (n)** opens the list. The X deletes one.
+- [ ] In Speak, tap **New topic**, then in "What could you not say? Any language": type a sentence you could not say (any language), **Save**.
+- [ ] **Saved (n)** opens the list. **Delete** removes one.
 
 ## 8. Meeting prep and stuck lines
 
@@ -85,21 +85,21 @@ then send the file back.
 
 ## 9. Quick mode, redo, this week
 
-- [ ] Before the first answer, turn on **Quick: 3 answers**. The talk shows "Turn 1/3" and ends after 3 answers.
+- [ ] Before the first answer, turn on **Short talk: 3 answers**. The talk shows "Turn 1/3" and ends after 3 answers.
 - [ ] At the end, **Talk this again** starts the same situation. After it, **Last time → now** compares the two (✓ where you did better).
 - [ ] The top of Talk shows **This week**: streak, talks, minutes, words per minute, and your most common mistakes.
 - [ ] Practice on two days in a row: the streak shows 2 days.
 
-## 10. Buy time and starred phrases
+## 10. Time to think and kept phrases
 
-- [ ] In a talk, **Buy time** shows phrases like "Let me think for a second."
+- [ ] In a talk, **Time to think** (in **Stuck?**) shows phrases like "Let me think for a second."
 - [ ] Say "uh" or "um" in an answer: the summary shows **uh/um per answer** above 0.
-- [ ] On a topic, open a set and tap the **star** on a phrase. It fills in.
-- [ ] In **Review > Starred**, it is listed with its level (Learning, Known, Used with help, Yours).
+- [ ] On a topic, open a set and tap **Keep** on a phrase. It turns into **Kept**.
+- [ ] In **Today > Words**, under **Kept in Speak**, it is listed with its level (Learning, Known, Used with help, Yours).
 
 ## 11. Help, answer order, Anki
 
-- [ ] In a talk, **Help**: type your idea in simple words, **Get words**. You get 2-3 short word groups, not a full sentence.
+- [ ] In a talk, **Stuck?** then **My idea**: type your idea in simple words, **Get words**. You get 2-3 short word groups, not a full sentence.
 - [ ] On a work topic (incident, standup), give a long answer with the main point at the end: the review shows an **order** note.
 - [ ] In an open set, **Export to Anki** downloads a .txt file. Open it: each card has the phrase in **bold** in the example.
 
@@ -123,7 +123,7 @@ then send the file back.
 
 - [ ] In an 8-answer talk: line 2 shares something and shows "Your turn: react or add your view"; line 4 shows "Your turn: ask them something".
 - [ ] Ask the partner a question in an answer: the next line answers it first.
-- [ ] **Stuck?** opens one panel with Ideas, Phrases, Buy time and Help.
+- [ ] **Stuck?** opens one panel with Ideas, Phrases, Time to think and My idea.
 - [ ] The Talk page is short: level and buttons on one line, "This week" on one line, topics in tabs. The tab you pick is remembered.
 
 ## 15. Feels like a real person
@@ -137,7 +137,7 @@ then send the file back.
 ## 16. Phone and Mac layout (new)
 
 - [ ] iPhone: Recall's mic works; after you speak you see "Heard: ..." or a reason (blocked, nothing heard). Same for the mic next to Next in a review.
-- [ ] iPhone: in a talk the mic, and in a review Try again / mic / Next, stay at the bottom without scrolling.
+- [ ] iPhone: in a talk the mic, and in a review Answer again / mic / Next, stay at the bottom without scrolling.
 - [ ] The review fits one screen: your words, Correct · Natural · Level up (Natural first), "n fixes ▸".
 - [ ] A turn with no mistakes shows "No mistakes ✓" and no Correct tab.
 - [ ] Mac: the talk is two columns; keys Space, Enter, R, 1-3 and Esc work; iPhone shows no key hints.

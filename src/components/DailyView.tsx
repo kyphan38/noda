@@ -107,5 +107,5 @@ export function DailyView({ plan, onDone }: { plan: DailyPlan; onDone: (result: 
       />
     );
 
-  return <TalkWarmup title="Fix your Talk mistakes" doneLabel="Finish" onDone={finish} />;
+  return <TalkWarmup title="Fix your mistakes" doneLabel="Finish" onDone={finish} />;
 }

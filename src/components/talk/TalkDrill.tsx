@@ -101,6 +101,7 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
 
   return (
     <form onSubmit={check} className="space-y-4 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
+      {cloze && <p className="text-xs text-gray-500">Which phrase is missing? Its meaning is under the sentence.</p>}
       {cloze ? (
         <p className="text-base leading-relaxed text-gray-100">
           {cloze.before}
@@ -108,7 +109,7 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
           {cloze.after}
         </p>
       ) : (
-        <p className="text-base text-gray-100">Say the phrase that means:</p>
+        <p className="text-base text-gray-100">Say or type the phrase that means:</p>
       )}
       <p className="text-sm text-gray-400">{phrase.meaning}</p>
 
@@ -121,7 +122,7 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
               setText(e.target.value);
               setError(null);
             }}
-            placeholder={item.kind === 'cloze' ? 'Fill the blank' : 'Type it, or tap the mic'}
+            placeholder={item.kind === 'cloze' ? 'The missing phrase' : 'Type it, or tap the mic'}
             autoComplete="off"
             spellCheck={false}
             className="min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"

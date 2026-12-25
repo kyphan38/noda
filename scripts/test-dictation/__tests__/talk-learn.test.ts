@@ -55,7 +55,7 @@ describe('TalkLearn', () => {
     // Cards: live phrases only.
     await waitFor(() => screen.getByText('wrap up'));
     expect(screen.queryByText('hidden one')).toBeNull();
-    click('Start');
+    click('Start matching');
 
     // Matching: one wrong pick, then all right.
     click('wrap up');
@@ -87,7 +87,7 @@ describe('TalkLearn', () => {
     expect(screen.getByText('Set learned: 3 phrases')).toBeTruthy();
     // 5 drills plus the one that came back after the miss.
     expect(seen).toHaveLength(6);
-    expect(screen.getByText('Hardest')).toBeTruthy();
+    expect(screen.getByText('Hardest for you (wrong answers)')).toBeTruthy();
     expect(saveStages).toHaveBeenCalledWith('t1', expect.any(Array), 'recalled', expect.any(Map));
     click('Done');
     expect(onExit).toHaveBeenCalled();
@@ -97,8 +97,8 @@ describe('TalkLearn', () => {
     states.clear();
     const props = { topic, setIndex: 0, progress: new Map(), onProgress: () => {}, onExit: () => {} };
     const first = render(createElement(TalkLearn, props));
-    await waitFor(() => screen.getByRole('button', { name: 'Start' }));
-    click('Start');
+    await waitFor(() => screen.getByRole('button', { name: 'Start matching' }));
+    click('Start matching');
     for (const [en, meaning] of [['wrap up', 'finish the last part'], ['on track', 'going as planned'], ['ship it', 'release to users']]) {
       click(en);
       click(meaning);
@@ -113,13 +113,13 @@ describe('TalkLearn', () => {
 
     // Back again: no cards, no matching, Recall at item 2 of 5.
     render(createElement(TalkLearn, props));
-    await waitFor(() => screen.getByText(/Picked up where you left off: Recall 2\/5/));
-    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+    await waitFor(() => screen.getByText(/You are back where you stopped: Recall 2\/5/));
+    expect(screen.queryByRole('button', { name: 'Start matching' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Check' })).toBeTruthy();
 
     // Start over goes back to the cards and forgets the place.
     click('Start over');
-    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start matching' })).toBeTruthy();
     await waitFor(() => expect(states.has('t1__0')).toBe(false));
   });
 
@@ -127,8 +127,8 @@ describe('TalkLearn', () => {
     states.clear();
     const props = { topic, setIndex: 0, progress: new Map(), onProgress: () => {}, onExit: () => {} };
     const first = render(createElement(TalkLearn, props));
-    await waitFor(() => screen.getByRole('button', { name: 'Start' }));
-    click('Start');
+    await waitFor(() => screen.getByRole('button', { name: 'Start matching' }));
+    click('Start matching');
     await waitFor(() => expect(states.get('t1__0')?.step).toBe('match'));
     const order = states.get('t1__0')!.matchOrder;
     first.unmount();

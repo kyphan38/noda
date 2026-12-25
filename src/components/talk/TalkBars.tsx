@@ -96,9 +96,9 @@ export function TalkReviewBar({ target, nextLabel, fine, onTry, onNext, onScore 
       )}
       <div className="flex items-center gap-2">
         <button type="button" onClick={onTry} className="px-2 py-2 text-sm text-gray-400 hover:text-gray-100">
-          Try again{fine && <Kbd k="R" />}
+          Answer again{fine && <Kbd k="R" />}
         </button>
-        <MicButton status={rec.status} label="Say it again" onStart={() => void say()} onStop={rec.stop} className="h-10 rounded-full" />
+        <MicButton status={rec.status} label="Say the Natural version" onStart={() => void say()} onStop={rec.stop} className="h-10 rounded-full" />
         <Button onClick={onNext} className="flex-1 rounded-full h-10">
           {nextLabel}
           {fine && <Kbd k="Enter" />}

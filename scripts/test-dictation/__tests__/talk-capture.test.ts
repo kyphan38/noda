@@ -33,12 +33,12 @@ describe('TalkCaptureBox', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('Type what you wanted to say.')).toBeTruthy();
 
-    fireEvent.change(screen.getByPlaceholderText('Got stuck? Note it here'), { target: { value: '  bị block bởi team khác  ' } });
+    fireEvent.change(screen.getByPlaceholderText('What could you not say? Any language'), { target: { value: '  bị block bởi team khác  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => screen.getByText('Saved (2)'));
 
     fireEvent.click(screen.getByText('Saved (2)'));
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['bị block bởi team khác', 'an older one']);
+    expect(screen.getAllByRole('listitem').map((li) => li.firstChild?.textContent)).toEqual(['bị block bởi team khác', 'an older one']);
 
     // Practice turns the unused lines (oldest first) into topic notes.
     fireEvent.click(screen.getByRole('button', { name: 'Practice these (2)' }));

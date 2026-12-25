@@ -8,7 +8,7 @@ import { getFirebaseFirestore, getFirebaseFunctions } from '@/lib/auth/firebase-
 import { findInternalData } from '@/lib/talk/internal-data';
 import { wordsUsed, type NewWord, type RealUse } from '@/lib/vocab/collect';
 import { wordId } from '@/lib/vocab/forms';
-import { afterPass, isLearning, MAX_LEARNING, newWord, type Patch } from '@/lib/vocab/schedule';
+import { afterPass, isLearning, MAX_LEARNING, needsSet, newWord, type Patch } from '@/lib/vocab/schedule';
 import type { VocabWord, WordSet, WordUse } from '@/lib/vocab/types';
 import { getCurrentUidOrThrow, stripUndefinedForFirestore } from './shared';
 
@@ -45,9 +45,9 @@ export function requestWordSet(id: string): Promise<WordSet> {
 /** Asked for on this visit: a set that keeps failing must not cost a call each time Today opens. */
 const asked = new Set<string>();
 
-/** Practice that failed earlier is made again, a few at a time, without waiting for it. */
+/** Practice that failed earlier, or whose questions are used up, is made, a few at a time, without waiting for it. */
 export function makeMissingSets(words: readonly VocabWord[]): void {
-  for (const w of words.filter((x) => !x.set && isLearning(x) && !asked.has(x.id)).slice(0, RETRY_SETS)) requestWordSet(w.id).catch((e) => console.warn('[vocab] set failed', e));
+  for (const w of words.filter((x) => needsSet(x) && !asked.has(x.id)).slice(0, RETRY_SETS)) requestWordSet(w.id).catch((e) => console.warn('[vocab] set failed', e));
 }
 
 export type KeepResult = 'kept' | 'already' | 'full' | 'refused';

@@ -16,6 +16,13 @@ export const VERSIONS: { key: VersionKey; label: string }[] = [
   { key: 'levelUp', label: 'Level up' },
 ];
 
+/** What each version is, in one line. */
+const SAY: Record<VersionKey, string> = {
+  correct: 'Your own words, with the mistakes fixed.',
+  natural: 'The same idea, the way people really say it.',
+  levelUp: 'The same idea, with richer words.',
+};
+
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, '').replace(/\s+/g, ' ').trim();
 
 type Props = {
@@ -60,7 +67,7 @@ export function TalkReviewCard({ turn, selfRepair, onChange, level, onLevel, sho
         {live === 0 && <p className="mt-1 text-xs text-gray-500">No mistakes ✓</p>}
         {!shown && (
           <p className="mt-2 text-sm text-gray-400">
-            Fix the marked parts in your head, then{' '}
+            The marked parts have a mistake. Say them the right way first, then{' '}
             <button type="button" onClick={() => setShown(true)} className="font-medium text-gray-200 hover:text-white active:text-white">
               Show answer
             </button>
@@ -90,13 +97,15 @@ export function TalkReviewCard({ turn, selfRepair, onChange, level, onLevel, sho
               <Volume2 className="h-4 w-4" />
             </button>
           </div>
+          <p className="text-xs text-gray-500">{SAY[showing]}</p>
           <p className="text-base leading-relaxed text-gray-100">{noLongDash(turn.review[showing])}</p>
-          {turn.review.structure && <p className="text-xs text-gray-400">Order: {turn.review.structure}</p>}
+          {onLevel && showing === 'natural' && <p className="text-xs text-gray-500">Now say it out loud: tap the mic below.</p>}
+          {turn.review.structure && <p className="text-xs text-gray-400">Tip: {turn.review.structure}</p>}
 
           {fixes.length > 0 && (
             <div>
               <button type="button" onClick={() => setOpenFixes((v) => !v)} className="text-xs text-gray-400 hover:text-gray-100">
-                {fixes.length} {fixes.length === 1 ? 'fix' : 'fixes'} {openFixes ? '▴' : '▸'}
+                {openFixes ? 'Hide' : 'Explain'} {fixes.length === 1 ? 'the mistake' : `the ${fixes.length} mistakes`}
               </button>
               {openFixes && (
                 <ul className="mt-2 space-y-2">

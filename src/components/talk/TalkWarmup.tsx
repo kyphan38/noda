@@ -60,13 +60,14 @@ export function TalkWarmup({ onDone, title = 'Warm-up', doneLabel = 'Start the t
           Skip
         </button>
       </div>
+      <p className="text-sm text-gray-400">You made these mistakes before, in a talk or in your writing. Say or type the right words.</p>
       <div className="space-y-3 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
         <p className="text-xs text-gray-500">{patternLabel(item.pattern)}</p>
         <p className="text-base text-gray-100">
-          Fix it: <span className="rounded-sm bg-gray-800 px-1 font-medium text-gray-100">{item.wrong}</span>
+          You said or wrote: <span className="rounded-sm bg-gray-800 px-1 font-medium text-gray-100">{item.wrong}</span>
         </p>
         {right === null ? (
-          <TalkSayCheck key={i} placeholder="Say or type the right words" onAnswer={answer} />
+          <TalkSayCheck key={i} placeholder="The right words" onAnswer={answer} />
         ) : (
           <>
             <p className="text-sm">

@@ -124,9 +124,9 @@ describe('TalkSession', () => {
     expect(screen.queryByText('the runner update')).toBeNull();
     click('Stuck?');
     expect(screen.getByText('the runner update')).toBeTruthy();
-    click('Buy time');
+    click('Time to think');
     expect(screen.getByText('Let me think for a second.')).toBeTruthy();
-    click('Help');
+    click('My idea');
     fireEvent.change(screen.getByPlaceholderText('Your idea in simple words'), { target: { value: 'builds were slow' } });
     click('Get words');
     await waitFor(() => screen.getByText('hit a bottleneck'));
@@ -140,7 +140,7 @@ describe('TalkSession', () => {
     expect(screen.getByText('I worked on the pipeline.')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Correct' }));
     expect(screen.getByText('I was working on the pipeline.')).toBeTruthy();
-    click('1 fix ▸');
+    click('Explain the mistake');
     click('I said it right');
     expect(screen.queryByText('I am working', { selector: 'mark' })).toBeNull();
     expect(saveStages).toHaveBeenCalledWith('pipeline-b2', [expect.objectContaining({ id: 'p0' })], 'prompted', expect.any(Map));
@@ -163,11 +163,11 @@ describe('TalkSession', () => {
     click('See the summary');
     expect(screen.getByText('Accuracy')).toBeTruthy();
     expect(screen.getByText('1 of 2 set phrases')).toBeTruthy();
-    expect(screen.getByText('Top fixes')).toBeTruthy();
+    expect(screen.getByText('Learn these first')).toBeTruthy();
 
     // Notes: made once, with a closing drill on the weakest answers.
     await waitFor(() => screen.getByText('Use the past tense for finished work.'));
-    expect(screen.getByText('The root cause was the runner image.')).toBeTruthy();
+    expect(screen.getByText('Better: The root cause was the runner image.')).toBeTruthy();
     expect(screen.getByText('say what you did on the pipeline')).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText('Say it the natural way'), { target: { value: 'I worked on the pipeline' } });
     click('Check');
@@ -208,13 +208,13 @@ describe('TalkSession', () => {
 
     // Try again drops the answer and asks the same line.
     await answer();
-    click('Try again');
+    click('Answer again');
     expect(screen.getByText('What happened with the builds?')).toBeTruthy();
     expect(screen.getByText('1/8')).toBeTruthy();
 
     await answer();
     click('Next');
-    click('End');
+    click('End talk');
     expect(screen.getByText('Accuracy')).toBeTruthy();
     expect(screen.getAllByText('I am working on the pipeline.')).toHaveLength(1);
   });
@@ -230,13 +230,13 @@ describe('TalkSession', () => {
     view.unmount();
 
     render(createElement(TalkSession, { topic, setIndex: 0, progress: new Map(), onProgress: () => {}, onExit: () => {} }));
-    await waitFor(() => screen.getByText('Picked up where you left off.'));
+    await waitFor(() => screen.getByText('You are back where you stopped.'));
     expect(screen.getByText('Reply 1')).toBeTruthy();
     expect(screen.getByText('2/8')).toBeTruthy();
     expect(payloads).toHaveLength(1);
 
     // New talk closes the old one and starts again from the opening.
-    click('New');
+    click('New talk');
     await waitFor(() => screen.getByText('What happened with the builds?'));
     expect([...saved.values()].filter((x) => !x.endedAt)).toHaveLength(1);
   });
@@ -255,7 +255,7 @@ describe('TalkSession', () => {
     render(createElement(TalkSession, { topic, setIndex: 0, progress: new Map(), onProgress: () => {}, onExit: () => {} }));
     await waitFor(() => screen.getByText('I fixed bug'));
     expect(screen.queryByRole('button', { name: 'Answer' })).toBeNull();
-    fireEvent.change(screen.getByPlaceholderText('Say or type the right words'), { target: { value: 'I fixed the bug' } });
+    fireEvent.change(screen.getByPlaceholderText('The right words'), { target: { value: 'I fixed the bug' } });
     click('Check');
     expect(screen.getByText('Right')).toBeTruthy();
     expect(mistakes.get('article')?.cleanStreak).toBe(1);
@@ -269,7 +269,7 @@ describe('TalkSession', () => {
     payloads.length = 0;
     render(createElement(TalkSession, { topic, setIndex: 0, progress: new Map(), onProgress: () => {}, onExit: () => {} }));
     await waitFor(() => screen.getByRole('button', { name: 'Answer' }));
-    click('Quick: 3 answers');
+    click('Short talk: 3 answers');
     expect(screen.getByText('1/3')).toBeTruthy();
     for (let i = 1; i <= 2; i++) {
       await answer();

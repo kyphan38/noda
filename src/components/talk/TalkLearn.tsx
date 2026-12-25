@@ -106,7 +106,7 @@ export function TalkLearn({ topic, setIndex, progress, onProgress, onExit }: Pro
       {!loaded && <p className="breathe text-sm text-gray-500">Loading…</p>}
       {loaded && resume && step !== 'done' && step !== 'cards' && (
         <p className="text-xs text-gray-500">
-          Picked up where you left off: {stateLabel(resume, matchingRounds(phrases).length)}.{' '}
+          You are back where you stopped: {stateLabel(resume, matchingRounds(phrases).length)}.{' '}
           <button type="button" onClick={startOver} className="font-medium text-gray-400 hover:text-gray-100 active:text-gray-100">
             Start over
           </button>
@@ -150,6 +150,7 @@ export function TalkLearn({ topic, setIndex, progress, onProgress, onExit }: Pro
 function Cards({ phrases, onStart }: { phrases: TalkPhrase[]; onStart: () => void }) {
   return (
     <div className="space-y-4">
+      <p className="text-sm text-gray-400">Read each phrase and listen to it. Then match the phrases to their meanings, and say them without help.</p>
       <ul className="space-y-2">
         {phrases.map((p) => (
           <li key={p.id} className="rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-3">
@@ -170,7 +171,7 @@ function Cards({ phrases, onStart }: { phrases: TalkPhrase[]; onStart: () => voi
         ))}
       </ul>
       <Button onClick={onStart} size="lg" className="w-full">
-        Start
+        Start matching
       </Button>
     </div>
   );
@@ -183,7 +184,7 @@ function Done({ phrases, misses, onAgain, onExit }: { phrases: TalkPhrase[]; mis
       <p className="text-base text-gray-100">Set learned: {phrases.length} phrases</p>
       {hard.length > 0 && (
         <div>
-          <p className="mb-1 text-xs text-gray-500">Hardest</p>
+          <p className="mb-1 text-xs text-gray-500">Hardest for you (wrong answers)</p>
           <ul className="space-y-1">
             {hard.slice(0, 5).map((p) => (
               <li key={p.id} className="text-sm text-gray-300">

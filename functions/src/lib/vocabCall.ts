@@ -14,7 +14,7 @@ const NODA_DB_ID = "(default)";
 
 export const VOCAB_OPTIONS = { region: "asia-southeast1", secrets: ["GEMINI_API_KEY", "ALLOWED_USER_UID"], timeoutSeconds: 120 };
 
-export type VocabDoc = { word: string; sentence: string; meaning?: string; set?: WordSet };
+export type VocabDoc = { word: string; sentence: string; meaning?: string; asked?: number; set?: WordSet };
 
 export async function openVocab(request: CallableRequest): Promise<{ db: Firestore; uid: string; ref: DocumentReference; doc: VocabDoc }> {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");

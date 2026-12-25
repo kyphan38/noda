@@ -38,7 +38,7 @@ export function TalkMatching({ phrases, resume, onRound, onDone }: Props) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-gray-500 tabular-nums">
-        Round {round + 1}/{rounds.length}
+        Tap a phrase, then its meaning. Round {round + 1}/{rounds.length}
       </p>
       <Round
         key={round}

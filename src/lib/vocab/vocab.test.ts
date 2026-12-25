@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { dayKey } from '@/lib/daily-queue';
 import type { Writing } from '@/lib/write/types';
-import { agreeItems, buildBlindPrompt, checkWordSource, enoughItems, parseWordSet, usesForm as serverUsesForm, WordShapeError } from '../../../functions/src/lib/wordSet';
+import { agreeItems, buildBlindPrompt, checkWordSource, buildWordSetPrompt, enoughItems, FRESH_AFTER as SERVER_FRESH_AFTER, freshSet, isUsedUp, parseWordSet, usesForm as serverUsesForm, WordShapeError } from '../../../functions/src/lib/wordSet';
 import { checkUseSentence, parseWordUse } from '../../../functions/src/lib/wordUse';
 import { decideItems, rememberCue, situationFor } from './ask';
 import { realUseInTalk, realUseInWriting, wordsMissedIn, wordsUsed } from './collect';
 import { blankOut, isTyped, sentenceWith, usesForm, wordId } from './forms';
-import { afterMiss, afterPass, askDrop, DAILY_WORDS, newWord, pickDailyWords } from './schedule';
+import { afterMiss, afterPass, askDrop, DAILY_WORDS, FRESH_AFTER, needsSet, newWord, pickDailyWords } from './schedule';
 import { YOURS, type ReadyWord, type WordSet } from './types';
 
 const DAY = 86_400_000;
@@ -151,6 +151,44 @@ describe('real use', () => {
     expect(realUseInWriting({ ...w, redoOf: 'x' })).toEqual([]);
     const marked = { ...w, check: { ...w.check!, marks: [{ at: { start: 12, end: 17 } }] } } as unknown as Writing;
     expect(used(word(), realUseInWriting(marked))).toEqual([]);
+  });
+});
+
+describe('new questions for a hard word', () => {
+  const draft: WordSet = {
+    ...SET,
+    base: 'flakey',
+    items: [1, 2, 3].flatMap((n) => [
+      { text: `New ${n} is ____ today.`, fits: true, why: 'yes' },
+      { text: `Other ${n} is ____ now.`, fits: false, why: 'broken' },
+    ]),
+    situations: ['One!', 'Five.', 'Six.'],
+  };
+
+  it('asks for them after the same number of reviews in the app and on the server', () => {
+    expect(SERVER_FRESH_AFTER).toBe(FRESH_AFTER);
+    for (const [asked, from, want] of [[3, undefined, false], [4, undefined, true], [7, 4, false], [8, 4, true]] as const) {
+      const set = { ...SET, from };
+      expect(needsSet(word({ asked, set }))).toBe(want);
+      expect(isUsedUp(set, asked)).toBe(want);
+    }
+    expect(needsSet(word({ asked: 9, step: YOURS }))).toBe(false);
+    expect(needsSet({ ...word(), set: undefined })).toBe(true);
+    expect(isUsedUp(SET, 'x')).toBe(false);
+  });
+
+  it('keeps the word and drops what was asked before', () => {
+    const got = freshSet({ ...draft, items: [...draft.items, SET.items[0], { text: 'A flakier one is ____ .', fits: true, why: '' }] }, SET);
+    expect([got.base, got.meaning]).toEqual([SET.base, SET.meaning]);
+    expect(got.items).toEqual(draft.items);
+    expect(got.situations).toEqual(['Five.', 'Six.']);
+    expect(() => freshSet(SET, SET)).toThrow(WordShapeError);
+  });
+
+  it('shows the model the old questions only when there are some', () => {
+    const src = { word: 'flaky', sentence: '' };
+    expect(buildWordSetPrompt(src, SET)).toContain('- Right 1 is ____ today.');
+    expect(buildWordSetPrompt(src)).not.toContain('by heart. Keep');
   });
 });
 

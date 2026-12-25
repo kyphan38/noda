@@ -195,7 +195,7 @@ export function TalkView() {
               }}
               className="max-md:h-9"
             >
-              New
+              New topic
             </Button>
           </div>
         </div>

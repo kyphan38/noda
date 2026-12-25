@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Star, Volume2 } from 'lucide-react';
+import { Volume2 } from 'lucide-react';
 
 import { useConfirm } from '@/components/ConfirmDialog';
 import { TalkLearn } from '@/components/talk/TalkLearn';
@@ -106,6 +106,8 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
       {progress === null ? (
         <p className="breathe text-sm text-gray-500">Loading…</p>
       ) : (
+        <>
+        <p className="text-sm text-gray-400">Learn the phrases of a set, then use them in a talk. Tap a set to see its phrases.</p>
         <ul className="space-y-3">
           {sets.map((s) => (
             <li key={s.setIndex} className="rounded-xl border border-gray-800 bg-gray-900/60">
@@ -140,11 +142,13 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
                         </span>
                         <button
                           type="button"
-                          aria-label={progress.get(p.id)?.starred ? `Unstar ${p.text}` : `Star ${p.text}`}
+                          aria-pressed={!!progress.get(p.id)?.starred}
+                          aria-label={progress.get(p.id)?.starred ? `Kept ${p.text}` : `Keep ${p.text}`}
+                          title="Keep it to practice in Review"
                           onClick={() => void toggleStar(p)}
-                          className={progress.get(p.id)?.starred ? 'text-gray-100' : 'text-gray-600 hover:text-gray-300'}
+                          className={`text-xs ${progress.get(p.id)?.starred ? 'text-gray-100' : 'text-gray-500 hover:text-gray-100'}`}
                         >
-                          <Star className="h-4 w-4" fill={progress.get(p.id)?.starred ? 'currentColor' : 'none'} />
+                          {progress.get(p.id)?.starred ? 'Kept' : 'Keep'}
                         </button>
                         <button type="button" onClick={() => void toggleRemoved(p.id, !p.removed)} className="text-xs text-gray-500 hover:text-gray-100">
                           {p.removed ? 'Bring back' : 'Hide'}
@@ -164,6 +168,7 @@ export function TalkTopicView({ topic, onBack, onChange, onDelete }: Props) {
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {topic.kind === 'custom' && (

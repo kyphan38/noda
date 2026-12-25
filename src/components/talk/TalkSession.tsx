@@ -341,19 +341,20 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
               }}
               className="hover:text-gray-100"
             >
-              New
+              New talk
             </button>
           )}
           <button type="button" onClick={endTalk} className="hover:text-gray-100">
-            End
+            End talk
           </button>
         </span>
       </div>
 
-      {resumed && <p className="text-xs text-gray-500">Picked up where you left off.</p>}
+      {resumed && <p className="text-xs text-gray-500">You are back where you stopped.</p>}
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
         <Fold label={scenario.title} open={session.turns.length === 0}>
+          <p className="mb-1">Your situation. Use these facts in your answers.</p>
           <ul className="list-disc space-y-0.5 pl-5">
             {scenario.facts.map((f) => (
               <li key={f}>{f}</li>
@@ -383,10 +384,10 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
       {session.turns.length === 0 && phase === 'answer' && (
         <div className="flex flex-wrap gap-2 text-xs">
           <Toggle on={prefs.mode === 'flow'} onClick={() => changePrefs({ mode: prefs.mode === 'flow' ? 'instant' : 'flow' })}>
-            {prefs.mode === 'flow' ? 'Flow: review at the end' : 'Review after each answer'}
+            {prefs.mode === 'flow' ? 'Show my mistakes at the end' : 'Show my mistakes after each answer'}
           </Toggle>
           <Toggle on={prefs.selfRepair} onClick={() => changePrefs({ selfRepair: !prefs.selfRepair })}>
-            Fix it yourself first
+            Let me fix them first
           </Toggle>
           <Toggle
             on={prefs.quick}
@@ -396,7 +397,7 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
               setSession({ ...session, length: quick ? QUICK_TURN_COUNT : TURN_COUNT });
             }}
           >
-            Quick: {QUICK_TURN_COUNT} answers
+            Short talk: {QUICK_TURN_COUNT} answers
           </Toggle>
         </div>
       )}
@@ -439,7 +440,7 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
         </p>
       )}
 
-      <Fold label={`Goal: use ${goal} phrases · ${Math.min(used.size, goal)}/${goal}${used.size >= goal ? ' ✓' : ''}`}>
+      <Fold label={`Goal: use ${goal} phrases from the set · ${Math.min(used.size, goal)}/${goal}${used.size >= goal ? ' ✓' : ''}`}>
         <div className="flex flex-wrap gap-1.5">
           {phrases.map((p) => (
             <span key={p.id} className={`rounded-md border px-2 py-0.5 ${used.has(p.id) ? 'border-gray-500 text-gray-100' : 'border-gray-800 text-gray-500'}`}>

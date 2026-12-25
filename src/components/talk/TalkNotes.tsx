@@ -63,12 +63,12 @@ export function TalkNotes({ session, phrases, onWrap }: Props) {
       )}
 
       {wrap.missedChances.length > 0 && (
-        <Section title="Missed chances">
+        <Section title="Phrases you could have used">
           {wrap.missedChances.map((m, i) => (
             <li key={i} className="text-sm">
               <span className="rounded bg-gray-800 px-1.5 py-0.5 text-xs text-gray-300">{byId.get(m.phraseId) ?? m.phraseId}</span>
-              <span className="mt-1 block text-gray-500">{m.said}</span>
-              <span className="block text-gray-100">{m.better}</span>
+              <span className="mt-1 block text-gray-500">You said: {m.said}</span>
+              <span className="block text-gray-100">Better: {m.better}</span>
             </li>
           ))}
         </Section>
@@ -112,9 +112,9 @@ function ClosingDrill({ picks }: { picks: TalkWrap['closingPicks'] }) {
     const avg = Math.round(scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length));
     return (
       <section className="space-y-2">
-        <h2 className="text-sm font-medium text-gray-400">Closing drill</h2>
+        <h2 className="text-sm font-medium text-gray-400">Say it better</h2>
         <p className="rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm text-gray-100">
-          Done. Average match <span className="tabular-nums">{avg}%</span>.
+          Done. You said <span className="tabular-nums">{avg}%</span> of the words in the natural versions.
         </p>
       </section>
     );
@@ -122,8 +122,9 @@ function ClosingDrill({ picks }: { picks: TalkWrap['closingPicks'] }) {
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-medium text-gray-400">
-        Closing drill <span className="ml-1 text-xs text-gray-500 tabular-nums">{i + 1}/{picks.length}</span>
+        Say it better <span className="ml-1 text-xs text-gray-500 tabular-nums">{i + 1}/{picks.length}</span>
       </h2>
+      <p className="text-sm text-gray-400">These answers were the hardest for you. Say each idea in natural English, without looking.</p>
       <div className="space-y-3 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
         <p className="text-base text-gray-100">{pick.idea}</p>
         {!result ? (

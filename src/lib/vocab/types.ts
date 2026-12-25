@@ -11,6 +11,8 @@ export type WordSet = {
   near: { word: string; line: string };
   items: WordItem[];
   situations: string[];
+  /** Reviews done when these questions were made. */
+  from?: number;
 };
 export type UseVerdict = 'good' | 'meaning' | 'partner' | 'form';
 export type WordUse = { verdict: UseVerdict; hint: string; why: string; example: string; slip: { wrong: string; right: string } | null };

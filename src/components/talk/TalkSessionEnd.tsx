@@ -49,7 +49,7 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
       </button>
       <section className="space-y-3">
         <h2 className="text-sm font-medium text-gray-400">
-          This talk <span className="ml-1 text-xs font-normal text-gray-500">{turns.length} answers · {wpm} words/min</span>
+          This talk <span className="ml-1 text-xs font-normal text-gray-500">{turns.length} {turns.length === 1 ? 'answer' : 'answers'} · {wpm} words/min</span>
         </h2>
         <ul className="space-y-2.5">
           {ratings.map((r) => (
@@ -70,7 +70,7 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
 
       {top.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-medium text-gray-400">Top fixes</h2>
+          <h2 className="text-sm font-medium text-gray-400">Learn these first</h2>
           <ul className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
             {top.map((f) => (
               <li key={`${f.turn}-${f.index}`} className="text-sm">
@@ -89,7 +89,9 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
       <TalkNotes session={session} phrases={phrases} onWrap={(wrap) => onChange({ ...session, banked: true, wrap })} />
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium text-gray-400">Your answers</h2>
+        <h2 className="text-sm font-medium text-gray-400">
+          Your answers <span className="ml-1 text-xs font-normal text-gray-500">tap one to see its review</span>
+        </h2>
         <RowList>
           {turns.map((t, i) => (
             <li key={i}>

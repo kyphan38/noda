@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Volume2, Zap } from 'lucide-react';
+import { Volume2 } from 'lucide-react';
 
 import { TalkStuckPanel } from '@/components/talk/TalkStuckPanel';
 import { speak } from '@/lib/talk/speak';
@@ -30,11 +30,7 @@ export function TalkLine({ topicId, name, text: raw, curveball, kind, ideas, hin
     <div className="space-y-2">
       <p className="text-xs text-gray-500">
         {name}
-        {curveball && (
-          <span className="ml-1.5 inline-flex items-center gap-0.5">
-            · <Zap className="h-3 w-3" /> curveball
-          </span>
-        )}
+        {curveball && ' · a surprise: they disagree or got you wrong'}
       </p>
       {showText || quiet ? <p className={`${quiet ? 'text-base' : 'text-lg'} leading-relaxed text-gray-100`}>{text}</p> : <p className="text-sm italic text-gray-500">Listen, then answer.</p>}
       {!quiet && kind && kind !== 'question' && !curveball && (
