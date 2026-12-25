@@ -128,17 +128,19 @@
   animation: breathe 3.2s ease-in-out 1.2s infinite;
 }
 
-/* Keep last: the system "reduce motion" setting turns all of it off. */
-/* Tab tap (shared/motion/tabTransition): the page crossfades, the tab bar and
-   rail stay still. Leaving is shorter than coming. */
+/* Tab tap (shared/motion/tabTransition): the new page fades in over the old one, the
+   tab bar and rail stay still. The old page stays solid below, or both are half clear
+   in the middle and the screen dips. */
 ::view-transition {
   pointer-events: none;
 }
 :root[data-vt='tab']::view-transition-old(root) {
-  animation: 120ms ease-in both vt-fade-out;
+  animation: none;
+  mix-blend-mode: normal;
 }
 :root[data-vt='tab']::view-transition-new(root) {
-  animation: 180ms var(--ease-soft) both vt-fade-in;
+  animation: 180ms ease-out both vt-fade-in;
+  mix-blend-mode: normal;
 }
 ::view-transition-group(tab-bar),
 ::view-transition-group(tab-rail),
@@ -150,17 +152,13 @@
 ::view-transition-old(tab-rail) {
   display: none;
 }
-@keyframes vt-fade-out {
-  to {
-    opacity: 0;
-  }
-}
 @keyframes vt-fade-in {
   from {
     opacity: 0;
   }
 }
 
+/* Keep after all motion: the system "reduce motion" setting turns it off. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

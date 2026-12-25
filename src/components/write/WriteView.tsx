@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Row, RowList } from '@/components/ui/row';
 import type { Watch } from '@/components/write/WriteEditor';
 import { WritePiece } from '@/components/write/WritePiece';
+import { useKept } from '@/hooks/useKept';
 import { listWritings } from '@/lib/db';
 import { patternLabel, topPattern } from '@/lib/talk/mistake-bank';
 import { readTalkLevel } from '@/lib/talk/prefs';
@@ -63,13 +64,16 @@ const select = 'min-w-0 rounded-lg border border-gray-800 bg-transparent py-1 pl
 
 /** The tasks, your own text, and what you wrote before. An open piece takes the whole page. */
 export function WriteView() {
-  const [pieces, setPieces] = useState<Writing[] | null>(null);
+  const [pieces, setPieces] = useKept<Writing[] | null>('write.pieces', null);
+  const loading = useRef<Promise<Writing[]> | null>(null);
+  /** A link to one piece: wait for it instead of showing the list first. */
+  const [linked, setLinked] = useState(false);
   const [open, setOpenState] = useState<Writing | null>(null);
-  const [group, setGroup] = useState<WriteGroup>('daily');
-  const [help, setHelp] = useState<WriteHelp>(1);
+  const [group, setGroup] = useKept<WriteGroup>('write.group', 'daily');
+  const [help, setHelp] = useKept<WriteHelp>('write.help', 1);
   const [topic, setTopic] = useState('');
   const [all, setAll] = useState(false);
-  const [watch, setWatch] = useState<Watch | null>(null);
+  const [watch, setWatch] = useKept<Watch | null>('write.watch', null);
 
   // The open piece lives in the URL (?id=), so a reload opens it again.
   const setOpen = useCallback((w: Writing | null) => {
@@ -78,7 +82,7 @@ export function WriteView() {
     document.querySelector('main')?.scrollTo(0, 0);
   }, []);
 
-  const load = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
     const [saved, bank] = await Promise.all([listWritings().catch(() => []), getTalkStore().listMistakes().catch(() => [])]);
     const top = topPattern(bank);
     const last = bank.find((m) => m.pattern === top)?.examples[0];
@@ -86,6 +90,12 @@ export function WriteView() {
     const rows = mergeLocal(saved);
     setPieces(rows);
     return rows;
+  }, [setPieces, setWatch]);
+  const load = useCallback(() => (loading.current = fetchAll()), [fetchAll]);
+
+  useLayoutEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setLinked(q.has('id') || q.has('prompt'));
   }, []);
 
   useEffect(() => {
@@ -103,13 +113,14 @@ export function WriteView() {
       const wanted = rows.find((w) => w.id === q.get('id')) ?? (prompt && openTask(prompt, rows, h));
       if (wanted) setOpen(wanted);
       else if (q.size > 0) setOpen(null);
+      setLinked(false);
     });
     return () => {
       alive = false;
     };
-  }, [load, setOpen]);
+  }, [load, setOpen, setGroup, setHelp]);
 
-  if (!pieces) return <p className="breathe text-sm text-gray-500">Loading…</p>;
+  if (!pieces || linked) return <p className="breathe text-sm text-gray-500">Loading…</p>;
 
   if (open) {
     const parts = sameText(open, pieces);
@@ -145,7 +156,9 @@ export function WriteView() {
     );
   }
 
-  const start = (p: WritePrompt) => setOpen(openTask(p, pieces, help));
+  // The list may be the kept one: open from the fresh rows, so an old copy never comes back.
+  const start = (p: WritePrompt) => void loading.current?.then((rows) => setOpen(openTask(p, rows, help)));
+  const openPiece = (w: Writing) => void loading.current?.then((rows) => setOpen(rows.find((x) => x.id === w.id) ?? w));
   const pickHelp = (h: WriteHelp) => {
     setHelp(h);
     save(HELP_KEY, String(h));
@@ -205,7 +218,7 @@ export function WriteView() {
           pieces={[...drafts, ...waiting]}
           onOpen={(w) => {
             const p = taskOf(w);
-            if (w.status !== 'done') setOpen(w);
+            if (w.status !== 'done') openPiece(w);
             else if (p) start(p);
           }}
         />
@@ -248,7 +261,7 @@ export function WriteView() {
         ))}
       </RowList>
 
-      {finished.length > 0 && <PieceList title="Your writing" pieces={all ? finished : finished.slice(0, RECENT)} onOpen={setOpen} />}
+      {finished.length > 0 && <PieceList title="Your writing" pieces={all ? finished : finished.slice(0, RECENT)} onOpen={openPiece} />}
       {!all && finished.length > RECENT && (
         <Button variant="word" size="sm" className="-ml-2.5 max-md:h-9" onClick={() => setAll(true)}>
           Show all {finished.length}

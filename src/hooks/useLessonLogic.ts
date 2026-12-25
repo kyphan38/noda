@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useKept } from '@/hooks/useKept';
 import { watchUid } from '@/lib/auth/uid-hint';
 import { AppMode, ExpandedSections } from '@/types';
 import { DEFAULT_APP_MODE, DICTATION_SAVE_DEBOUNCE_MS, SAVE_PROGRESS_DELAY_MS } from '@/constants';
@@ -43,14 +44,14 @@ export function useLessonLogic(
   const currentLessonIdRef = useRef<string | null>(null);
   const lessonLoadGenerationRef = useRef(0);
 
-  const [lessonsList, setLessonsList] = useState<LessonRow[]>([]);
+  const [lessonsList, setLessonsList] = useKept<LessonRow[]>('listen.lessons', []);
   const [isListLoading, setIsListLoading] = useState(true);
   /** True between picking a lesson and its transcript/progress being in state. */
   const [isLessonLoading, setIsLessonLoading] = useState(false);
   /** Ids of the most recently opened lessons, newest first (the snapshot is ordered by lastAccessed). */
-  const [recentLessonIds, setRecentLessonIds] = useState<string[]>([]);
+  const [recentLessonIds, setRecentLessonIds] = useKept<string[]>('listen.recent', []);
   /** Lessons worked on, then left for a week (N9), for the welcome screen. */
-  const [listenAgain, setListenAgain] = useState<string[]>([]);
+  const [listenAgain, setListenAgain] = useKept<string[]>('listen.again', []);
   const [currentLessonId, setCurrentLessonId] = useState<string | null>(null);
   /** Firebase Storage path of the loaded lesson's media (for the shadowing-pattern Cloud Function). */
   const [mediaStoragePath, setMediaStoragePath] = useState<string | null>(null);
@@ -59,7 +60,7 @@ export function useLessonLogic(
   const [lessonName, setLessonName] = useState<string>('');
   // Start closed on a phone: opening then closing it on mount slides the drawer across the screen.
   const [lessonToDelete, setLessonToDelete] = useState<string | null>(null);
-  const [expandedSections, setExpandedSections] = useState<ExpandedSections>({
+  const [expandedSections, setExpandedSections] = useKept<ExpandedSections>('listen.open', {
     lessons: true,
     trash: false,
   });
@@ -155,7 +156,7 @@ export function useLessonLogic(
       unsubAuth();
       listUnsubscribe?.();
     };
-  }, []);
+  }, [setLessonsList, setListenAgain, setRecentLessonIds]);
 
   const progressSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dictationSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

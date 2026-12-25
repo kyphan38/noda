@@ -364,7 +364,8 @@ export default function NodaApp() {
                 lessons: lessonsListEffective,
                 folders: effectiveFolders,
                 folderActions,
-                isListLoading,
+                // A kept list shows at once; the fresh one replaces it when it comes.
+                isListLoading: isListLoading && lessonsList.length === 0,
                 isMobile: viewport.isMobile,
                 recentLessons,
                 listenAgainLessons,

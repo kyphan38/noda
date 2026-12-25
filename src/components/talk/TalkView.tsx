@@ -12,6 +12,7 @@ import { Row, RowList } from '@/components/ui/row';
 import { TALK_CATEGORIES, TALK_PRESETS, presetTopicId, randomPreset, type TalkPreset } from '@/lib/talk/presets';
 import { PREFILL_EVENT, pendingStore, takePrefill } from '@/lib/talk/prefill';
 import { LEVEL_KEY, readTalkLevel } from '@/lib/talk/prefs';
+import { useKept } from '@/hooks/useKept';
 import { warmUpVoices } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
 import { TALK_LEVELS, type TalkLevel, type TalkTopic } from '@/lib/talk/types';
@@ -35,8 +36,8 @@ function newCustomId(): string {
 
 /** Topic list: built-in topics at your level, your own topics, and a form to add one. */
 export function TalkView() {
-  const [level, setLevel] = useState<TalkLevel>('B2');
-  const [saved, setSaved] = useState<TalkTopic[] | null>(null);
+  const [level, setLevel] = useKept<TalkLevel>('talk.level', 'B2');
+  const [saved, setSaved] = useKept<TalkTopic[] | null>('talk.topics', null);
   const [open, setOpenState] = useState<TalkTopic | null>(null);
   // The open topic lives in the URL (?topic=<id>), so a reload or Back opens it again.
   const setOpen = (t: TalkTopic | null) => {
@@ -46,7 +47,7 @@ export function TalkView() {
   };
   const [making, setMaking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState('Work');
+  const [tab, setTab] = useKept('talk.tab', 'Work');
   const [drilling, setDrilling] = useState(false);
   const [showNew, setShowNew] = useState(false);
   // From a navi link: a preset row to point at, or a draft for the new topic form.
@@ -94,9 +95,9 @@ export function TalkView() {
         if (t) setOpenState(t);
         else if (wanted) window.history.replaceState(null, '', window.location.pathname);
       })
-      .catch(() => setSaved([]));
+      .catch(() => setSaved((prev) => prev ?? []));
     return () => window.removeEventListener(PREFILL_EVENT, applyPrefill);
-  }, []);
+  }, [setLevel, setSaved, setTab]);
 
   useEffect(() => {
     openRef.current = open !== null;

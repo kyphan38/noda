@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useKept } from '@/hooks/useKept';
 import { watchUid } from '@/lib/auth/uid-hint';
 import {
   createSidebarFolderFirestore,
@@ -63,7 +64,7 @@ function foldersShallowEqual(a: SidebarFolder[], b: SidebarFolder[]): boolean {
 }
 
 export function useFolders(): UseFoldersResult {
-  const [folders, setFolders] = useState<SidebarFolder[]>([]);
+  const [folders, setFolders] = useKept<SidebarFolder[]>('listen.folders', []);
   const [localFolderOverrides, setLocalFolderOverrides] = useState<Record<string, FolderOverride>>({});
   const [localItemOverrides, setLocalItemOverrides] = useState<Record<string, ItemOverride>>({});
 
@@ -181,7 +182,7 @@ export function useFolders(): UseFoldersResult {
       unsubAuth();
       unsubFolders?.();
     };
-  }, []);
+  }, [setFolders]);
 
   const createFolder = useCallback<UseFoldersResult['createFolder']>(async (params) => {
     const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;

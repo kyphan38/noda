@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { LoginView } from '@/components/auth/LoginView';
 import { AppShell } from '@/components/nav/AppNav';
+import { useMobileViewport } from '@/hooks/use-mobile';
 import { useAuthGate } from '@/hooks/useAuthGate';
 
 /**
@@ -14,6 +15,8 @@ import { useAuthGate } from '@/hooks/useAuthGate';
  */
 export function AuthPage({ title, wide = false, back = false, children }: { title: string; wide?: boolean; back?: boolean; children: ReactNode }) {
   const { isMounted, authState, logout } = useAuthGate();
+  // Measured here already, so a tap on Listen does not start with an empty frame.
+  useMobileViewport();
   if (!isMounted || authState === 'loading') return null;
   if (authState !== 'authenticated') return <LoginView appName="noda" subtitle="Listen, write, then speak." />;
   return (

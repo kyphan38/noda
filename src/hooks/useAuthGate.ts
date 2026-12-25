@@ -5,6 +5,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 
 import { getFirebaseAuth } from '@/lib/auth/firebase-client';
 import { hasAllowlistConfig, isAllowedUser } from '@/lib/auth/allowed-user';
+import { clearKept } from '@/lib/kept';
 import { noSubscribe, readUidHint, writeUidHint } from '@/lib/auth/uid-hint';
 
 export type AuthState = 'loading' | 'authenticated' | 'unauthorized';
@@ -24,6 +25,7 @@ let known: AuthState | null = null;
 
 function remember(state: AuthState, set: (s: AuthState) => void) {
   known = state;
+  if (state === 'unauthorized') clearKept();
   set(state);
 }
 

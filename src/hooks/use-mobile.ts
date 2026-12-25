@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import { useKept } from '@/hooks/useKept';
+
 const MOBILE_BREAKPOINT = 768;
 const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
 
@@ -19,7 +21,7 @@ export type MobileViewportState = {
  * Single client-side measurement for desktop-only gate + listeners on resize.
  */
 export function useMobileViewport(): MobileViewportState {
-  const [state, setState] = React.useState<MobileViewportState>({
+  const [state, setState] = useKept<MobileViewportState>('viewport', {
     decided: false,
     isMobile: false,
   });
@@ -41,7 +43,7 @@ export function useMobileViewport(): MobileViewportState {
       window.removeEventListener('resize', sync);
       window.removeEventListener('orientationchange', sync);
     };
-  }, []);
+  }, [setState]);
 
   return state;
 }

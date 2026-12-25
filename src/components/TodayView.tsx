@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Row, RowList } from '@/components/ui/row';
 import { dayStreak, doneToday, nextSkill, WEEK_DOTS, weekDots, withOldTalks, type Days, type Skill } from '@/lib/days';
 import { listDays, listLessonsFirestore, listWritings, markPracticed } from '@/lib/db';
+import { useKept } from '@/hooks/useKept';
+import { keepValue } from '@/lib/kept';
 import { getTalkStore } from '@/lib/talk/store';
 import { mergeLocal } from '@/lib/write/local';
 import { reviewText, suggestLesson, suggestTalk, suggestWriting, type Suggestion } from '@/lib/today';
@@ -37,42 +39,48 @@ async function loadData(): Promise<Data> {
   const [days, lessons, topics, sessions, writings] = await Promise.all([
     listDays(now - LOOK_BACK_MS).catch((): Days => new Map()),
     listLessonsFirestore().catch(() => []),
-    store.listTopics().catch(() => []),
+    store.listTopics().catch(() => null),
     store.listSessions(now - LOOK_BACK_MS).catch(() => []),
-    listWritings().catch(() => []),
+    listWritings().catch(() => null),
   ]);
-  return { days: withOldTalks(days, sessions), now, lesson: suggestLesson(lessons), talk: suggestTalk(topics, sessions, now), write: suggestWriting(mergeLocal(writings), now) };
+  const pieces = mergeLocal(writings ?? []);
+  // Speak and Write open with these, so their first visit has no "Loading" either.
+  if (topics) keepValue('talk.topics', topics);
+  if (writings) keepValue('write.pieces', pieces);
+  return { days: withOldTalks(days, sessions), now, lesson: suggestLesson(lessons), talk: suggestTalk(topics ?? [], sessions, now), write: suggestWriting(pieces, now) };
 }
 
 /** The first page: one row for each skill, all equal, and one button for the skill practiced least. */
 export function TodayView() {
   const router = useRouter();
-  const [data, setData] = useState<Data | null>(null);
-  const [plan, setPlan] = useState<DailyPlan | null>(null);
-  const [reviewing, setReviewing] = useState(false);
+  const [data, setData] = useKept<Data | null>('today.data', null);
+  const [plan, setPlan] = useKept<DailyPlan | null>('today.plan', null);
+  /** The review that is running: a later load must not change it. */
+  const [reviewing, setReviewing] = useState<DailyPlan | null>(null);
+  const loading = useRef<Promise<DailyPlan> | null>(null);
   const [result, setResult] = useState<DailyResult | null>(null);
 
-  const load = useCallback(async () => {
-    const [d, p] = await Promise.all([loadData(), loadDailyPlan()]);
-    setData(d);
-    setPlan(p);
-  }, []);
+  const load = useCallback(() => {
+    loading.current = Promise.all([loadData(), loadDailyPlan()]).then(([d, p]) => {
+      setData(d);
+      setPlan(p);
+      return p;
+    });
+  }, [setData, setPlan]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => load(), [load]);
 
   if (!data || !plan) return <p className="breathe text-sm text-gray-500">Loading…</p>;
 
   if (reviewing)
     return (
       <DailyView
-        plan={plan}
+        plan={reviewing}
         onDone={(r) => {
           markPracticed('review', 'daily');
           setResult(r);
-          setReviewing(false);
-          void load();
+          setReviewing(null);
+          load();
         }}
       />
     );
@@ -87,7 +95,8 @@ export function TodayView() {
   const open = (skill: Skill) => {
     if (skill === 'review') {
       setResult(null);
-      setReviewing(true);
+      // Fresh, not the kept one: a line or word done a minute ago must not come again.
+      void loading.current?.then((p) => p.lines.length + p.words.length + p.fixes > 0 && setReviewing(p));
     } else router.push({ listen: data.lesson, talk: data.talk, write: data.write }[skill].href);
   };
   // On a tie, what is waiting for review comes first.
