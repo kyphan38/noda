@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { findInternalData } from '@/lib/talk/internal-data';
-import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, onlyThisSentence, scoreOf } from './marks';
+import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, onlyThisSentence, openingText, scoreOf } from './marks';
 import { finishedPieces, helpOffer, ownWords, paragraphs, partAfter, pickNewer, redoOffer, sameText, waitingParts, withPrior } from './progress';
 import { checkExtras, joinParts, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
 import { findSmells } from './smell';
@@ -84,6 +84,27 @@ describe('cards', () => {
   it('keeps new sentences, and a sentence split in two', () => {
     expect(onlyThisSentence('It broke. We fixed it.', '', ' All good now.')).toBe('It broke. We fixed it.');
     expect(onlyThisSentence('Thanks.', 'Thanks. ', ' Thanks.')).toBe('Thanks.');
+  });
+});
+
+describe('openingText', () => {
+  const open = (t: string, quote: string, right: string) => openingText(buildCards(t, check({ marks: [mark(quote, right, t, t)], gaps: [] }))[0]);
+  const NY = 'I will be around there from 28th Dec to 3rd Jan which is through The New Year.';
+  it('takes a long wrong part out and puts the caret there', () => {
+    for (const q of ['which is through The New Year.', 'which is through The New Year']) {
+      const o = open(NY, q, 'for the New Year holiday');
+      expect(o.text).toBe('I will be around there from 28th Dec to 3rd Jan .');
+      expect(o.text.slice(o.caret!)).toBe('.');
+    }
+    expect(open('It makes me feel very happy, really.', 'makes me feel very happy', 'is great')).toEqual({ text: 'It , really.', caret: 3 });
+    expect(open('In the time of last week I ran.', 'In the time of last week', 'Recently')).toEqual({ text: ' I ran.', caret: 0 });
+  });
+  it('keeps small slips, removed words and sentences with more marks', () => {
+    const t = 'I am going to solo trip there.';
+    expect(open(t, 'going to solo trip', 'going to take a solo trip')).toEqual({ text: t, caret: null });
+    expect(open(NY, 'which is through The New Year', '').caret).toBeNull();
+    expect(open('I go to office.', 'go to', 'went to the').caret).toBeNull();
+    expect(openingText(buildCards(FIRST, check())[0]).caret).toBeNull();
   });
 });
 

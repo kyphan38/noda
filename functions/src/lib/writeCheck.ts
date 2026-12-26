@@ -152,7 +152,7 @@ export function buildWriteCheckPrompt(req: WriteRequest): string {
     "   - sentence: the sentence number.",
     "   - quote: the words to fix, copied exactly. As few words as possible, but enough that they appear only once in that sentence. For a missing word, quote the words around the hole (\"to office\"). Never a whole sentence.",
     "   - right: what replaces the quote, and nothing more. Change as little as possible.",
-    "   - hint: help them find it alone, at most 12 simple words. Never give the answer. For a small word, name the choice (\"a, an or the?\").",
+    "   - hint: help them find it alone, at most 12 simple words. Never give the answer. For a small word, name the choice (\"a, an or the?\"). For a longer part, say what is wrong with it and what the new words must tell (\"Say it shorter: which holiday is in these days?\"). Never ask how people usually say or describe something: that does not help.",
     "   - why: the reason, at most 15 simple words.",
     `   - pattern: one of ${WRITE_PATTERNS.join(", ")}. spelling: a word written with wrong letters. run_on: two sentences stuck together. linking: a wrong or missing joining word (but, so, because, then), or a word repeated so often that it disturbs. register: wrong tone for this kind of text.`,
     req.watch ? `   - This learner often makes this mistake: ${req.watch}. Look for it first, but mark it only where it is really wrong.` : "",

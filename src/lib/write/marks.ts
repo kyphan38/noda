@@ -46,6 +46,36 @@ export function answerFor(card: Card): string {
   return out.replace(/ {2,}/g, ' ').replace(/ ([.,!?;:])/g, '$1').trim();
 }
 
+/** A wrong part this long is said again in new words, so the box opens without it. */
+const LONG_PART = 3;
+
+export type Opening = { text: string; caret: number | null };
+
+/**
+ * What the box holds at the start. One long wrong part is taken out, with the caret in its
+ * place. A small slip inside a long quote ("going to solo trip"), or more than one mark,
+ * stays: retyping good words teaches nothing, and a sentence full of holes is hard to read.
+ */
+export function openingText(card: Card): Opening {
+  const whole = { text: card.text, caret: null };
+  if (card.marks.length !== 1 || card.gaps.length > 0) return whole;
+  const [m] = card.marks;
+  const start = m.at.start - card.sentence.start;
+  const end = m.at.end - card.sentence.start;
+  const words = (s: string) => (s.toLowerCase().replace(/[\u2018\u2019]/g, "'").match(TOKEN) ?? []).filter(isWord);
+  const quote = words(card.text.slice(start, end));
+  const right = words(m.right);
+  const lost = quote.filter((w) => !right.includes(w)).length;
+  if (quote.length < LONG_PART || right.length === 0 || lost < 2) return whole;
+  const before = card.text.slice(0, start).trimEnd();
+  // The sign that ends the sentence stays, also when it was marked with the words.
+  const sign = /[.!?]+$/.exec(card.text.slice(start, end))?.[0] ?? '';
+  const after = sign + card.text.slice(end).trimStart();
+  const left = before ? `${before} ` : '';
+  const tail = after && !/^[.,!?;:]/.test(after) ? ` ${after}` : after;
+  return { text: left + tail, caret: left.length };
+}
+
 const TOKEN = /[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*|[^\s\p{L}\p{N}]/gu;
 const isWord = (t: string) => /[\p{L}\p{N}]/u.test(t);
 

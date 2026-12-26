@@ -194,7 +194,7 @@ const BLOCKS: Block[] = [
       'Write alone first: nothing is suggested while you type. Don\'t know a word? Write it in Vietnamese inside [ ], like: My laptop is [bị kẹt]. The check gives you the English word (stuck). When you finish, that word goes to your words.',
       'Your most common mistake is above the box, with your last example. The check looks for it first.',
       'From Three parts on, you read your text once more and tick the goals before the check. It may also point out words that sound like AI.',
-      'The check marks at most 6 places. Fix each sentence yourself first. Show the answer gives it; then you write that sentence once from memory.',
+      'The check marks at most 6 places. Fix each sentence yourself first. When a longer part does not sound right, the box opens without it, so you can say it in another way. Show the answer gives it; then you write that sentence once from memory.',
       'A different fix can be fine too: Keep mine.',
       'Goals: after your fixes you see what the text had to do, each Done or Missing, with a question to help you add it. It also tells you when a day, name or number is not the one in the task. In Small steps this comes with part 3, for the whole text.',
       'The last version is yours to change. It may ask for a detail only you know; you can add it to the text or leave it. noda never writes the whole text for you.',

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { fieldClass, plainTyping } from '@/components/write/WriteEditor';
-import { answerFor, gapLeft, judgeCard, markedPieces, type Card, type Verdict } from '@/lib/write/marks';
+import { answerFor, gapLeft, judgeCard, markedPieces, openingText, type Card, type Verdict } from '@/lib/write/marks';
 import type { CardResult, Outcome } from '@/lib/write/types';
 
 type Props = {
@@ -24,22 +24,35 @@ type Step = 'fix' | 'answer' | 'memory' | 'end';
 /** One sentence to fix: hints first, the answer only after a try or on Show. */
 export function WriteCards({ card, at, total, more, free, onDone }: Props) {
   const [step, setStep] = useState<Step>('fix');
-  const [text, setText] = useState(card.text);
+  // On Free the place is not shown, so nothing is taken out.
+  const [opening] = useState(() => (free ? { text: card.text, caret: null } : openingText(card)));
+  const cut = opening.caret !== null;
+  const [text, setText] = useState(opening.text);
   const [mine, setMine] = useState(card.text);
   const [verdicts, setVerdicts] = useState<Verdict[]>([]);
   const [hints, setHints] = useState(!free);
   const [note, setNote] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const answer = answerFor(card);
+  const untouched = cut && text.trim() === opening.text.trim();
+  /** Puts the caret in the empty place: a tap on a phone lands anywhere. */
+  const toGap = () => {
+    if (step === 'fix' && untouched) field.current?.setSelectionRange(opening.caret, opening.caret);
+  };
   /** To read only: with the English words in place of the [brackets]. */
   const shown = card.gaps.reduce((s, g) => s.replace(`[${g.vi}]`, g.en), answer);
 
   useEffect(() => {
     if (step === 'memory') field.current?.focus();
-  }, [step]);
+    if (step === 'fix' && opening.caret !== null) {
+      field.current?.focus();
+      field.current?.setSelectionRange(opening.caret, opening.caret);
+    }
+  }, [step, opening]);
 
   const first = (v: Verdict): Outcome => (v === 'right' ? 'self' : v === 'other' ? 'kept' : 'skipped');
   const tryIt = () => {
+    if (untouched) return setNote('Write the missing part first.');
     if (gapLeft(card, text)) return setNote('Write the words in [brackets] in English.');
     const v = judgeCard(card, text);
     if (v.every((x) => x === 'right')) return onDone({ text: text.trim(), outcomes: v.map(first) });
@@ -50,7 +63,8 @@ export function WriteCards({ card, at, total, more, free, onDone }: Props) {
   };
   const show = () => {
     setVerdicts(card.marks.map(() => 'same'));
-    setMine(text);
+    // Nothing written yet: Skip must keep the sentence, not the one with a hole.
+    setMine(untouched ? card.text : text);
     setNote(null);
     setStep('answer');
   };
@@ -88,7 +102,9 @@ export function WriteCards({ card, at, total, more, free, onDone }: Props) {
         <p className="text-sm text-gray-300">
           {card.marks.length === 0
             ? 'Write the sentence again in the box, with the English word.'
-            : hints
+            : cut
+              ? 'The gray words do not sound right. We took them out of the box. Say that part in another way.'
+              : hints
               ? 'The gray words have a mistake. Fix them in the box yourself first.'
               : 'There is a mistake in this sentence. Fix it in the box yourself first.'}
         </p>
@@ -160,6 +176,7 @@ export function WriteCards({ card, at, total, more, free, onDone }: Props) {
           aria-label="Your sentence"
           rows={3}
           value={text}
+          onClick={toGap}
           onChange={(e) => setText(e.target.value)}
           {...plainTyping}
           className={`${fieldClass} field-sizing-content resize-none`}
