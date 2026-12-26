@@ -131,6 +131,39 @@ export const gapLeft = (card: Card, edited: string) => {
   return card.gaps.some((g) => key(edited).replace(/\[ /g, '[').replace(/ \]/g, ']').includes(`[${key(g.vi)}]`));
 };
 
+/** Sentences with their place and their plain words. */
+function sentencesOf(s: string) {
+  return [...s.matchAll(/[^\n]+?(?:[.!?]+["')\]]*(?=\s|$)|(?=\n|$))/g)]
+    .map((m) => ({ start: m.index, end: m.index + m[0].length, words: (m[0].toLowerCase().replace(/[\u2018\u2019]/g, "'").match(TOKEN) ?? []).filter(isWord).join(' ') }))
+    .filter((x) => x.words);
+}
+
+/**
+ * A fixed sentence without the neighbours typed along with it. The box asks for one sentence,
+ * but writing the whole text again is natural, and `assemble` puts the neighbours back.
+ */
+export function onlyThisSentence(fixed: string, before: string, after: string): string {
+  const parts = sentencesOf(fixed);
+  const prev = sentencesOf(before);
+  const next = sentencesOf(after);
+  const same = (a: { words: string }[], b: { words: string }[]) => a.every((x, i) => x.words === b[i].words);
+  let from = 0;
+  let to = parts.length;
+  for (let n = Math.min(to - 1, next.length); n > 0; n--) {
+    if (same(parts.slice(to - n), next.slice(0, n))) {
+      to -= n;
+      break;
+    }
+  }
+  for (let n = Math.min(to - 1, prev.length); n > 0; n--) {
+    if (same(parts.slice(0, n), prev.slice(-n))) {
+      from = n;
+      break;
+    }
+  }
+  return from === 0 && to === parts.length ? fixed : fixed.slice(parts[from].start, parts[to - 1].end).trim();
+}
+
 /** The piece with every finished card in place. */
 export function assemble(first: string, cards: Card[], results: readonly CardResult[]): string {
   let out = '';
@@ -138,7 +171,10 @@ export function assemble(first: string, cards: Card[], results: readonly CardRes
   cards.forEach((c, i) => {
     const r = results[i];
     if (!r) return;
-    out += first.slice(from, c.sentence.start) + r.text;
+    out += first.slice(from, c.sentence.start);
+    // The neighbours as first written, or as already fixed in the cards before.
+    const alone = onlyThisSentence(r.text, first.slice(0, c.sentence.start), first.slice(c.sentence.end));
+    out += onlyThisSentence(alone, out, '');
     from = c.sentence.end;
   });
   return out + first.slice(from);

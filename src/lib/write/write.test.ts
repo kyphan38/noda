@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { findInternalData } from '@/lib/talk/internal-data';
-import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, scoreOf } from './marks';
+import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, onlyThisSentence, scoreOf } from './marks';
 import { finishedPieces, helpOffer, ownWords, paragraphs, partAfter, pickNewer, redoOffer, sameText, waitingParts, withPrior } from './progress';
 import { checkExtras, joinParts, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
 import { findSmells } from './smell';
@@ -67,6 +67,23 @@ describe('cards', () => {
     expect(assemble(FIRST, cards, r)).toBe('I went in. It is stuck.\nAll good now.');
     expect(assemble(FIRST, cards, r.slice(0, 1))).toBe(`I went in. ${S2}\nAll good now.`);
     expect(assemble(FIRST, cards, [])).toBe(FIRST);
+  });
+  it('does not repeat a neighbour typed along with the sentence', () => {
+    const t = 'Hey bro, I am going to solo trip to your hometown (Buôn Mê Thuột) next week to unwind. Will you be there?';
+    const s1 = t.slice(0, t.indexOf(' Will'));
+    const one = buildCards(t, check({ marks: [mark('going to solo trip', 'going to take a solo trip', s1, t)], gaps: [] }));
+    const right = t.replace('to solo', 'to take a solo');
+    expect(assemble(t, one, [{ text: right, outcomes: ['self'] }])).toBe(right);
+    expect(assemble(t, one, [{ text: right.replace(' Will you be there?', ''), outcomes: ['self'] }])).toBe(right);
+  });
+  it('drops the neighbours on both sides, as first written or as already fixed', () => {
+    const r = [{ text: 'I went in.', outcomes: [] }, { text: 'I went in. It is stuck. all good now', outcomes: [] }];
+    expect(assemble(FIRST, cards, r)).toBe('I went in. It is stuck.\nAll good now.');
+    expect(onlyThisSentence(`${S1} It is stuck.`, `${S1} `, '')).toBe('It is stuck.');
+  });
+  it('keeps new sentences, and a sentence split in two', () => {
+    expect(onlyThisSentence('It broke. We fixed it.', '', ' All good now.')).toBe('It broke. We fixed it.');
+    expect(onlyThisSentence('Thanks.', 'Thanks. ', ' Thanks.')).toBe('Thanks.');
   });
 });
 

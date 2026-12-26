@@ -12,6 +12,8 @@ type Props = {
   card: Card;
   at: number;
   total: number;
+  /** The text has other sentences too. */
+  more: boolean;
   /** Free level: only the sentence is given, the place and the hint come on a tap. */
   free: boolean;
   onDone: (r: CardResult) => void;
@@ -20,7 +22,7 @@ type Props = {
 type Step = 'fix' | 'answer' | 'memory' | 'end';
 
 /** One sentence to fix: hints first, the answer only after a try or on Show. */
-export function WriteCards({ card, at, total, free, onDone }: Props) {
+export function WriteCards({ card, at, total, more, free, onDone }: Props) {
   const [step, setStep] = useState<Step>('fix');
   const [text, setText] = useState(card.text);
   const [mine, setMine] = useState(card.text);
@@ -148,6 +150,8 @@ export function WriteCards({ card, at, total, free, onDone }: Props) {
       )}
 
       {step === 'memory' && <p className="text-sm text-gray-400">The answer is hidden now. Write the sentence once from memory, so it stays with you.</p>}
+
+      {more && (step === 'fix' || step === 'memory') && <p className="text-xs text-gray-500">Write only this sentence. The rest of your text stays as it is.</p>}
 
       {(step === 'fix' || step === 'memory') && (
         <textarea

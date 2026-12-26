@@ -64,7 +64,7 @@ export function WritePiece({ initial, watch, before, parts, onAgain, onNext, onP
 
       {piece.status === 'draft' && <WriteEditor piece={piece} watch={watch} checking={checking} error={error} onChange={change} onCheck={() => void check()} />}
       {piece.status === 'checked' && results.length < cards.length && (
-        <WriteCards key={results.length} card={cards[results.length]} at={results.length} total={cards.length} free={piece.help === 4} onDone={finishCard} />
+        <WriteCards key={results.length} card={cards[results.length]} at={results.length} total={cards.length} more={cards[results.length].text.length < piece.first!.trim().length} free={piece.help === 4} onDone={finishCard} />
       )}
       {piece.status === 'checked' && results.length >= cards.length && (
         <WriteFinal piece={piece} onChange={change} onFinish={() => change({ status: 'done', doneAt: Date.now() })} />
