@@ -3,13 +3,14 @@
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { WriteRemember } from '@/components/write/WriteRemember';
 import { scoreOf } from '@/lib/write/marks';
 import { ownWords, paragraphs, partAfter, redoOffer, withPrior } from '@/lib/write/progress';
 import { taskOf } from '@/lib/write/prompts';
 import type { Writing } from '@/lib/write/types';
 
 /** The finished piece, one line of numbers, and the first version beside a rewrite. */
-export function WriteDone({ piece, before, onNext, onAgain }: { piece: Writing; before?: Writing; onNext: () => void; onAgain: (part?: number) => void }) {
+export function WriteDone({ piece, before, parts, onNext, onAgain }: { piece: Writing; before?: Writing; /** This part and the ones before it. */ parts: Writing[]; onNext: () => void; onAgain: (part?: number) => void }) {
   const [copied, setCopied] = useState(false);
   const outline = taskOf(piece)?.outline;
   const score = scoreOf(piece.results);
@@ -72,6 +73,7 @@ export function WriteDone({ piece, before, onNext, onAgain }: { piece: Writing; 
         </Button>
       </div>
       {offer && <p className="text-xs text-gray-500">{offer.part === undefined ? 'From an empty box, to see what stayed with you.' : `Only part ${offer.part + 1}, from an empty box.`}</p>}
+      <WriteRemember parts={parts} />
     </div>
   );
 }

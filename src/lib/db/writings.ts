@@ -3,16 +3,18 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 
-import { WRITE_CHECK_FUNCTION_NAME } from '@/constants';
+import { WRITE_CHECK_FUNCTION_NAME, WRITE_FIX_FUNCTION_NAME } from '@/constants';
 import { getFirebaseFirestore, getFirebaseFunctions } from '@/lib/auth/firebase-client';
 import { addFixes, type TalkMistake } from '@/lib/talk/mistake-bank';
 import { marksToFixes } from '@/lib/write/marks';
 import { checkExtras } from '@/lib/write/prompts';
-import type { WriteCheck, Writing } from '@/lib/write/types';
+import type { WriteChannel, WriteCheck, WriteMark, Writing } from '@/lib/write/types';
 import { getCurrentUidOrThrow, stripUndefinedForFirestore } from './shared';
 
 /** Keep above `timeoutSeconds` in functions/src/writeCheck.ts. */
 const CHECK_CLIENT_TIMEOUT_MS = 130_000;
+/** A second look at one sentence: after this the answer is shown instead. */
+const FIX_CLIENT_TIMEOUT_MS = 25_000;
 /** Enough for the lists and the help level; older pieces stay saved. */
 const LIST_LIMIT = 200;
 
@@ -65,4 +67,10 @@ export async function requestWriteCheck(w: Writing, watch: string | null): Promi
   const call = httpsCallable<object, { first: string; check: WriteCheck }>(getFirebaseFunctions(), WRITE_CHECK_FUNCTION_NAME, { timeout: CHECK_CLIENT_TIMEOUT_MS });
   const { id: writingId, kind, channel, promptText, level, text } = w;
   return (await call({ writingId, kind, ...(channel ? { channel } : {}), promptText, level, text, ...checkExtras(w), ...(watch ? { watch } : {}) })).data;
+}
+
+/** What is still wrong in a sentence fixed in the learner's own way. Empty: it is correct. */
+export async function requestWriteFix(fix: { before: string; answer: string; sentence: string; task: string; channel?: WriteChannel }): Promise<WriteMark[]> {
+  const call = httpsCallable<object, { marks: WriteMark[] }>(getFirebaseFunctions(), WRITE_FIX_FUNCTION_NAME, { timeout: FIX_CLIENT_TIMEOUT_MS });
+  return (await call(stripUndefinedForFirestore(fix))).data.marks;
 }

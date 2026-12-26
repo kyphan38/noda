@@ -82,6 +82,7 @@ export const TALK_HINT_FUNCTION_NAME = 'talkHint';
 export const TALK_SPEECH_FUNCTION_NAME = 'talkSpeech';
 export const TALK_SPEAK_FUNCTION_NAME = 'talkSpeak';
 export const WRITE_CHECK_FUNCTION_NAME = 'writeCheck';
+export const WRITE_FIX_FUNCTION_NAME = 'writeFix';
 export const WORD_SET_FUNCTION_NAME = 'wordSet';
 export const WORD_USE_FUNCTION_NAME = 'wordUse';
 /** Segment size for the speaking check: long enough to judge, short enough to remember. */

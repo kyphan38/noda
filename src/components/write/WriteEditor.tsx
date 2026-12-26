@@ -42,7 +42,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
   };
   // Written again: no phrases, whatever the level is.
   const guided = (small || inParts) && !piece.redoOf;
-  const goals = small || piece.help === 4 ? [] : (prompt?.goals ?? []);
+  const goals = piece.help === 4 || (small && piece.part !== undefined) ? [] : (prompt?.goals ?? []);
   const words = countWords(piece.text);
   const found = findInternalData(`${piece.topic ?? ''}\n${piece.idea ?? ''}\n${piece.text}`);
 
@@ -72,7 +72,7 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
           {piece.help !== 4 && prompt?.facts && <Bullets items={prompt.facts} />}
           {goals.length > 0 && !reading && (
             <div className="text-gray-400">
-              <p className="text-xs text-gray-500">Goals</p>
+              <p className="text-xs text-gray-500">{small ? 'Goals for the whole text, all 3 parts' : 'Goals'}</p>
               <Bullets items={goals} />
             </div>
           )}

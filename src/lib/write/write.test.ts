@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { findInternalData } from '@/lib/talk/internal-data';
-import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, onlyThisSentence, openingText, scoreOf } from './marks';
+import { answerFor, assemble, buildCards, gapLeft, judgeCard, markedPieces, marksToFixes, onlyThisSentence, openingText, outcomesAfter, ownCard, sameWords, scoreOf } from './marks';
 import { finishedPieces, helpOffer, ownWords, paragraphs, partAfter, pickNewer, redoOffer, sameText, waitingParts, withPrior } from './progress';
 import { checkExtras, joinParts, ownTask, promptTextOf, taskOf, WRITE_GROUPS, WRITE_PROMPTS } from './prompts';
+import { toRemember } from './remember';
 import { findSmells } from './smell';
 import type { Outcome, WriteCheck, WriteHelp, WriteMark, Writing } from './types';
 
@@ -84,6 +85,56 @@ describe('cards', () => {
   it('keeps new sentences, and a sentence split in two', () => {
     expect(onlyThisSentence('It broke. We fixed it.', '', ' All good now.')).toBe('It broke. We fixed it.');
     expect(onlyThisSentence('Thanks.', 'Thanks. ', ' Thanks.')).toBe('Thanks.');
+  });
+});
+
+describe('a fix in another way', () => {
+  const mine = 'My flight will land late night on 28th Dec';
+  const own = ownCard(mine, [{ ...mark('late night', 'late at night', mine, mine) }]);
+  it('works on the new sentence, not on the first one', () => {
+    expect(answerFor(own)).toBe('My flight will land late at night on 28th Dec');
+    expect(judgeCard(own, 'My flight will land late at night on 28th Dec.')).toEqual(['right']);
+    expect(judgeCard(own, mine)).toEqual(['same']);
+  });
+  it('gives the first marks the end of the second round', () => {
+    expect(outcomesAfter(['right', 'other', 'same'], ['self'])).toEqual(['self', 'self', 'self']);
+    expect(outcomesAfter(['right', 'other'], ['self', 'shown'])).toEqual(['self', 'shown']);
+    expect(outcomesAfter([], ['memory'])).toEqual([]);
+  });
+  it('takes a short form and its long form as the same answer', () => {
+    const t = 'Would you like to have a coffee with me while I stay?';
+    const c = buildCards(t, check({ marks: [mark('I stay', "I'm there", t, t)], gaps: [] }))[0];
+    expect(judgeCard(c, 'Would you like to have a coffee with me while I am there')).toEqual(['right']);
+    const d = "I dont know why.";
+    expect(judgeCard(buildCards(d, check({ marks: [mark('dont', "don't", d, d)], gaps: [] }))[0], 'I do not know why.')).toEqual(['right']);
+    expect(sameWords("It\u2019s fine, we can't and won't", 'it is fine we cannot and will not')).toBe(true);
+    // The short form itself was the mistake.
+    const e = 'The report says it is late.';
+    const tone = buildCards(e, check({ marks: [mark('it is', "it's", e, e)], gaps: [] }))[0];
+    expect(judgeCard(tone, e)).toEqual(['same']);
+    expect(judgeCard(tone, "The report says it's late.")).toEqual(['right']);
+  });
+  it('compares words only', () => {
+    expect(sameWords('It\u2019s late, OK?', "it's late ok")).toBe(true);
+    expect(sameWords('I will land.', 'My flight will land.')).toBe(false);
+  });
+  it('puts back a last sign that was forgotten, so sentences do not run together', () => {
+    const r = [{ text: 'I went to the office yesterday', outcomes: [] }, { text: 'The deploy is stuck since Monday!', outcomes: [] }];
+    expect(assemble(FIRST, buildCards(FIRST, check()), r)).toBe('I went to the office yesterday. The deploy is stuck since Monday!\nAll good now.');
+  });
+});
+
+describe('toRemember', () => {
+  const piece = (over: Partial<Writing>) => ({ id: 'a', step: 0, createdAt: 1, first: FIRST, check: check({ polish: [{ sentence: span('All good now.'), better: 'All good now!', why: '' }] }), ...over }) as Writing;
+  it('puts what needed the answer first, once each, with new words and natural sentences', () => {
+    const r = toRemember([piece({ results: [{ text: '', outcomes: ['self', 'shown'] }] }), piece({ id: 'b', step: 1, check: check() })]);
+    expect(r.fixes.map((f) => f.right)).toEqual(['I went to the office yesterday.', 'I went to the']);
+    expect(r.words).toEqual([{ en: 'stuck', vi: 'bị kẹt' }]);
+    expect(r.better).toEqual([{ mine: 'All good now.', better: 'All good now!' }]);
+  });
+  it('leaves out what was fine in your own way, and drafts', () => {
+    expect(toRemember([piece({ results: [{ text: '', outcomes: ['kept', 'shown'] }] })]).fixes.map((f) => f.right)).toEqual(['I went to the office yesterday.']);
+    expect(toRemember([piece({ first: undefined, check: undefined })])).toEqual({ fixes: [], words: [], better: [] });
   });
 });
 

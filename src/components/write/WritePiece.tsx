@@ -64,7 +64,7 @@ export function WritePiece({ initial, watch, before, parts, onAgain, onNext, onP
 
       {piece.status === 'draft' && <WriteEditor piece={piece} watch={watch} checking={checking} error={error} onChange={change} onCheck={() => void check()} />}
       {piece.status === 'checked' && results.length < cards.length && (
-        <WriteCards key={results.length} card={cards[results.length]} at={results.length} total={cards.length} more={cards[results.length].text.length < piece.first!.trim().length} free={piece.help === 4} onDone={finishCard} />
+        <WriteCards key={results.length} card={cards[results.length]} at={results.length} total={cards.length} before={piece.first!.slice(0, cards[results.length].sentence.start)} after={piece.first!.slice(cards[results.length].sentence.end)} task={piece.promptText} channel={piece.channel} free={piece.help === 4} onDone={finishCard} />
       )}
       {piece.status === 'checked' && results.length >= cards.length && (
         <WriteFinal piece={piece} onChange={change} onFinish={() => change({ status: 'done', doneAt: Date.now() })} />
@@ -73,6 +73,7 @@ export function WritePiece({ initial, watch, before, parts, onAgain, onNext, onP
         <WriteDone
           piece={piece}
           before={before}
+          parts={[piece, ...parts.filter((p) => p.id !== piece.id && (p.step ?? 0) <= (piece.step ?? 0))]}
           onNext={() => void onPieces().then(() => onNext(piece))}
           onAgain={(part) => void onPieces().then(() => onAgain(piece, part))}
         />

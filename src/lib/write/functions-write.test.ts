@@ -14,6 +14,8 @@ import {
   WriteShapeError,
 } from '../../../functions/src/lib/writeCheck';
 
+import { buildWriteFixPrompt, checkFixRequest, parseWriteFix } from '../../../functions/src/lib/writeFix';
+
 const TEXT = "Hi team, I go to office yesterday. The deploy is [bị kẹt] since Monday.\nI need approve from security e.g. from Lan before we ship it, so it can be late.";
 const cut = (s: { start: number; end: number }, t = TEXT) => t.slice(s.start, s.end);
 const answer = (over: object = {}) => JSON.stringify({ marks: [], polish: [], gaps: [], question: '', good: '', ...over });
@@ -28,6 +30,25 @@ describe('splitSentences', () => {
     ]);
     const list = '1. Restart v1.2 now.\n- check logs\n\n...';
     expect(splitSentences(list).map((s) => cut(s, list))).toEqual(['Restart v1.2 now.', 'check logs']);
+  });
+});
+
+describe('writeFix', () => {
+  const sentence = 'My flight will land late night on 28th Dec';
+  const fixed = (...marks: object[]) => JSON.stringify({ marks });
+  it('marks what is left in the new sentence', () => {
+    const [m] = parseWriteFix(fixed(mark({ quote: 'late night', right: 'late at night', hint: 'A small word is missing.' })), sentence);
+    expect(cut(m.at, sentence)).toBe('late night');
+    expect(parseWriteFix(fixed(), sentence)).toEqual([]);
+  });
+  it('never calls a sentence correct when the marks did not fit', () => {
+    expect(() => parseWriteFix(fixed(mark({ quote: 'not there' })), sentence)).toThrow();
+    expect(() => parseWriteFix('no', sentence)).toThrow();
+  });
+  it('checks the request and keeps the offsets', () => {
+    expect(checkFixRequest({ sentence: ` ${sentence}`, before: 'a  b', channel: 'x' })).toEqual({ sentence: ` ${sentence}`, before: 'a b', answer: '', task: '' });
+    expect(() => checkFixRequest({ sentence: ' ...' })).toThrow();
+    expect(buildWriteFixPrompt(checkFixRequest({ sentence, before: 'b', answer: 'a' }))).toContain(`1. ${sentence}`);
   });
 });
 

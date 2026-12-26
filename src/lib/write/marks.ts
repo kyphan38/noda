@@ -62,7 +62,7 @@ export function openingText(card: Card): Opening {
   const [m] = card.marks;
   const start = m.at.start - card.sentence.start;
   const end = m.at.end - card.sentence.start;
-  const words = (s: string) => (s.toLowerCase().replace(/[\u2018\u2019]/g, "'").match(TOKEN) ?? []).filter(isWord);
+  const words = (s: string) => (longForms(s).toLowerCase().match(TOKEN) ?? []).filter(isWord);
   const quote = words(card.text.slice(start, end));
   const right = words(m.right);
   const lost = quote.filter((w) => !right.includes(w)).length;
@@ -77,11 +77,26 @@ export function openingText(card: Card): Opening {
 }
 
 const TOKEN = /[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*|[^\s\p{L}\p{N}]/gu;
+/** "I'm" and "I am" are the same answer. 'd stays: it is had or would. */
+const longForms = (s: string) =>
+  s
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\b(can)(?:'t|not)\b/gi, '$1 not')
+    .replace(/\b(w)on't\b/gi, '$1ill not')
+    .replace(/n't\b/gi, ' not')
+    .replace(/'m\b/gi, ' am')
+    .replace(/'re\b/gi, ' are')
+    .replace(/'ve\b/gi, ' have')
+    .replace(/'ll\b/gi, ' will')
+    .replace(/\b(it|that|he|she|there|here|what|who|where|how)'s\b/gi, '$1 is');
 const isWord = (t: string) => /[\p{L}\p{N}]/u.test(t);
 
 /** Tokens for one mark: signs and capitals count only when they are what was wrong. */
 function tokenizer(quote: string, right: string) {
-  const all = (s: string) => s.replace(/[\u2018\u2019]/g, "'").match(TOKEN) ?? [];
+  const short = (s: string) => s.replace(/[\u2018\u2019]/g, "'");
+  // When the short form itself was the mistake, it must stay visible.
+  const form = longForms(quote).toLowerCase() === longForms(right).toLowerCase() && short(quote).toLowerCase() !== short(right).toLowerCase() ? short : longForms;
+  const all = (s: string) => form(s).match(TOKEN) ?? [];
   const lower = (s: string) => all(s).filter(isWord).join(' ').toLowerCase();
   const sameWords = lower(quote) === lower(right);
   const sameSigns = all(quote).filter((t) => !isWord(t)).join(' ') === all(right).filter((t) => !isWord(t)).join(' ');
@@ -164,7 +179,7 @@ export const gapLeft = (card: Card, edited: string) => {
 /** Sentences with their place and their plain words. */
 function sentencesOf(s: string) {
   return [...s.matchAll(/[^\n]+?(?:[.!?]+["')\]]*(?=\s|$)|(?=\n|$))/g)]
-    .map((m) => ({ start: m.index, end: m.index + m[0].length, words: (m[0].toLowerCase().replace(/[\u2018\u2019]/g, "'").match(TOKEN) ?? []).filter(isWord).join(' ') }))
+    .map((m) => ({ start: m.index, end: m.index + m[0].length, words: (longForms(m[0]).toLowerCase().match(TOKEN) ?? []).filter(isWord).join(' ') }))
     .filter((x) => x.words);
 }
 
@@ -194,6 +209,31 @@ export function onlyThisSentence(fixed: string, before: string, after: string): 
   return from === 0 && to === parts.length ? fixed : fixed.slice(parts[from].start, parts[to - 1].end).trim();
 }
 
+const plainWords = (s: string) => (longForms(s).toLowerCase().match(TOKEN) ?? []).filter(isWord).join(' ');
+/** The same words in the same order, whatever the signs and capitals. */
+export const sameWords = (a: string, b: string) => plainWords(a) === plainWords(b);
+
+/** A sentence fixed in the learner's own way, with what is still wrong in it. */
+export const ownCard = (text: string, marks: readonly WriteMark[]): Card => ({
+  sentence: { start: 0, end: text.length },
+  text,
+  marks: [...marks].sort((a, b) => a.at.start - b.at.start),
+  gaps: [],
+});
+
+const WORST: Outcome[] = ['self', 'kept', 'memory', 'shown', 'skipped'];
+/** The first marks after a second round: what was right stays, the rest ends as that round did. */
+export function outcomesAfter(first: readonly Verdict[], second: readonly Outcome[]): Outcome[] {
+  const worst = WORST[Math.max(0, ...second.map((o) => WORST.indexOf(o)))];
+  return first.map((v) => (v === 'right' ? 'self' : worst));
+}
+
+/** Written from memory, the last dot is often forgotten: the next sentence must not run into it. */
+function withEnd(fixed: string, was: string): string {
+  const sign = /[.!?]+(?=["')\]]*$)/.exec(was.trim())?.[0];
+  return sign && /[\p{L}\p{N}]$/u.test(fixed) ? fixed + sign : fixed;
+}
+
 /** The piece with every finished card in place. */
 export function assemble(first: string, cards: Card[], results: readonly CardResult[]): string {
   let out = '';
@@ -204,7 +244,7 @@ export function assemble(first: string, cards: Card[], results: readonly CardRes
     out += first.slice(from, c.sentence.start);
     // The neighbours as first written, or as already fixed in the cards before.
     const alone = onlyThisSentence(r.text, first.slice(0, c.sentence.start), first.slice(c.sentence.end));
-    out += onlyThisSentence(alone, out, '');
+    out += withEnd(onlyThisSentence(alone, out, ''), c.text);
     from = c.sentence.end;
   });
   return out + first.slice(from);

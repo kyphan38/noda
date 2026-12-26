@@ -23,5 +23,6 @@ export { talkHint } from "./talkHint";
 export { talkSpeech } from "./talkSpeech";
 export { talkSpeak } from "./talkSpeak";
 export { writeCheck } from "./writeCheck";
+export { writeFix } from "./writeFix";
 export { wordSet } from "./wordSet";
 export { wordUse } from "./wordUse";

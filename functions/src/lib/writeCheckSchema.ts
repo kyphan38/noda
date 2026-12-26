@@ -10,10 +10,14 @@ const list = (properties: Record<string, Schema>): Schema => ({
   items: { type: Type.OBJECT, properties, required: Object.keys(properties) },
 });
 
+const MARKS = list({ sentence: INT, quote: STR, right: STR, hint: STR, why: STR, pattern: { type: Type.STRING, enum: [...WRITE_PATTERNS] } });
+
+export const WRITE_FIX_SCHEMA: Schema = { type: Type.OBJECT, properties: { marks: MARKS }, required: ["marks"] };
+
 export const WRITE_CHECK_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
-    marks: list({ sentence: INT, quote: STR, right: STR, hint: STR, why: STR, pattern: { type: Type.STRING, enum: [...WRITE_PATTERNS] } }),
+    marks: MARKS,
     polish: list({ sentence: INT, better: STR, why: STR }),
     gaps: list({ vi: STR, en: STR, example: STR }),
     goals: list({ goal: INT, met: BOOL, ask: STR }),
