@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { MicButton } from '@/components/talk/MicButton';
 
-type Result = { right: boolean; heard?: string } | null;
+type Result = { right: boolean; heard?: string; typed?: string; shown?: boolean } | null;
 
 type Props = {
   phrases: TalkPhrase[];
@@ -67,6 +67,7 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const settled = useRef(false);
   const rec = useListen();
   const cloze = item.kind === 'cloze' ? makeCloze(phrase.example, phrase.text) : null;
 
@@ -74,8 +75,10 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
     (result ? nextRef : inputRef).current?.focus();
   }, [result]);
 
-  const finish = (right: boolean, heard?: string) => {
-    onResult({ right, heard });
+  const finish = (right: boolean, meta?: { heard?: string; typed?: string; shown?: boolean }) => {
+    if (settled.current) return;
+    settled.current = true;
+    onResult({ right, ...meta });
     speak(item.kind === 'cloze' ? phrase.example : phrase.text);
   };
 
@@ -86,32 +89,38 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
       setError('Type an answer first.');
       return;
     }
-    finish(isPhraseTyped(text, phrase.text));
+    const ok = isPhraseTyped(text, phrase.text);
+    finish(ok, ok ? undefined : { typed: text.trim() });
   };
 
   const say = async () => {
     setError(null);
     const r = await rec.listen();
     if (r.heard.length === 0) {
-      setError(r.reason ?? 'No speech heard. Try again or type it.');
+      if (!settled.current) setError(r.reason ?? 'No speech heard. Try again or type it.');
       return;
     }
-    finish(r.heard.some((h) => isPhraseSpoken(h, phrase.text)), r.heard[0]);
+    finish(r.heard.some((h) => isPhraseSpoken(h, phrase.text)), { heard: r.heard[0] });
   };
 
   return (
     <form onSubmit={check} className="space-y-4 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
-      {cloze && <p className="text-xs text-gray-500">Which phrase is missing? Its meaning is under the sentence.</p>}
       {cloze ? (
-        <p className="text-base leading-relaxed text-gray-100">
-          {cloze.before}
-          <span className="mx-1 rounded bg-gray-800 px-2 font-mono text-sm text-gray-400">{result ? cloze.answer : hint ? phraseHint(phrase.text) : '_____'}</span>
-          {cloze.after}
-        </p>
+        <div className="space-y-1.5">
+          <p className="text-xs text-gray-500">Fill the blank</p>
+          <p className="text-xl leading-snug text-gray-100">
+            {cloze.before}
+            <span className="mx-1 rounded bg-gray-800 px-2 font-mono text-base text-gray-400">{result ? cloze.answer : hint ? phraseHint(phrase.text) : '_____'}</span>
+            {cloze.after}
+          </p>
+          <p className="text-sm text-gray-400">{phrase.meaning}</p>
+        </div>
       ) : (
-        <p className="text-base text-gray-100">Say or type the phrase that means:</p>
+        <div className="space-y-1.5">
+          <p className="text-xs text-gray-500">Say or type the phrase</p>
+          <p className="text-xl leading-snug text-gray-100">{phrase.meaning}</p>
+        </div>
       )}
-      <p className="text-sm text-gray-400">{phrase.meaning}</p>
 
       {!result && (
         <div className="flex gap-2">
@@ -138,11 +147,19 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
       {!result && error && <Notice>{error}</Notice>}
 
       {result && (
-        <div className="space-y-1">
-          <p className={`text-sm ${result.right ? 'text-gray-100' : 'font-medium text-gray-100'}`}>{result.right ? 'Right' : 'Not quite'}</p>
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-gray-100">
+            {result.shown ? 'Here is the answer' : result.right ? 'Right' : 'Not quite'}
+          </p>
           {result.heard && <p className="text-xs text-gray-500">Heard: “{result.heard}”</p>}
-          <p className="flex items-center gap-2 text-base text-gray-100">
-            <button type="button" aria-label="Play again" onClick={() => speak(phrase.text)} className="text-gray-500 hover:text-gray-100">
+          {!result.right && !result.shown && result.typed && (
+            <div>
+              <p className="text-xs text-gray-500">Yours</p>
+              <p className="text-sm text-gray-400">{result.typed}</p>
+            </div>
+          )}
+          <p className="flex items-center gap-2 text-xl leading-snug text-gray-100">
+            <button type="button" aria-label="Play again" onClick={() => speak(phrase.text)} className="shrink-0 text-gray-500 hover:text-gray-100">
               <Volume2 className="h-4 w-4" />
             </button>
             {phrase.text}
@@ -151,14 +168,21 @@ function Item(props: { item: DrillItem; phrase: TalkPhrase; result: Result; onRe
       )}
 
       <div className="flex items-center justify-between">
-        {!result && item.kind === 'cloze' ? (
-          <button type="button" onClick={() => setHint(true)} className="text-xs text-gray-500 hover:text-gray-100">
-            Hint
-          </button>
+        {!result ? (
+          <div className="flex items-center gap-4">
+            {item.kind === 'cloze' && !hint && (
+              <button type="button" disabled={rec.status !== 'idle'} onClick={() => setHint(true)} className="text-xs text-gray-500 hover:text-gray-100 disabled:opacity-40">
+                Hint
+              </button>
+            )}
+            <button type="button" disabled={rec.status !== 'idle'} onClick={() => finish(false, { shown: true })} className="text-xs text-gray-500 hover:text-gray-100 disabled:opacity-40">
+              Show answer
+            </button>
+          </div>
         ) : (
           <span />
         )}
-        <Button ref={nextRef} type="submit" className="px-3">
+        <Button ref={nextRef} type="submit" disabled={!result && rec.status !== 'idle'} className="px-3">
           {result ? 'Next' : 'Check'}
         </Button>
       </div>

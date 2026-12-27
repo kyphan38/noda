@@ -53,12 +53,12 @@ export function TalkReviewCard({ turn, selfRepair, onChange, level, onLevel, sho
     <div className="space-y-4">
       <div>
         <p className="mb-1 text-xs text-gray-500">You</p>
-        <p className="text-base leading-relaxed text-gray-100">
+        <p className={shown ? 'text-sm leading-relaxed text-gray-400' : 'text-base leading-relaxed text-gray-100'}>
           {fixSegments(turn.transcript, fixes, dismissed).map((s, i) =>
             s.fix === undefined ? (
               <span key={i}>{s.text}</span>
             ) : (
-              <mark key={i} className="rounded-[3px] bg-gray-800 px-1 text-gray-100">
+              <mark key={i} className={`rounded-[3px] bg-gray-800 px-1 ${shown ? 'text-gray-200' : 'text-gray-100'}`}>
                 {s.text}
               </mark>
             ),
@@ -98,7 +98,7 @@ export function TalkReviewCard({ turn, selfRepair, onChange, level, onLevel, sho
             </button>
           </div>
           <p className="text-xs text-gray-500">{SAY[showing]}</p>
-          <p className="text-base leading-relaxed text-gray-100">{noLongDash(turn.review[showing])}</p>
+          <p className="text-lg leading-relaxed text-gray-100">{noLongDash(turn.review[showing])}</p>
           {onLevel && showing === 'natural' && <p className="text-xs text-gray-500">Now say it out loud: tap the mic below.</p>}
           {turn.review.structure && <p className="text-xs text-gray-400">Tip: {turn.review.structure}</p>}
 

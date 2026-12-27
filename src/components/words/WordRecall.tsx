@@ -8,61 +8,87 @@ import { NextBar, Note, SourceLine, wordField, type StepProps } from '@/componen
 import { decideItems, rememberCue } from '@/lib/vocab/ask';
 import { isTyped } from '@/lib/vocab/forms';
 
+type RememberOutcome = 'right' | 'hint' | 'missed' | 'shown';
+
 /** Step 1: the word comes back from its sentence, typed, with no choices to pick from. */
 export function Remember({ word, media, onAnswered, onNext, onDrop }: StepProps) {
   const [cue] = useState(() => rememberCue(word));
   const [typed, setTyped] = useState('');
   const [tries, setTries] = useState(0);
-  const [done, setDone] = useState<'right' | 'missed' | null>(null);
-  const finish = (pass: boolean) => {
-    setDone(pass ? 'right' : 'missed');
+  const [outcome, setOutcome] = useState<RememberOutcome | null>(null);
+  const done = outcome !== null;
+  const finish = (pass: boolean, next: RememberOutcome) => {
+    if (outcome !== null) return;
+    setOutcome(next);
     onAnswered({ pass });
   };
   const check = () => {
     if (!typed.trim()) return;
     // The second try has the first letter, so only the first one counts as remembered.
-    if (isTyped(typed, [cue.answer, ...word.set.forms])) finish(tries === 0);
+    if (isTyped(typed, [cue.answer, ...word.set.forms])) finish(tries === 0, tries === 0 ? 'right' : 'hint');
     else if (tries === 0) setTries(1);
-    else finish(false);
+    else finish(false, 'missed');
   };
   return (
     <div className="space-y-4">
       {!done && <p className="text-sm text-gray-300">Which word is missing? Type it.</p>}
+      {done && (
+        <p role="status" className="text-sm font-medium text-gray-100">
+          {outcome === 'right'
+            ? 'Right'
+            : outcome === 'hint'
+              ? 'Right with a hint. Comes back tomorrow.'
+              : outcome === 'shown'
+                ? 'Here is the answer'
+                : 'Not quite'}
+        </p>
+      )}
       <p className="text-[22px] leading-snug tracking-tight text-gray-100">
         {cue.before}
         {done ? <strong className="font-medium">{cue.answer}</strong> : <span aria-label="missing word">____</span>}
         {cue.after}
       </p>
-      <Note label="It means">{word.set.meaning}</Note>
       {done ? (
         <>
-          {word.set.partners.length > 0 && <Note label="Goes with">{word.set.partners.join(' · ')}</Note>}
-          {cue.before + cue.answer + cue.after !== word.sentence || media.has(word.lessonId ?? '') ? <SourceLine word={word} media={media} /> : null}
-          <NextBar word={word} missed={done === 'missed'} onNext={onNext} onDrop={onDrop} />
+          {outcome === 'missed' && typed.trim() && (
+            <div>
+              <p className="text-xs text-gray-500">Yours</p>
+              <p className="text-sm text-gray-400">{typed.trim()}</p>
+            </div>
+          )}
+          <div className="space-y-3 border-t border-gray-800 pt-3">
+            <Note label="It means">{word.set.meaning}</Note>
+            {word.set.partners.length > 0 && <Note label="Goes with">{word.set.partners.join(' · ')}</Note>}
+            {cue.before + cue.answer + cue.after !== word.sentence || media.has(word.lessonId ?? '') ? <SourceLine word={word} media={media} /> : null}
+          </div>
+          <NextBar word={word} missed={outcome !== 'right'} onNext={onNext} onDrop={onDrop} />
         </>
       ) : (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            check();
-          }}
-        >
-          <input autoFocus aria-label="The missing word" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="off" {...plainTyping} className={wordField} />
-          {tries > 0 && (
-            <p role="status" className="text-sm text-gray-300">
-              Not that one. It starts with “{cue.answer[0]}”.
-            </p>
-          )}
-          <div className="space-y-2.5">
-            <Button type="submit" size="main" disabled={!typed.trim()}>
-              Check
-            </Button>
-            <Button variant="quiet" size="second" onClick={() => finish(false)}>
-              Show the answer
-            </Button>
-          </div>
-        </form>
+        <>
+          <Note label="It means">{word.set.meaning}</Note>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              check();
+            }}
+          >
+            <input autoFocus aria-label="The missing word" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="off" {...plainTyping} className={wordField} />
+            {tries > 0 && (
+              <p role="status" className="text-sm text-gray-300">
+                Not that one. It starts with “{cue.answer[0]}”.
+              </p>
+            )}
+            <div className="space-y-2.5">
+              <Button type="submit" size="main" disabled={!typed.trim()}>
+                Check
+              </Button>
+              <Button variant="quiet" size="second" onClick={() => finish(false, 'shown')}>
+                Show the answer
+              </Button>
+            </div>
+          </form>
+        </>
       )}
     </div>
   );
@@ -76,7 +102,7 @@ export function Decide({ word, onAnswered, onNext, onDrop }: StepProps) {
   const pass = useMemo(() => items.every((x, i) => x.fits === picked.includes(i)), [items, picked]);
   return (
     <div className="space-y-4">
-      <p className="text-base text-gray-100">
+      <p className="text-lg leading-snug text-gray-100">
         Tap the sentences where <strong className="font-medium">{word.set.base}</strong> fits. One or two are right.
       </p>
       <ul className="space-y-2">
@@ -105,7 +131,10 @@ export function Decide({ word, onAnswered, onNext, onDrop }: StepProps) {
       </ul>
       {done ? (
         <>
-          <Note label="The difference">{word.set.near.line}</Note>
+          <div className="space-y-3 border-t border-gray-800 pt-3">
+            <p role="status" className="text-sm font-medium text-gray-100">{pass ? 'Right' : 'Not quite'}</p>
+            <Note label="The difference">{word.set.near.line}</Note>
+          </div>
           <NextBar word={word} missed={!pass} onNext={onNext} onDrop={onDrop} />
         </>
       ) : (

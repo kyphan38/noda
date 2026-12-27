@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
  * Say (or type) an answer, then hand the guesses to `onAnswer`. Listening uses
  * the browser where it works and Gemini on iPhone (see useListen).
  */
-export function TalkSayCheck({ placeholder, big = false, onAnswer }: { placeholder: string; /** The one thing on the page: Check goes under the field, across the column. */ big?: boolean; onAnswer: (guesses: string[]) => void }) {
+export function TalkSayCheck({ placeholder, big = false, onAnswer, onShow }: { placeholder: string; /** The one thing on the page: Check goes under the field, across the column. */ big?: boolean; onAnswer: (guesses: string[]) => void; onShow?: () => void }) {
   const rec = useListen();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -55,9 +55,16 @@ export function TalkSayCheck({ placeholder, big = false, onAnswer }: { placehold
       {rec.status !== 'idle' && <p className="text-xs text-gray-500">{rec.status === 'listening' ? 'Listening… tap the mic again when you are done.' : 'Checking…'}</p>}
       {error && <Notice>{error}</Notice>}
       {big && (
-        <Button type="submit" size="main" className="mt-2">
-          Check
-        </Button>
+        <div className="mt-2 space-y-2.5">
+          <Button type="submit" size="main" disabled={rec.status !== 'idle'}>
+            Check
+          </Button>
+          {onShow && (
+            <Button type="button" variant="quiet" size="second" disabled={rec.status !== 'idle'} onClick={onShow}>
+              Show the answer
+            </Button>
+          )}
+        </div>
       )}
     </form>
   );

@@ -120,28 +120,35 @@ export function DrillRetell({ source }: { source?: string } = {}) {
           ))}
         </ul>
       </section>
-      <section className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm">
-        <p className="text-xs text-gray-500">You said</p>
-        <p className="text-gray-100">{result.transcript}</p>
-        <p className="pt-2 text-xs text-gray-500">A natural retell</p>
-        <p className="flex gap-2 text-gray-100">
-          <button type="button" aria-label="Play" onClick={() => speak(result.model)} className="mt-0.5 self-start text-gray-500 hover:text-gray-100">
-            <Volume2 className="h-4 w-4" />
-          </button>
-          {result.model}
-        </p>
+      <section className="space-y-3 rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm">
+        <div className="space-y-1">
+          <p className="text-xs text-gray-500">You said</p>
+          <p className="text-gray-400">{result.transcript}</p>
+        </div>
+        <div className="space-y-1 border-t border-gray-800 pt-3">
+          <p className="text-xs text-gray-500">A natural retell</p>
+          <p className="flex gap-2 text-base leading-relaxed text-gray-100">
+            <button type="button" aria-label="Play" onClick={() => speak(result.model)} className="mt-1 self-start text-gray-500 hover:text-gray-100">
+              <Volume2 className="h-4 w-4" />
+            </button>
+            {result.model}
+          </p>
+        </div>
       </section>
       {result.fixes.length > 0 && (
-        <ul className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm">
-          {result.fixes.map((f, i) => (
-            <li key={i}>
-              <span className="text-gray-500 line-through">{f.wrong}</span>
-              <span className="mx-1.5 text-gray-500">→</span>
-              <span className="font-medium text-gray-100">{f.right}</span>
-              {f.why && <span className="block text-xs text-gray-400">{f.why}</span>}
-            </li>
-          ))}
-        </ul>
+        <section className="space-y-2">
+          <h2 className="text-sm font-medium text-gray-400">Fixes</h2>
+          <ul className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/60 p-4 text-sm">
+            {result.fixes.map((f, i) => (
+              <li key={i}>
+                <span className="text-gray-500 line-through">{f.wrong}</span>
+                <span className="mx-1.5 text-gray-500">→</span>
+                <span className="font-medium text-gray-100">{f.right}</span>
+                {f.why && <span className="block text-xs text-gray-400">{f.why}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <div className="flex gap-2">
         <Button onClick={() => setStep('speak')} variant="quiet" size="lg" className="flex-1">

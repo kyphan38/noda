@@ -13,6 +13,8 @@ import { usesForm } from '@/lib/vocab/forms';
 import type { WordUse } from '@/lib/vocab/types';
 
 const MIN_WORDS = 4;
+/** Same letter-word rule as functions/src/lib/wordUse.ts. */
+const countWords = (s: string) => s.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
 
 /**
  * Steps 3 and 4: a small scene, and one sentence of your own. In step 4 the word is not
@@ -29,6 +31,8 @@ export function OwnSentenceStep({ word, onAnswered, onNext, onDrop }: StepProps)
   const [error, setError] = useState<string | null>(null);
   const [first, setFirst] = useState<WordUse | null>(null);
   const [last, setLast] = useState<{ use: WordUse | null; pass: boolean } | null>(null);
+  const words = countWords(text);
+  const ready = words >= MIN_WORDS;
 
   const finish = (use: WordUse | null) => {
     const good = use?.verdict === 'good';
@@ -72,15 +76,39 @@ export function OwnSentenceStep({ word, onAnswered, onNext, onDrop }: StepProps)
       </p>
       {last ? (
         <>
-          {text.trim() && <Note label="You wrote">{text.trim()}</Note>}
-          {last.use && <Note label={last.use.verdict === 'good' ? 'It works' : 'Not yet'}>{last.use.why}</Note>}
-          {last.use?.verdict === 'good' && last.use.slip && (
-            <Note label="One small thing">
-              {last.use.slip.wrong} → {last.use.slip.right}
-            </Note>
+          <p role="status" className="text-sm font-medium text-gray-100">
+            {last.use?.verdict === 'good'
+              ? last.pass && word.step === 3
+                ? 'It works. This word is yours now.'
+                : !last.pass
+                  ? 'It works. Comes back tomorrow.'
+                  : 'It works.'
+              : last.use
+                ? 'Not yet.'
+                : 'Here is an example.'}
+          </p>
+          {text.trim() && (
+            <div>
+              <p className="text-xs text-gray-500">Yours</p>
+              <p className="text-sm text-gray-400">{text.trim()}</p>
+            </div>
           )}
-          {last.use?.verdict !== 'good' && <Note label="For example">{last.use?.example || word.sentence || word.set.partners.join(' · ')}</Note>}
-          {last.pass && word.step === 3 && <p className="text-sm font-medium text-gray-100">This word is yours now.</p>}
+          {last.use?.verdict !== 'good' && (
+            <div>
+              <p className="text-xs text-gray-500">For example</p>
+              <p className="text-xl leading-snug text-gray-100">{last.use?.example || word.sentence || word.set.partners.join(' · ')}</p>
+            </div>
+          )}
+          {(last.use?.why || (last.use?.verdict === 'good' && last.use.slip)) && (
+            <div className="space-y-3 border-t border-gray-800 pt-3">
+              {last.use?.why && <p className="text-sm text-gray-400">{last.use.why}</p>}
+              {last.use?.verdict === 'good' && last.use.slip && (
+                <Note label="One small thing">
+                  <span className="text-gray-400 line-through">{last.use.slip.wrong}</span> → {last.use.slip.right}
+                </Note>
+              )}
+            </div>
+          )}
           <NextBar word={word} missed={!last.pass} onNext={onNext} onDrop={onDrop} />
         </>
       ) : (
@@ -102,12 +130,17 @@ export function OwnSentenceStep({ word, onAnswered, onNext, onDrop }: StepProps)
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                if (!checking && text.trim().split(/\s+/).length >= MIN_WORDS) void check();
+                if (!checking && ready) void check();
               }
             }}
             {...plainTyping}
             className={`${wordField} resize-none leading-relaxed`}
           />
+          {!ready && (
+            <p className="text-xs text-gray-500 tabular-nums">
+              {words}/{MIN_WORDS} words
+            </p>
+          )}
           {letter && !named && (
             <p role="status" className="text-sm text-gray-300">
               That may work too. The word here starts with “{base[0]}”.
@@ -117,7 +150,7 @@ export function OwnSentenceStep({ word, onAnswered, onNext, onDrop }: StepProps)
           {first && <Note label="Not quite. Look again and fix it">{first.hint}</Note>}
           <Notice>{error}</Notice>
           <div className="space-y-2.5">
-            <Button type="submit" size="main" disabled={checking || text.trim().split(/\s+/).length < MIN_WORDS}>
+            <Button type="submit" size="main" disabled={checking || !ready}>
               {checking ? <span className="breathe">Checking…</span> : 'Check'}
             </Button>
             <Button variant="quiet" size="second" disabled={checking} onClick={() => finish(first)}>
