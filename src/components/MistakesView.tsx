@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { LessonMedia } from '@/components/LineClip';
 import { MissPractice } from '@/components/MissPractice';
@@ -9,10 +9,11 @@ import { useKept } from '@/hooks/useKept';
 
 import { listLessonsFirestore, listMissesFirestore, saveMissReview } from '@/lib/db';
 import { topMisses, type MissRow } from '@/lib/dictation-misses';
-import { isWaiting, nextReview } from '@/lib/miss-schedule';
+import { isWaiting, nextReview, type ReviewResult } from '@/lib/miss-schedule';
 
 const LIST_SIZE = 30;
 const NO_MEDIA = new Map<string, LessonMedia>();
+const key = (r: MissRow) => `${r.lessonId}:${r.sentenceId}`;
 
 /** Sentences written wrong most often, in every lesson. Tap one to hear it and write it again. */
 export function MistakesView() {
@@ -24,6 +25,8 @@ export function MistakesView() {
   const [failed, setFailed] = useState(false);
   /** Kept rows are for showing: a review is saved on top of fresh ones only. */
   const [fresh, setFresh] = useState(false);
+  /** Lines written right before the fresh rows came: saved once they are here. */
+  const early = useRef(new Map<string, ReviewResult>());
 
   useEffect(() => {
     let alive = true;
@@ -36,8 +39,17 @@ export function MistakesView() {
         );
         // Lines waiting for a later review day come back by themselves.
         const all = topMisses(docs, new Set(live.map((l) => l.id)), Number.MAX_SAFE_INTEGER);
-        const ready = all.filter((r) => !isWaiting(r, Date.now()));
-        setWaiting(ready.length < all.length);
+        let ready = all.filter((r) => !isWaiting(r, Date.now()));
+        let later = ready.length < all.length;
+        for (const r of ready) {
+          const result = early.current.get(key(r));
+          if (!result) continue;
+          void saveMissReview(r, result).catch(() => {});
+          if (nextReview(r, result, Date.now())) later = true;
+        }
+        ready = ready.filter((r) => !early.current.has(key(r)));
+        early.current.clear();
+        setWaiting(later);
         setRows(ready.slice(0, LIST_SIZE));
         setFresh(true);
       })
@@ -53,18 +65,18 @@ export function MistakesView() {
     return <p className="text-sm text-gray-400">{waiting ? 'All done for now. Lines come back on their review day.' : 'No mistakes yet. They show up after Dictation.'}</p>;
   }
 
-  const key = (r: MissRow) => `${r.lessonId}:${r.sentenceId}`;
   return (
     <RowList>
       {rows.map((r) => (
         <li key={key(r)}>
-          {fresh && open === key(r) ? (
+          {open === key(r) ? (
             <MissPractice
               row={r}
               lesson={media.get(r.lessonId)}
               onClose={() => setOpen(null)}
               onRight={(result) => {
-                void saveMissReview(r, result).catch(() => {});
+                if (fresh) void saveMissReview(r, result).catch(() => {});
+                else early.current.set(key(r), result);
                 if (nextReview(r, result, Date.now())) setWaiting(true);
                 setRows((prev) => (prev ?? []).filter((x) => key(x) !== key(r)));
                 setOpen(null);
