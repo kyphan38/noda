@@ -42,7 +42,7 @@ export interface LessonRecord {
   dictationInputs?: Record<number, string>;
   /** Shadowing progress and per-mode resume positions; see lib/progress.ts. */
   progress?: LessonProgressRecord;
-  /** Tab the learner used last, for the "Continue" prompt. */
+  /** Tab the learner used last, where the lesson opens next time. */
   lastMode?: AppMode;
   totalSentences: number;
   createdAt: number;

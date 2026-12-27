@@ -60,11 +60,11 @@ export function OwnSentenceStep({ word, onAnswered, onNext, onDrop }: StepProps)
 
   return (
     <div className="space-y-4">
-      <p className="text-base leading-relaxed text-gray-100">{situations[index]}</p>
+      <p className="text-[22px] leading-snug tracking-tight text-gray-100">{situations[index]}</p>
       <p className="text-sm text-gray-300">
         {named ? (
           <>
-            Write one sentence for this, with <strong className="font-semibold text-gray-100">{base}</strong> in it.
+            Write one sentence for this, with <strong className="font-medium text-gray-100">{base}</strong> in it.
           </>
         ) : (
           <>Write one sentence for this. Use the word that means: {meaning}</>
@@ -116,11 +116,11 @@ export function OwnSentenceStep({ word, onAnswered, onNext, onDrop }: StepProps)
           {helped && <p className="text-sm text-gray-300">It was {base}. Write it with that word; it comes back tomorrow.</p>}
           {first && <Note label="Not quite. Look again and fix it">{first.hint}</Note>}
           <Notice>{error}</Notice>
-          <div className="flex gap-2">
-            <Button type="submit" size="lg" className="flex-1" disabled={checking || text.trim().split(/\s+/).length < MIN_WORDS}>
+          <div className="space-y-2.5">
+            <Button type="submit" size="main" disabled={checking || text.trim().split(/\s+/).length < MIN_WORDS}>
               {checking ? <span className="breathe">Checking…</span> : 'Check'}
             </Button>
-            <Button variant="quiet" size="lg" className="px-5" disabled={checking} onClick={() => finish(first)}>
+            <Button variant="quiet" size="second" disabled={checking} onClick={() => finish(first)}>
               Show the answer
             </Button>
           </div>

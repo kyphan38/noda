@@ -7,7 +7,6 @@ import {
   Repeat,
   Maximize2,
   Minimize2,
-  AudioLines,
   Mic,
 } from 'lucide-react';
 import type { RepeatCount } from '@/types';
@@ -61,6 +60,10 @@ interface PlayerProps {
 
 const toolBtn =
   'flex h-10 w-10 @max-xs:w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-800 hover:text-white active:bg-gray-700';
+
+/** A button that is a word, not an icon. */
+const wordBtn =
+  'relative flex h-10 shrink-0 items-center rounded-lg px-2.5 @max-xs:px-2 text-[13px] text-gray-400 transition-colors hover:bg-gray-800 hover:text-white active:bg-gray-700 sm:h-8';
 
 export function Player({
   isPlaying,
@@ -168,7 +171,7 @@ export function Player({
               data-shadowing-ai
               onClick={ai.onClick}
               disabled={ai.disabled}
-              className={`${toolBtn} relative disabled:pointer-events-none disabled:opacity-40 ${
+              className={`${wordBtn} disabled:pointer-events-none disabled:opacity-40 ${
                 ai.active ? 'bg-gray-800 text-white' : ''
               }`}
               aria-label={ai.active ? 'Hide shadowing pattern (A)' : 'Show shadowing pattern (A)'}
@@ -176,12 +179,12 @@ export function Player({
               title={ai.cached ? 'Shadowing pattern - this sentence is analyzed (A)' : 'Shadowing pattern (A)'}
             >
               {ai.loading ? (
-                <span className="inline-block h-2 w-2 shrink-0 animate-pulse rounded-full bg-current" aria-hidden />
+                <span className="animate-pulse">Sounds</span>
               ) : (
-                <AudioLines className="h-4 w-4 shrink-0" aria-hidden />
+                'Sounds'
               )}
               {ai.cached && !ai.loading && (
-                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gray-100" aria-hidden />
+                <span className="absolute right-1 top-1.5 h-1.5 w-1.5 rounded-full bg-gray-100" aria-hidden />
               )}
             </button>
           )}
@@ -263,7 +266,7 @@ export function Player({
               setShowMore((v) => !v);
               setShowRepeatPopover(false);
             }}
-            className={`relative flex h-10 shrink-0 items-center rounded-lg px-2.5 text-[13px] transition-colors hover:bg-gray-800 hover:text-white active:bg-gray-700 sm:h-8 ${showMore ? 'bg-gray-800 text-white' : 'text-gray-400'}`}
+            className={`${wordBtn} ${showMore ? 'bg-gray-800 text-white' : ''}`}
             aria-label="Options: speed, video, captions, words, music"
             aria-expanded={showMore}
             title={`Options (speed ${playbackRate.toFixed(1)}×)`}

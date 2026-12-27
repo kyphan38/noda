@@ -11,10 +11,10 @@ export function LineButtons({ onAgain, onNext, nextOff, nextTitle }: { onAgain: 
       onMouseDown={(e) => e.preventDefault()}
       onClick={(e) => e.stopPropagation()}
     >
-      <Button variant="quiet" size="lg" className="min-w-24 max-md:h-10" data-line-again title="Play this line again (Control)" onClick={onAgain}>
+      <Button variant="quiet" size="lg" className="min-w-24 max-md:h-11 max-md:min-w-28" data-line-again title="Play this line again (Control)" onClick={onAgain}>
         Again
       </Button>
-      <Button variant="quiet" size="lg" className="min-w-24 max-md:h-10" data-line-next title={nextTitle} disabled={nextOff} onClick={onNext}>
+      <Button variant="quiet" size="lg" className="min-w-24 max-md:h-11 max-md:min-w-28" data-line-next title={nextTitle} disabled={nextOff} onClick={onNext}>
         Next
       </Button>
     </div>

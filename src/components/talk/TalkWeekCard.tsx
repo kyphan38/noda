@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 
+import { Heading } from '@/components/ui/heading';
+import { RowList, RowNote, RowText } from '@/components/ui/row';
 import { useKept } from '@/hooks/useKept';
 import { weekSummary, type WeekSummary } from '@/lib/talk/stats';
 import { getTalkStore } from '@/lib/talk/store';
@@ -25,15 +27,18 @@ export function TalkWeekCard() {
   }, [setWeek]);
 
   if (!week || week.talks === 0) return null;
-  const parts = [
-    `${week.talks}`,
-    week.minutes < 1 ? 'under 1 min' : `${week.minutes} min`,
-    `${week.wpm} words/min`,
-  ];
   return (
-    <p className="text-xs text-gray-500" title={week.topPatterns.map((p) => `${p.label}: ${p.n}`).join(', ')}>
-      <span className="text-gray-300">Talks this week</span> · {parts.join(' · ')}
-      {week.topPatterns[0] && <> · most: {week.topPatterns[0].label}</>}
-    </p>
+    <section className="space-y-2">
+      <Heading>Talks this week</Heading>
+      <RowList>
+        <li className="flex min-h-[52px] items-center gap-3 px-2 py-2.5">
+          <RowText
+            name={`${week.talks} ${week.talks === 1 ? 'talk' : 'talks'}, ${week.minutes < 1 ? 'under 1 min' : `${week.minutes} min`}`}
+            sub={week.topPatterns[0] && `Most often: ${week.topPatterns[0].label}`}
+          />
+          <RowNote>{week.wpm} words/min</RowNote>
+        </li>
+      </RowList>
+    </section>
   );
 }

@@ -15,25 +15,25 @@ then send the file back.
 - [ ] Pick level B1, B2 or C1. Reload: the level is remembered.
 - [ ] Open a topic without "Opened" on the right. It shows "Making…", then opens within about a minute.
 - [ ] Go back and open it again: it opens at once (no "Making…").
-- [ ] **Random** (next to **New**) opens a random topic.
-- [ ] Make your own topic (for example "Ask my neighbor to turn the music down"). It opens.
-- [ ] On a topic: open Set 1, check the phrases sound natural and the meanings are simple English.
+- [ ] The top shows one topic with **Start speaking**. **Another topic** shows a different one.
+- [ ] **New**: make your own topic (for example "Ask my neighbor to turn the music down"). It opens.
+- [ ] On a topic: Set 1 is open; tap a phrase for its example. Check the phrases sound natural and the meanings are simple English.
 - [ ] **Hide** a phrase that sounds odd. It goes gray. **Bring back** works.
-- [ ] Delete a custom topic (button at the bottom). It is gone from the list.
+- [ ] Delete a custom topic (under the phrases). It is gone from the list.
 
 ## 2. Learn
 
-- [ ] Tap **Learn** on a set. Cards show the phrase, IPA, meaning and example. The speaker icon reads it.
+- [ ] Tap **Learn the phrases**. Cards show the phrase, IPA, meaning and example. The speaker icon reads it.
 - [ ] **Start** → Match: tap a phrase, then its meaning. A wrong pick flashes red.
 - [ ] Recall: fill the blank in the example. **Hint** shows first letters.
 - [ ] Recall: "Say the phrase that means…": the mic works, or type it.
 - [ ] Answer one wrong on purpose: it comes back a few items later.
-- [ ] The end shows "Set learned" and the hardest phrases. The set now shows "x/10 learned".
+- [ ] The end shows how many phrases you learned and the hardest ones. The topic shows "of 10 phrases learned".
 - [ ] Leave in the middle of Recall (go back to the topic). Open **Learn** on that set again: "Picked up where you left off: Recall n/N", no cards and no Match. **Start over** goes back to the cards.
 
 ## 3. Talk (one answer)
 
-- [ ] Tap **Talk** on a set. A situation card shows a few facts. The other person's line is read out loud.
+- [ ] Tap **Talk**. A situation card shows a few facts. The other person's line is read out loud.
 - [ ] **Ideas** shows short notes (not full sentences). **Phrases** shows phrases of the set.
 - [ ] Tap the mic (or Space), answer, tap again (or Space) to send. "Checking your answer…" takes about 5 seconds or less.
 - [ ] **Most important:** say a sentence with mistakes on purpose ("Yesterday I go to work and I meet my boss").

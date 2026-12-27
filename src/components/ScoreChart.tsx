@@ -6,7 +6,7 @@ const H = 96;
 const PAD = 6;
 
 /** Speaking scores (0-100) as a gray line with dots, oldest on the left. */
-export function ScoreChart({ points, label }: { points: ScorePoint[]; label: string }) {
+export function ScoreChart({ points, label, note }: { points: ScorePoint[]; label: string; /** Under the middle of the line, where the page already says the latest score. */ note?: string }) {
   if (points.length === 0) return null;
   const x = (i: number) => (points.length === 1 ? W / 2 : PAD + (i * (W - 2 * PAD)) / (points.length - 1));
   const y = (s: number) => PAD + ((100 - Math.max(0, Math.min(100, s))) * (H - 2 * PAD)) / 100;
@@ -26,9 +26,8 @@ export function ScoreChart({ points, label }: { points: ScorePoint[]; label: str
       </svg>
       <figcaption className="flex justify-between text-xs text-gray-500 tabular-nums">
         <span>{first.label}</span>
-        <span>
-          {label}: {last.score}
-        </span>
+        <span>{note ?? `${label}: ${last.score}`}</span>
+        {note && points.length > 1 && <span>{last.label}</span>}
       </figcaption>
     </figure>
   );

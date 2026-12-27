@@ -46,13 +46,13 @@ export function NavRail({ onLogout }: { onLogout: () => void }) {
       <div className="flex flex-col gap-1">
         <NavLinks active={active} />
       </div>
-      <SettingsMenu placement="rail" onLogout={onLogout} />
+      <SettingsMenu onLogout={onLogout} />
     </nav>
   );
 }
 
-/** Phone: a tab bar at the bottom. Hidden on desktop and while a lesson or talk is open. */
-export function NavBar({ onLogout }: { onLogout: () => void }) {
+/** Phone: a tab bar at the bottom (Settings is on Today). Hidden on desktop and while a lesson or talk is open. */
+export function NavBar() {
   const active = spaceForPath(usePathname());
   const focused = useSyncExternalStore(navFocusStore.subscribe, navFocusStore.get, navFocusStore.getServer);
   if (focused) return null;
@@ -63,7 +63,6 @@ export function NavBar({ onLogout }: { onLogout: () => void }) {
       className="relative z-30 grid shrink-0 grid-cols-5 gap-1 border-t border-gray-800 bg-gray-950 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <NavLinks active={active} />
-      <SettingsMenu placement="bar" onLogout={onLogout} />
     </nav>
   );
 }
@@ -74,7 +73,7 @@ export function AppShell({ onLogout, children }: { onLogout: () => void; childre
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-gray-950 text-gray-100 md:flex-row">
       <NavRail onLogout={onLogout} />
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
-      <NavBar onLogout={onLogout} />
+      <NavBar />
     </div>
   );
 }

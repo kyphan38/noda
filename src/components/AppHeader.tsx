@@ -84,79 +84,68 @@ export function AppHeader({
   if (!selectedItem) return null;
   return (
     <header className="app-header">
-      <div className="header-left">
-        <button type="button" onClick={onBack} className="py-2 pr-2 text-sm text-gray-400 hover:text-gray-100 max-md:-ml-3 max-md:px-4 max-md:py-2.5 max-md:text-lg max-md:leading-5" aria-label="Back to lessons">
-          ← <span className="max-md:hidden">Lessons</span>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onBack} className="min-h-11 min-w-14 shrink-0 px-1 text-left text-sm text-gray-400 hover:text-gray-100 md:min-w-20" aria-label="Back to Listen">
+          ← <span className="max-md:hidden">Listen</span>
+        </button>
+        <h1 className="min-w-0 flex-1 truncate text-center text-sm text-gray-400" title={selectedItem.data.name}>
+          {selectedItem.data.name}
+          {modeProgress !== null && <span className="text-gray-500 tabular-nums"> · {modeProgress}%</span>}
+        </h1>
+        <button
+          ref={menuButton}
+          type="button"
+          onClick={() => setHeaderItemMenuOpen((o) => !o)}
+          className="min-h-11 min-w-14 shrink-0 px-1 text-right text-sm text-gray-400 hover:text-gray-100 md:min-w-20"
+          aria-expanded={headerItemMenuOpen}
+          aria-label="Lesson actions"
+        >
+          More
         </button>
       </div>
 
-        <div className="mode-tabs-container">
-          <ModeTabs appMode={appMode} onModeChange={onModeChange} />
-          {transcript.length > 0 && (
-            <Tabs
-              choice
-              label="Way to practise"
-              items={PRACTICE_WAYS[appMode]}
-              value={way}
-              onChange={(w) => practiceWayStore.set(appMode, w)}
-              className="justify-center text-[13px]"
-            />
-          )}
-          <p className="max-w-full truncate text-xs text-gray-500" title={selectedItem.data.name}>
-            <span className="text-gray-300">{selectedItem.data.name}</span>
-            {modeProgress !== null && (
-              <span className="tabular-nums">
-                {' '}
-                · {modeProgress}%
-              </span>
-            )}
-          </p>
-        </div>
-
-      <div
-        className="relative z-20 flex shrink-0 items-center justify-end"
-      >
-        <>
-            <button
-              ref={menuButton}
-              type="button"
-              onClick={() => setHeaderItemMenuOpen((o) => !o)}
-              className="py-2.5 pl-3 text-sm text-gray-400 hover:text-gray-100"
-              aria-expanded={headerItemMenuOpen}
-              aria-label="Lesson actions"
-            >
-              More
-            </button>
-            <Menu open={headerItemMenuOpen} anchorRef={menuButton} onClose={closeMenu}>
-              <MenuItem
-                onClick={() => {
-                  closeMenu();
-                  onRenameCurrent();
-                }}
-              >
-                Rename
-              </MenuItem>
-              {transcript.length > 0 && (
-                <MenuItem
-                  onClick={() => {
-                    setHeaderItemMenuOpen(false);
-                    setRetellOpen(true);
-                  }}
-                >
-                  Speak about it
-                </MenuItem>
-              )}
-              {onResetProgress && (
-                <MenuItem aria-label={`Reset ${appMode} progress`} onClick={onResetProgress}>
-                  Reset {modeLabel.toLowerCase()}
-                </MenuItem>
-              )}
-              <MenuItem strong onClick={onDeleteCurrent}>
-                Delete
-              </MenuItem>
-            </Menu>
-        </>
+      <div className="flex flex-col items-center">
+        <ModeTabs appMode={appMode} onModeChange={onModeChange} />
+        {transcript.length > 0 && (
+          <Tabs
+            choice
+            label="Way to practise"
+            items={PRACTICE_WAYS[appMode]}
+            value={way}
+            onChange={(w) => practiceWayStore.set(appMode, w)}
+            className="justify-center text-[13px]"
+          />
+        )}
       </div>
+
+      <Menu open={headerItemMenuOpen} anchorRef={menuButton} onClose={closeMenu}>
+        <MenuItem
+          onClick={() => {
+            closeMenu();
+            onRenameCurrent();
+          }}
+        >
+          Rename
+        </MenuItem>
+        {transcript.length > 0 && (
+          <MenuItem
+            onClick={() => {
+              setHeaderItemMenuOpen(false);
+              setRetellOpen(true);
+            }}
+          >
+            Speak about it
+          </MenuItem>
+        )}
+        {onResetProgress && (
+          <MenuItem aria-label={`Reset ${appMode} progress`} onClick={onResetProgress}>
+            Reset {modeLabel.toLowerCase()}
+          </MenuItem>
+        )}
+        <MenuItem strong onClick={onDeleteCurrent}>
+          Delete
+        </MenuItem>
+      </Menu>
       {retellOpen && (
         <LessonTalkModal
           lesson={{ id: selectedItem.id, name: selectedItem.data.name }}

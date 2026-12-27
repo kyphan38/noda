@@ -5,7 +5,6 @@ import { LibraryView, type LibraryViewProps } from '@/components/library/Library
 import { NewLessonModal, type LessonData, type YoutubeLessonData } from '@/components/NewLessonModal';
 import { LessonView } from '@/components/LessonView';
 import type { PlaybackClock } from '@/lib/playbackClock';
-import type { ResumeTarget } from '@/lib/progress';
 import type { AppMode, CompletedSentences, DictationInputs, LessonItem, RepeatCount, Sentence } from '@/types';
 
 interface LessonStageProps {
@@ -56,9 +55,6 @@ interface LessonStageProps {
   setDuration: (d: number) => void;
   setIsPlaying: (v: boolean) => void;
   onFocusModeChange: (active: boolean) => void;
-  resumeTarget: ResumeTarget | null;
-  onResume: () => void;
-  onDismissResume: () => void;
   onShadowingPanelOpenChange: (open: boolean) => void;
 }
 
@@ -84,7 +80,7 @@ export function LessonStage(p: LessonStageProps) {
 
       {p.selectedItem && p.isLessonLoading && (
         <div
-          className="flex-1 min-h-0 rounded-xl border border-gray-800 bg-gray-900 p-3 md:p-4 space-y-4"
+          className="flex-1 min-h-0 space-y-4 border-t border-gray-800 px-2 py-4"
           aria-busy="true"
           aria-label="Loading lesson"
         >
@@ -146,9 +142,6 @@ export function LessonStage(p: LessonStageProps) {
             }}
             onFocusModeChange={p.onFocusModeChange}
             shadowingCompleted={p.shadowingCompleted}
-            resumeTarget={p.resumeTarget}
-            onResume={p.onResume}
-            onDismissResume={p.onDismissResume}
             onShadowingPanelOpenChange={p.onShadowingPanelOpenChange}
           />
         </div>

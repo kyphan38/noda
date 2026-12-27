@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { LessonMedia } from '@/components/LineClip';
 import { MissPractice } from '@/components/MissPractice';
-import { Row, RowList } from '@/components/ui/row';
+import { Heading } from '@/components/ui/heading';
+import { Row, RowList, RowNote, RowText } from '@/components/ui/row';
 import { useKept } from '@/hooks/useKept';
 
 import { listLessonsFirestore, listMissesFirestore, saveMissReview, saveOldMissReview } from '@/lib/db';
@@ -54,36 +55,52 @@ export function MistakesView() {
   if (failed && rows === null) return <p className="text-sm text-gray-400">Could not load your mistakes. Try again later.</p>;
   if (rows === null) return <p className="breathe text-sm text-gray-500">Loading…</p>;
   if (rows.length === 0) {
-    return <p className="text-sm text-gray-400">{waiting ? 'All done for now. Lines come back on their review day.' : 'No mistakes yet. They show up after Dictation.'}</p>;
+    return (
+      <section className="space-y-2">
+        <Heading>Dictation</Heading>
+        <p className="text-sm text-gray-400">{waiting ? 'All done for now. Lines come back on their review day.' : 'No mistakes yet. They show up after Dictation.'}</p>
+      </section>
+    );
   }
 
+  // One list for each lesson; the lesson with the most missed line comes first.
+  const lessons = new Map<string, MissRow[]>();
+  for (const r of rows) lessons.set(r.lessonId, [...(lessons.get(r.lessonId) ?? []), r]);
+
   return (
-    <RowList>
-      {rows.map((r) => (
-        <li key={key(r)}>
-          {open === key(r) ? (
-            <MissPractice
-              row={r}
-              lesson={media.get(r.lessonId)}
-              onClose={() => setOpen(null)}
-              onRight={(result) => {
-                if (!fresh) early.current.add(key(r));
-                void (fresh ? saveMissReview : saveOldMissReview)(r, result).catch(() => {});
-                if (nextReview(r, result, Date.now())) setWaiting(true);
-                setRows((prev) => (prev ?? []).filter((x) => key(x) !== key(r)));
-                setOpen(null);
-              }}
-            />
-          ) : (
-            <Row onClick={() => setOpen(key(r))} className="items-baseline">
-              <span className="min-w-0 flex-1 truncate text-sm text-gray-100">{media.get(r.lessonId)?.name ?? r.lessonName}</span>
-              <span className="shrink-0 text-xs text-gray-500 tabular-nums">
-                {r.n} {r.n === 1 ? 'miss' : 'misses'}
-              </span>
-            </Row>
-          )}
-        </li>
+    <div className="space-y-6">
+      {[...lessons].map(([id, lines]) => (
+        <section key={id} className="space-y-2">
+          <Heading>Dictation: {media.get(id)?.name ?? lines[0].lessonName}</Heading>
+          <RowList>
+            {lines.map((r) => (
+              <li key={key(r)}>
+                <Row aria-expanded={open === key(r)} onClick={() => setOpen(open === key(r) ? null : key(r))}>
+                  <RowText name={`Line ${r.sentenceId}`} />
+                  <RowNote>
+                    {r.n} {r.n === 1 ? 'miss' : 'misses'}
+                  </RowNote>
+                </Row>
+                {open === key(r) && (
+                  <div className="px-2 pt-1 pb-3">
+                    <MissPractice
+                      row={r}
+                      lesson={media.get(r.lessonId)}
+                      onRight={(result) => {
+                        if (!fresh) early.current.add(key(r));
+                        void (fresh ? saveMissReview : saveOldMissReview)(r, result).catch(() => {});
+                        if (nextReview(r, result, Date.now())) setWaiting(true);
+                        setRows((prev) => (prev ?? []).filter((x) => key(x) !== key(r)));
+                        setOpen(null);
+                      }}
+                    />
+                  </div>
+                )}
+              </li>
+            ))}
+          </RowList>
+        </section>
       ))}
-    </RowList>
+    </div>
   );
 }

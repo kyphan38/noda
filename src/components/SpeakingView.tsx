@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 
 import { ScoreChart } from '@/components/ScoreChart';
-import { RowList } from '@/components/ui/row';
+import { Focus, Heading } from '@/components/ui/heading';
+import { RowList, RowNote, RowText } from '@/components/ui/row';
 import { useKept } from '@/hooks/useKept';
 import { listAllSpeakingAttemptsFirestore } from '@/lib/db';
 import { dailyScores, topHabits, topWords, type Habit, type ScorePoint, type WordMiss } from '@/lib/speaking-stats';
@@ -34,26 +35,23 @@ export function SpeakingView() {
 
   return (
     <div className="space-y-8">
-      <section className="space-y-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-gray-500">Score by day</h2>
-        <ScoreChart points={stats.days} label="latest day" />
-        <p className="text-xs text-gray-500 tabular-nums">
-          {stats.total} {stats.total === 1 ? 'check' : 'checks'} on {stats.days.length} {stats.days.length === 1 ? 'day' : 'days'}
-        </p>
-      </section>
+      <div className="space-y-4">
+        <Focus number={stats.days.at(-1)?.score} after="speaking score, latest day" />
+        <ScoreChart points={stats.days} label="Score by day" note={`${stats.total} ${stats.total === 1 ? 'check' : 'checks'}`} />
+      </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-gray-500">Sounds to practise</h2>
+        <Heading>Sounds to practise</Heading>
         {stats.habits.length === 0 ? (
           <p className="text-sm text-gray-400">Every sound habit came through so far.</p>
         ) : (
           <RowList>
             {stats.habits.map((h) => (
-              <li key={h.label} className="flex items-baseline gap-3 px-2 py-2.5 text-sm">
-                <span className="min-w-0 flex-1 text-gray-100">{h.label}</span>
-                <span className="shrink-0 text-xs text-gray-500 tabular-nums">
+              <li key={h.label} className="flex min-h-[52px] items-center gap-3 px-2 py-2.5">
+                <RowText name={h.label} />
+                <RowNote>
                   missed {h.misses} of {h.checks}
-                </span>
+                </RowNote>
               </li>
             ))}
           </RowList>
@@ -62,7 +60,7 @@ export function SpeakingView() {
 
       {stats.words.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-500">Words said wrong</h2>
+          <Heading>Words said wrong</Heading>
           <p className="text-sm text-gray-300">
             {stats.words.map((w) => `${w.word} (${w.times})`).join(' · ')}
           </p>

@@ -5,7 +5,10 @@ import { Volume2 } from 'lucide-react';
 
 import { TalkDrill } from '@/components/talk/TalkDrill';
 import { TalkMatching } from '@/components/talk/TalkMatching';
+import { useTopOnOpen } from '@/hooks/useTopOnOpen';
 import { Button } from '@/components/ui/button';
+import { Back, Focus, Heading } from '@/components/ui/heading';
+import { RowList, RowNote, RowText } from '@/components/ui/row';
 import { markPracticed } from '@/lib/db';
 import { matchingRounds } from '@/lib/talk/learn-queue';
 import { addMisses, isUsableState, phraseSetKey, stateLabel, type LearnState } from '@/lib/talk/learn-state';
@@ -30,6 +33,7 @@ type Props = {
 
 /** Learn one set: read the cards, match phrases to meanings, then recall each one until none is wrong. */
 export function TalkLearn({ topic, setIndex, progress, onProgress, onExit }: Props) {
+  useTopOnOpen();
   const phrases = useMemo(() => topic.phrases.filter((p) => p.setIndex === setIndex && !p.removed), [topic.phrases, setIndex]);
   const [step, setStep] = useState<Step>('cards');
   const [misses, setMisses] = useState<Record<string, number>>({});
@@ -91,10 +95,8 @@ export function TalkLearn({ topic, setIndex, progress, onProgress, onExit }: Pro
   return (
     <div className="mx-auto w-full max-w-xl pb-10 sm:pb-16 space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <button type="button" onClick={onExit} className="text-sm text-gray-400 hover:text-gray-100">
-          ← {topic.title}
-        </button>
-        <ol className="flex gap-3 text-xs">
+        <Back to={topic.title} onClick={onExit} />
+        <ol className="flex shrink-0 gap-3 text-[13px]">
           {STEPS.map((s) => (
             <li key={s.id} className={step === s.id ? 'text-gray-100' : 'text-gray-600'}>
               {s.label}
@@ -151,26 +153,26 @@ function Cards({ phrases, onStart }: { phrases: TalkPhrase[]; onStart: () => voi
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-400">Read each phrase and listen to it. Then match the phrases to their meanings, and say them without help.</p>
-      <ul className="space-y-2">
+      <RowList>
         {phrases.map((p) => (
-          <li key={p.id} className="rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-3">
-            <div className="flex items-baseline gap-2">
-              <button type="button" aria-label={`Play ${p.text}`} onClick={() => speak(p.text)} className="self-center text-gray-500 hover:text-gray-100">
+          <li key={p.id} className="px-2 py-3">
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label={`Play ${p.text}`} onClick={() => speak(p.text)} className="-ml-3 flex size-11 shrink-0 items-center justify-center text-gray-500 hover:text-gray-100">
                 <Volume2 className="h-4 w-4" />
               </button>
               <span className="text-base text-gray-100">{p.text}</span>
               {p.ipa && <span className="font-mono text-xs text-gray-500">{p.ipa}</span>}
             </div>
-            <p className="mt-1 text-sm text-gray-400">{p.meaning}</p>
+            <p className="text-sm text-gray-400">{p.meaning}</p>
             {p.example && (
-              <button type="button" onClick={() => speak(p.example)} className="mt-1 text-left text-sm italic text-gray-500 hover:text-gray-300">
+              <button type="button" onClick={() => speak(p.example)} className="mt-1 text-left text-sm italic text-gray-500 hover:text-gray-300 max-md:min-h-11">
                 {p.example}
               </button>
             )}
           </li>
         ))}
-      </ul>
-      <Button onClick={onStart} size="lg" className="w-full">
+      </RowList>
+      <Button onClick={onStart} size="main">
         Start matching
       </Button>
     </div>
@@ -180,26 +182,27 @@ function Cards({ phrases, onStart }: { phrases: TalkPhrase[]; onStart: () => voi
 function Done({ phrases, misses, onAgain, onExit }: { phrases: TalkPhrase[]; misses: Record<string, number>; onAgain: () => void; onExit: () => void }) {
   const hard = phrases.filter((p) => (misses[p.id] ?? 0) > 0).sort((a, b) => (misses[b.id] ?? 0) - (misses[a.id] ?? 0));
   return (
-    <div className="space-y-4 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
-      <p className="text-base text-gray-100">Set learned: {phrases.length} phrases</p>
+    <div className="space-y-6">
+      <Focus number={phrases.length} after="phrases learned" />
       {hard.length > 0 && (
         <div>
-          <p className="mb-1 text-xs text-gray-500">Hardest for you (wrong answers)</p>
-          <ul className="space-y-1">
+          <Heading note="wrong answers" className="mb-2">Hardest for you</Heading>
+          <RowList>
             {hard.slice(0, 5).map((p) => (
-              <li key={p.id} className="text-sm text-gray-300">
-                {p.text} <span className="text-xs text-gray-500">{misses[p.id]}×</span>
+              <li key={p.id} className="flex items-center gap-3 px-2 py-3">
+                <RowText name={p.text} />
+                <RowNote>{misses[p.id]}</RowNote>
               </li>
             ))}
-          </ul>
+          </RowList>
         </div>
       )}
-      <div className="flex gap-2">
-        <Button onClick={onAgain} variant="quiet" className="px-3">
-          Learn again
-        </Button>
-        <Button onClick={onExit} className="px-3">
+      <div className="space-y-2.5">
+        <Button onClick={onExit} size="main">
           Done
+        </Button>
+        <Button onClick={onAgain} variant="quiet" size="second">
+          Learn again
         </Button>
       </div>
     </div>

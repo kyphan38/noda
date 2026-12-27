@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reviewText, suggestLesson, suggestTalk, suggestWriting } from './today';
+import { reviewCount, reviewText, reviewWhat, suggestLesson, suggestTalk, suggestWriting } from './today';
 import type { TalkSession, TalkTopic } from './talk/types';
 import { isLife, WRITE_GROUPS, WRITE_PROMPTS } from './write/prompts';
 import type { Writing } from './write/types';
@@ -13,6 +13,9 @@ describe('suggestLesson', () => {
   it('takes the last opened one that is not finished or in Trash', () => {
     const s = suggestLesson([lesson('a', 1), lesson('b', 2), lesson('c', 3, { dictationDone: 4, shadowingDone: 4 }), lesson('d', 4, { isTrashed: true })]);
     expect(s).toEqual({ text: 'Lesson b', href: '/?lesson=lesson-b&id=b' });
+  });
+  it('knows when the lesson was started before', () => {
+    expect(suggestLesson([lesson('a', 1, { dictationDone: 1 })]).going).toBe(true);
   });
   it('falls back to the library', () => {
     expect(suggestLesson([])).toEqual({ text: 'Add your first lesson', href: '/?view=listen' });
@@ -40,15 +43,20 @@ describe('reviewText', () => {
     expect(reviewText(1, 0, 0)).toBe('1 line');
     expect(reviewText(0, 0, 0)).toBeNull();
   });
+  it('never says the big number twice', () => {
+    expect(reviewCount({ lines: [1, 2], words: [1], fixes: 3 })).toBe(6);
+    expect(reviewWhat({ lines: [1, 2], words: [1], fixes: 0 })).toBe('2 lines · 1 word');
+    expect(reviewWhat({ lines: [1, 2], words: [], fixes: 0 })).toBe('lines');
+  });
 });
 
 describe('suggestWriting', () => {
   const piece = (over: Partial<Writing>) => ({ id: 'w-1', promptId: 'cafe', promptText: '', text: '', status: 'draft', updatedAt: 1, ...over }) as Writing;
   it('goes on with the last unfinished piece', () => {
-    expect(suggestWriting([piece({ status: 'done', updatedAt: 9 }), piece({ id: 'w-2', promptId: 'dish', updatedAt: 5 })], NOW)).toEqual({ text: 'Food you miss', href: '/write/?id=w-2' });
+    expect(suggestWriting([piece({ status: 'done', updatedAt: 9 }), piece({ id: 'w-2', promptId: 'dish', updatedAt: 5 })], NOW)).toEqual({ text: 'Food you miss', href: '/write/?id=w-2', going: true });
   });
   it('goes on with the next small part', () => {
-    expect(suggestWriting([piece({ status: 'done', step: 0, help: 1 })], NOW)).toEqual({ text: 'A place you go to often, part 2', href: '/write/?prompt=cafe' });
+    expect(suggestWriting([piece({ status: 'done', step: 0, help: 1 })], NOW)).toEqual({ text: 'A place you go to often, part 2', href: '/write/?prompt=cafe', going: true });
   });
   it('gives a task not written yet, from another group each day', () => {
     const first = suggestWriting([], NOW);

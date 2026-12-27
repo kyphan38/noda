@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Row, RowList } from '@/components/ui/row';
+import { Focus, Heading, HeadWord, PageHead } from '@/components/ui/heading';
+import { Row, RowList, RowNote, RowText } from '@/components/ui/row';
+import { Sheet } from '@/components/ui/sheet';
 import type { Watch } from '@/components/write/WriteEditor';
 import { WritePiece } from '@/components/write/WritePiece';
 import { useKept } from '@/hooks/useKept';
@@ -60,7 +62,7 @@ function openTask(p: WritePrompt, pieces: Writing[], help: WriteHelp): Writing {
   return next ? fromPrompt(p, 1, next) : fromPrompt(p, help);
 }
 
-const select = 'min-w-0 rounded-lg border border-gray-800 bg-transparent py-1 pl-2.5 pr-1 text-sm text-gray-300 hover:text-gray-100 focus:border-gray-500 focus:outline-none';
+const select = 'min-h-9 min-w-0 rounded-lg border border-gray-800 bg-transparent pl-2.5 pr-1 text-sm text-gray-300 hover:text-gray-100 focus:border-gray-500 focus:outline-none max-md:min-h-11';
 
 /** The tasks, your own text, and what you wrote before. An open piece takes the whole page. */
 export function WriteView() {
@@ -71,7 +73,9 @@ export function WriteView() {
   const [open, setOpenState] = useState<Writing | null>(null);
   const [group, setGroup] = useKept<WriteGroup>('write.group', 'daily');
   const [help, setHelp] = useKept<WriteHelp>('write.help', 1);
-  const [topic, setTopic] = useState('');
+  // Kept, so a sheet closed by accident still has the typed topic.
+  const [topic, setTopic] = useKept('write.topic', '');
+  const [showNew, setShowNew] = useState(false);
   const [all, setAll] = useState(false);
   const [watch, setWatch] = useKept<Watch | null>('write.watch', null);
 
@@ -120,7 +124,13 @@ export function WriteView() {
     };
   }, [load, setOpen, setGroup, setHelp]);
 
-  if (!pieces || linked) return <p className="breathe text-sm text-gray-500">Loading…</p>;
+  if (!pieces || linked)
+    return (
+      <>
+        <PageHead title="Write" />
+        <p className="breathe mt-6 text-sm text-gray-500">Loading…</p>
+      </>
+    );
 
   if (open) {
     const parts = sameText(open, pieces);
@@ -168,121 +178,160 @@ export function WriteView() {
   const finished = finishedPieces(pieces);
   const written = new Set(finished.map((w) => w.promptId));
   const offer = helpOffer(pieces, help);
+  /** What is left halfway: the last one is the thing to do now, the rest are rows under it. */
+  const going = [...drafts, ...waiting];
+  const now = going[0];
+  const goOn = (w: Writing) => {
+    const p = taskOf(w);
+    if (w.status !== 'done') openPiece(w);
+    else if (p) start(p);
+  };
+  const tasks = WRITE_PROMPTS.filter((p) => p.group === group);
+  const fresh = tasks.find((p) => !written.has(p.id)) ?? tasks[0];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <select
-          aria-label="Category"
-          value={group}
-          onChange={(e) => {
-            setGroup(e.target.value as WriteGroup);
-            save(GROUP_KEY, e.target.value);
-          }}
-          className={select}
-        >
-          {(['Life', 'Work'] as const).map((side) => (
-            <optgroup key={side} label={side}>
-              {WRITE_GROUPS.filter((g) => g.side === side).map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <select aria-label="How much at once" value={help} onChange={(e) => pickHelp(Number(e.target.value) as WriteHelp)} className={select}>
-          {HELP_LEVELS.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.label}
-            </option>
-          ))}
-        </select>
-        <Button variant="quiet" size="sm" className="ml-auto max-md:h-9" onClick={() => setOpen(newPiece({ kind: 'own', promptText: '' }))}>
-          My text
-        </Button>
+    <>
+      <PageHead title="Write" action={<HeadWord onClick={() => setShowNew(true)}>New</HeadWord>} />
+      <div className="mt-6 space-y-8">
+        {now ? (
+          <Focus title={titleOf(now)} after={stateOf(now)}>
+            <Button size="main" onClick={() => goOn(now)}>
+              Continue writing
+            </Button>
+          </Focus>
+        ) : (
+          <Focus title={fresh.title} after={fresh.situation}>
+            <Button size="main" onClick={() => start(fresh)}>
+              Start writing
+            </Button>
+          </Focus>
+        )}
+
+        {going.length > 1 && <PieceList title="Not finished" pieces={going.slice(1)} onOpen={goOn} />}
+
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <Heading>Tasks</Heading>
+            <div className="flex min-w-0 gap-2">
+              <select
+                aria-label="Category"
+                value={group}
+                onChange={(e) => {
+                  setGroup(e.target.value as WriteGroup);
+                  save(GROUP_KEY, e.target.value);
+                }}
+                className={select}
+              >
+                {(['Life', 'Work'] as const).map((side) => (
+                  <optgroup key={side} label={side}>
+                    {WRITE_GROUPS.filter((g) => g.side === side).map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <select aria-label="How much at once" value={help} onChange={(e) => pickHelp(Number(e.target.value) as WriteHelp)} className={select}>
+                {HELP_LEVELS.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {offer && (
+            <p className="flex items-center justify-between gap-3 text-sm text-gray-400">
+              {offer > help ? 'You fix most of it alone now.' : 'The last ones were hard.'}
+              <Button variant="quiet" size="sm" className="max-md:h-11" onClick={() => pickHelp(offer)}>
+                Try {HELP_LEVELS.find((h) => h.id === offer)?.label}
+              </Button>
+            </p>
+          )}
+          <RowList aria-label="Tasks">
+            {tasks.map((p) => (
+              <li key={p.id}>
+                <Row onClick={() => start(p)}>
+                  <RowText name={p.title} sub={p.situation} />
+                  {written.has(p.id) && <RowNote>Done</RowNote>}
+                </Row>
+              </li>
+            ))}
+          </RowList>
+        </section>
+
+        {finished.length > 0 && (
+          <div>
+            <PieceList title="Done" pieces={all ? finished : finished.slice(0, RECENT)} onOpen={openPiece} />
+            {!all && finished.length > RECENT && (
+              <Button variant="word" size="sm" className="-ml-2.5 max-md:h-11" onClick={() => setAll(true)}>
+                Show all {finished.length}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {showNew && (
+          <Sheet title="New text" onClose={() => setShowNew(false)}>
+            <form
+              className="space-y-2.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const line = topic.trim().replace(/\s+/g, ' ');
+                if (!line) return;
+                setTopic('');
+                setShowNew(false);
+                setOpen(fromPrompt(ownTask(line, `my-${Date.now().toString(36)}`, group), help));
+              }}
+            >
+              <input
+                aria-label="Your topic"
+                placeholder="Your topic, like: ask for Monday off"
+                value={topic}
+                maxLength={120}
+                onChange={(e) => setTopic(e.target.value)}
+                className="h-12 w-full rounded-lg border border-gray-800 bg-transparent px-3 text-base text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
+              />
+              <Button type="submit" size="main" disabled={!topic.trim()}>
+                Start
+              </Button>
+              <Button
+                variant="quiet"
+                size="second"
+                onClick={() => {
+                  setShowNew(false);
+                  setOpen(newPiece({ kind: 'own', promptText: '' }));
+                }}
+              >
+                Check my own text
+              </Button>
+            </form>
+          </Sheet>
+        )}
       </div>
-
-      {offer && (
-        <p className="flex items-center justify-between gap-3 text-sm text-gray-400">
-          {offer > help ? 'You fix most of it alone now.' : 'The last ones were hard.'}
-          <Button variant="quiet" size="sm" className="max-md:h-9" onClick={() => pickHelp(offer)}>
-            Try {HELP_LEVELS.find((h) => h.id === offer)?.label}
-          </Button>
-        </p>
-      )}
-
-      {drafts.length + waiting.length > 0 && (
-        <PieceList
-          title="Continue"
-          pieces={[...drafts, ...waiting]}
-          onOpen={(w) => {
-            const p = taskOf(w);
-            if (w.status !== 'done') openPiece(w);
-            else if (p) start(p);
-          }}
-        />
-      )}
-
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const line = topic.trim().replace(/\s+/g, ' ');
-          if (!line) return;
-          setTopic('');
-          setOpen(fromPrompt(ownTask(line, `my-${Date.now().toString(36)}`, group), help));
-        }}
-      >
-        <input
-          aria-label="Your topic"
-          placeholder="Your topic, like: ask for Monday off"
-          value={topic}
-          maxLength={120}
-          onChange={(e) => setTopic(e.target.value)}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 text-base text-gray-100 placeholder:text-gray-500 focus:border-gray-500 focus:outline-none md:text-sm"
-        />
-        <Button type="submit" variant="quiet" size="lg" className="px-4" disabled={!topic.trim()}>
-          Start
-        </Button>
-      </form>
-
-      <RowList aria-label="Tasks">
-        {WRITE_PROMPTS.filter((p) => p.group === group).map((p) => (
-          <li key={p.id}>
-            <Row onClick={() => start(p)}>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm text-gray-100">{p.title}</span>
-                <span className="block truncate text-xs text-gray-500">{p.situation}</span>
-              </span>
-              {written.has(p.id) && <span className="shrink-0 text-xs text-gray-500">Done</span>}
-            </Row>
-          </li>
-        ))}
-      </RowList>
-
-      {finished.length > 0 && <PieceList title="Your writing" pieces={all ? finished : finished.slice(0, RECENT)} onOpen={openPiece} />}
-      {!all && finished.length > RECENT && (
-        <Button variant="word" size="sm" className="-ml-2.5 max-md:h-9" onClick={() => setAll(true)}>
-          Show all {finished.length}
-        </Button>
-      )}
-    </div>
+    </>
   );
+}
+
+/** "Draft · 26 Dec": what a piece waits for, and the day you last wrote in it. */
+function stateOf(w: Writing): string {
+  const part = partAfter(w);
+  const what = part ? `Part ${part.step + 1}` : w.status === 'checked' ? 'To fix' : w.status === 'done' ? '' : 'Draft';
+  const day = new Date(w.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return what ? `${what} · ${day}` : day;
 }
 
 function PieceList({ title, pieces, onOpen }: { title: string; pieces: Writing[]; onOpen: (w: Writing) => void }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</h2>
+      <Heading>{title}</Heading>
       <RowList>
         {pieces.map((w) => (
           <li key={w.id}>
             <Row onClick={() => onOpen(w)}>
-              <span className="min-w-0 flex-1 truncate text-sm text-gray-100">{titleOf(w)}</span>
-              <span className="shrink-0 text-xs text-gray-500">
-                {partAfter(w) ? `Part ${partAfter(w)!.step + 1}` : w.status === 'checked' ? 'To fix' : new Date(w.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-              </span>
+              <RowText name={titleOf(w)} />
+              <RowNote>{stateOf(w)}</RowNote>
             </Row>
           </li>
         ))}

@@ -3,13 +3,14 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { InlineCreateInput } from '@/components/InlineCreateInput';
-import { LessonProgressBars } from '@/components/LessonProgressBars';
 import { LessonCardSkeleton } from '@/components/LoadingSkeleton';
 import { Button } from '@/components/ui/button';
+import { Focus, Heading, PageHead } from '@/components/ui/heading';
 import { Menu, MenuItem } from '@/components/ui/menu';
-import { Row, RowList } from '@/components/ui/row';
+import { Row, RowList, RowText } from '@/components/ui/row';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import { foldersOnPath } from '@/lib/folder-tree';
+import { lessonProgressText } from '@/lib/lessonRows';
 import type { ExpandedSections, LessonItem, LessonSummary, SidebarFolder } from '@/types';
 import { FolderTree } from './FolderTree';
 import { LibraryAddMenu } from './LibraryAddMenu';
@@ -35,8 +36,6 @@ export interface LibraryViewProps {
   onDeleteForeverMany: (ids: string[]) => void;
 }
 
-const heading = 'text-xs font-semibold uppercase tracking-wider text-gray-500';
-
 // Where the list was, so closing a lesson comes back to the same place.
 let lastScroll = 0;
 
@@ -60,6 +59,11 @@ function LibraryViewImpl(p: LibraryViewProps) {
     if (ready && scroller.current) scroller.current.scrollTop = lastScroll;
   }, [ready]);
 
+  // Go on with the last lesson that is not finished, the same one Today offers.
+  const next = p.recentLessons.find((l) => lessonProgressText(l) !== 'Done');
+  // With only a few lessons this would just repeat the library.
+  const recent = lessons.length > p.recentLessons.length ? p.recentLessons.filter((l) => l !== next) : [];
+
   const empty = ready && lessons.length === 0;
   const { createFolder, renameFolder, deleteFolder, moveFolder, moveItem } = p.folderActions;
 
@@ -71,89 +75,91 @@ function LibraryViewImpl(p: LibraryViewProps) {
       }}
       className="flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none"
     >
-      <div className="mx-auto w-full max-w-[38rem] space-y-8 px-1 pt-[max(1.75rem,calc(env(safe-area-inset-top)-0.75rem))] pb-10 sm:pb-16 md:px-4 md:pt-12">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="text-2xl font-semibold text-gray-100">Listen</h1>
-            {!empty && <LibraryAddMenu onNewLesson={p.onNewLesson} onNewFolder={() => setCreatingFolder(true)} />}
-          </div>
-          {lessons.length > 0 && (
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search lessons"
-              aria-label="Search lessons"
-              className="h-10 w-full rounded-lg border border-gray-800 bg-transparent px-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-gray-500"
+      <div className="mx-auto w-full max-w-[38.5rem] px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10 sm:pb-16 md:pt-12">
+        <PageHead title="Listen" action={!empty && <LibraryAddMenu onNewLesson={p.onNewLesson} onNewFolder={() => setCreatingFolder(true)} />} />
+        <div className="mt-6 space-y-8">
+          {empty && (
+            <div className="space-y-4">
+              <p className="text-sm text-gray-400">Add an audio or video file with its subtitles.</p>
+              <Button onClick={p.onNewLesson} size="main">
+                New lesson
+              </Button>
+            </div>
+          )}
+
+          {!term && next && (
+            <Focus title={next.name} after={lessonProgressText(next)}>
+              <Button size="main" onClick={() => p.onSelectLesson(next)}>
+                {lessonProgressText(next) === 'Not started' ? 'Start' : 'Continue'}
+              </Button>
+            </Focus>
+          )}
+          {!term && <LessonList title="Recent" lessons={recent} onSelect={p.onSelectLesson} />}
+          {!term && <LessonList title="Listen again" lessons={p.listenAgainLessons} onSelect={p.onSelectLesson} />}
+
+          {(!empty || p.folders.length > 0) && (
+            <section className="space-y-2">
+              <Heading>Library</Heading>
+              {lessons.length > 0 && (
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search lessons"
+                  aria-label="Search lessons"
+                  className="h-11 w-full rounded-lg border border-gray-800 bg-transparent px-3 text-[15px] text-gray-100 outline-none placeholder:text-gray-500 focus:border-gray-500"
+                />
+              )}
+              {creatingFolder && (
+                <InlineCreateInput
+                  placeholder="New folder…"
+                  onCommit={(name) => createFolder({ name, kind: 'audio', language: 'en', parentId: null })}
+                  onCancel={() => setCreatingFolder(false)}
+                />
+              )}
+              {p.isListLoading ? (
+                <div className="space-y-2">
+                  <LessonCardSkeleton />
+                  <LessonCardSkeleton />
+                  <LessonCardSkeleton />
+                </div>
+              ) : term && found.length === 0 ? (
+                <p className="text-sm text-gray-400">No lesson with that name.</p>
+              ) : (
+                <FolderTree
+                  items={found}
+                  folders={shownFolders}
+                  expandedSections={p.expandedSections}
+                  forcedExpandedFolderIds={forcedOpen}
+                  disableCaps={!!term}
+                  onToggleSection={p.onToggleSection}
+                  onItemSelect={p.onSelectLesson}
+                  onTrashItem={p.onTrashItem}
+                  onRenameLesson={p.onRenameLesson}
+                  activeMenu={activeMenu}
+                  setActiveMenu={setActiveMenu}
+                  enableDnd={!p.isMobile}
+                  onCreateFolder={({ name, parentId }) => createFolder({ name, kind: 'audio', language: 'en', parentId })}
+                  onRenameFolder={renameFolder}
+                  onDeleteFolder={deleteFolder}
+                  onMoveItem={moveItem}
+                  onMoveFolder={moveFolder}
+                />
+              )}
+            </section>
+          )}
+
+          {!term && trashed.length > 0 && (
+            <Trash
+              items={trashed}
+              open={p.expandedSections.trash ?? false}
+              onToggle={(open) => p.onToggleSection('trash', open)}
+              onRestore={p.onRestoreItem}
+              onDelete={p.onDeleteForever}
+              onDeleteAll={() => p.onDeleteForeverMany(trashed.map((t) => t.id))}
             />
           )}
         </div>
-
-        {empty && (
-          <div className="space-y-4">
-            <p className="text-sm text-gray-400">Add an audio or video file with its subtitles.</p>
-            <Button onClick={p.onNewLesson} size="lg">
-              New lesson
-            </Button>
-          </div>
-        )}
-
-        {/* With only a few lessons this would just repeat the library. */}
-        {!term && lessons.length > p.recentLessons.length && <LessonList title="Continue" lessons={p.recentLessons} onSelect={p.onSelectLesson} />}
-        {!term && <LessonList title="Listen again" lessons={p.listenAgainLessons} onSelect={p.onSelectLesson} />}
-
-        {(!empty || p.folders.length > 0) && (
-          <section className="space-y-2">
-            <h2 className={heading}>Library</h2>
-            {creatingFolder && (
-              <InlineCreateInput
-                placeholder="New folder…"
-                onCommit={(name) => createFolder({ name, kind: 'audio', language: 'en', parentId: null })}
-                onCancel={() => setCreatingFolder(false)}
-              />
-            )}
-            {p.isListLoading ? (
-              <div className="space-y-2">
-                <LessonCardSkeleton />
-                <LessonCardSkeleton />
-                <LessonCardSkeleton />
-              </div>
-            ) : term && found.length === 0 ? (
-              <p className="text-sm text-gray-400">No lesson with that name.</p>
-            ) : (
-              <FolderTree
-                items={found}
-                folders={shownFolders}
-                expandedSections={p.expandedSections}
-                forcedExpandedFolderIds={forcedOpen}
-                disableCaps={!!term}
-                onToggleSection={p.onToggleSection}
-                onItemSelect={p.onSelectLesson}
-                onTrashItem={p.onTrashItem}
-                onRenameLesson={p.onRenameLesson}
-                activeMenu={activeMenu}
-                setActiveMenu={setActiveMenu}
-                enableDnd={!p.isMobile}
-                onCreateFolder={({ name, parentId }) => createFolder({ name, kind: 'audio', language: 'en', parentId })}
-                onRenameFolder={renameFolder}
-                onDeleteFolder={deleteFolder}
-                onMoveItem={moveItem}
-                onMoveFolder={moveFolder}
-              />
-            )}
-          </section>
-        )}
-
-        {!term && trashed.length > 0 && (
-          <Trash
-            items={trashed}
-            open={p.expandedSections.trash ?? false}
-            onToggle={(open) => p.onToggleSection('trash', open)}
-            onRestore={p.onRestoreItem}
-            onDelete={p.onDeleteForever}
-            onDeleteAll={() => p.onDeleteForeverMany(trashed.map((t) => t.id))}
-          />
-        )}
       </div>
     </div>
   );
@@ -165,18 +171,12 @@ function LessonList({ title, lessons, onSelect }: { title: string; lessons: Less
   if (lessons.length === 0) return null;
   return (
     <section className="space-y-2">
-      <h2 className={heading}>{title}</h2>
+      <Heading>{title}</Heading>
       <RowList>
         {lessons.map((lesson) => (
           <li key={lesson.id}>
             <Row onClick={() => onSelect(lesson)}>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-gray-100">{lesson.name}</span>
-                <span className="block text-xs text-gray-500 tabular-nums">
-                  Dictation {lesson.dictationProgress}% · Shadowing {lesson.shadowingProgress}%
-                </span>
-              </span>
-              <LessonProgressBars dictation={lesson.dictationProgress} shadowing={lesson.shadowingProgress} />
+              <RowText name={lesson.name} sub={lessonProgressText(lesson)} />
             </Row>
           </li>
         ))}
@@ -196,11 +196,11 @@ function Trash(p: {
   return (
     <section>
       <div className="flex items-center justify-between">
-        <button type="button" aria-expanded={p.open} onClick={() => p.onToggle(!p.open)} className="py-2 pr-2 text-sm text-gray-500 hover:text-gray-100">
+        <button type="button" aria-expanded={p.open} onClick={() => p.onToggle(!p.open)} className="min-h-11 pr-3 text-sm text-gray-500 hover:text-gray-100">
           Trash ({p.items.length})
         </button>
         {p.open && (
-          <button type="button" onClick={p.onDeleteAll} title="Delete everything in Trash for good" className="py-2 text-sm text-gray-500 hover:text-gray-100">
+          <button type="button" onClick={p.onDeleteAll} title="Delete everything in Trash for good" className="min-h-11 pl-3 text-sm text-gray-500 hover:text-gray-100">
             Remove all
           </button>
         )}
@@ -221,18 +221,15 @@ function TrashRow({ item, onRestore, onDelete }: { item: LessonSummary; onRestor
   const button = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   return (
-    <li className="flex items-center gap-3 px-2 py-2.5">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-gray-300">{item.name}</span>
-        {item.trashedAt != null && <span className="block text-xs text-gray-500">{new Date(item.trashedAt).toLocaleDateString()}</span>}
-      </span>
+    <li className="flex min-h-[52px] items-center gap-3 px-2">
+      <RowText name={item.name} sub={item.trashedAt != null && new Date(item.trashedAt).toLocaleDateString()} />
       <button
         ref={button}
         type="button"
         aria-label="Trashed item actions"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="-my-1 py-2 pl-2 text-xs text-gray-500 hover:text-gray-100"
+        className="min-h-11 pl-3 text-[13px] text-gray-500 hover:text-gray-100"
       >
         More
       </button>

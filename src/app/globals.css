@@ -128,50 +128,10 @@ html {
 }
 
 .app-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0;
-  margin-bottom: 0.5rem;
-  background: transparent;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 10;
   flex-shrink: 0;
-}
-
-.header-left {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.app-logo {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--g-white);
-  margin: 0;
-}
-
-.app-logo svg {
-  color: var(--g-200);
-  flex-shrink: 0;
-}
-
-.mode-tabs-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.375rem;
-  padding: 0 1rem;
-  min-width: 0;
+  margin-bottom: 0.25rem;
 }
 
 .mode-tabs {
@@ -235,15 +195,10 @@ html {
 
 /* Mobile */
 @media (max-width: 767px) {
-  .app-header {
-    gap: 0.5rem;
-  }
-  .mode-tabs-container {
-    padding: 0 0.25rem;
-  }
   .mode-tab {
-    padding: 6px 14px;
-    font-size: 13px;
+    min-height: 40px;
+    padding: 6px 16px;
+    font-size: 14px;
   }
 }
 

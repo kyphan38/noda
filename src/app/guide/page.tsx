@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Back, Heading, PageHead } from '@/components/ui/heading';
 
 // noda - In-app guide. Plain English, one block per feature.
 // Keep it in sync when a feature changes.
@@ -9,10 +9,11 @@ const BLOCKS: Block[] = [
   {
     title: 'Layout',
     lines: [
-      'noda opens on Today. The other places are Listen (your lessons), Speak and Write.',
+      'noda opens on Today. The other places are Listen (your lessons), Speak, Write and Review.',
       'On a computer they are at the left. On a phone they are in the bar at the bottom.',
       'The bottom bar hides while a lesson or a topic is open, to give you more room. Go back to see it.',
-      'Settings has the theme, background music, export all data (.json), this Guide, and log out.',
+      'Each page puts one thing to do next at the top. The rest is a list under it.',
+      'Settings is at the bottom left on a computer, and at the top right of Today on a phone. It has the theme, background music, export all data (.json), this Guide, and log out.',
     ],
   },
   {
@@ -23,7 +24,7 @@ const BLOCKS: Block[] = [
       'The button is for the skill you practiced least this week. Skills done today wait for tomorrow.',
       'A lesson counts after a minute of playing or 3 finished lines. A talk counts from the first answer. Learn and drills count when a set or a round is done.',
       'The streak counts days with any skill. Up to 2 missed days in 7 do not break it.',
-      'Mistakes, Words and Progress are the links at the bottom.',
+      'When something waits for review, the review row shows how much. Mistakes, Words and Progress are in Review.',
     ],
   },
   {
@@ -31,7 +32,7 @@ const BLOCKS: Block[] = [
     lines: [
       'On Listen, tap New, then New lesson. Drop an audio or video file and its .srt subtitles. Several files at once make several lessons.',
       'Or paste a YouTube link. The video needs English subtitles from the channel (auto captions do not count). Then drop the .srt for it.',
-      'Continue lists recent lessons. A lesson opens where you stopped, with a Continue bar.',
+      'The last lesson you did not finish is at the top. A lesson opens where you stopped, and waits for you to press play. Recent has the lessons before it.',
       'Listen again: up to 3 lessons you did half or more of, then left for a week.',
     ],
   },
@@ -41,7 +42,7 @@ const BLOCKS: Block[] = [
       'Listen shows all your lessons. Search finds them by name.',
       'Make folders with New, then New folder. On a computer, drag lessons into them.',
       'More, on a lesson or a folder, has Rename and Delete.',
-      'In a lesson, Lessons (top left) goes back to the list.',
+      'In a lesson, Listen (top left) goes back to the list.',
     ],
   },
   {
@@ -85,7 +86,7 @@ const BLOCKS: Block[] = [
       'In Line by line, Again plays the line once more. Next (or Enter) marks it done and plays the next one. Only Next counts for the % done, as noda cannot know if you spoke.',
       'H hides the captions so you only listen.',
       'Double click a word (or tap it twice) to see its IPA and meaning.',
-      'The AI button on the player shows how a line sounds: stressed syllables, linked words, pauses. Auto analyzes the next lines too.',
+      'Sounds on the player shows how a line sounds: stressed syllables, linked words, pauses. Auto analyzes the next lines too.',
       'The speaking check splits the lesson into short parts. Record each one to get a score, the words that went wrong and the top fixes.',
     ],
   },
@@ -105,8 +106,8 @@ const BLOCKS: Block[] = [
     title: 'Speak',
     lines: [
       'Learn useful phrases for a topic, then speak them with an AI partner. Everything is in English.',
-      'Topics cover work, DevOps and SRE, explaining things to other teams, daily life, friends, family and travel. Pick a category and your level (B1, B2, C1). Random opens any topic. New makes your own. A new topic takes up to a minute to make, then it is saved.',
-      'Each topic has 4 sets of 10 phrases. Open a set to see its phrases. Hide one that sounds odd.',
+      'Topics cover work, DevOps and SRE, explaining things to other teams, daily life, friends, family and travel. Speak shows one to start with; Another topic shows a different one. Or pick a category and your level (B1, B2, C1) and tap a topic. New makes your own; what you typed stays if you close it. A new topic takes up to a minute to make, then it is saved.',
+      'Each topic has 4 sets of 10 phrases. A topic shows one set at a time and how many phrases you learned. Tap a phrase for its example, and to play, keep or hide it.',
       'Learn a set: read the cards (tap to hear), match phrases to meanings, then fill the blanks and say each phrase from its meaning. Everything is in English.',
       'A wrong answer comes back a few items later. The set is done when nothing is wrong.',
       'Leave Learn halfway (in Match or Recall) and it goes on where you stopped next time, even on another device. Start over begins the set again.',
@@ -132,16 +133,16 @@ const BLOCKS: Block[] = [
       'Notes at the end (made once per talk): one thing to work on, phrases you could have used, better words, and Say it better: your weakest answers again, the natural way, from a short idea.',
       'Your fixes go into a mistake bank by type (verb tense, a/an/the...). A new talk starts with a short warm-up on your top types. 5 right in a row, on different days, and a type is done.',
       'A phrase you use in another talk without seeing it on the list counts as yours (Active).',
-      'Got stuck in a real talk? Tap New topic in Speak and type what you wanted to say in the box, in any language. Practice these makes a topic where you have to say those things.',
+      'Got stuck in a real talk? Tap New in Speak and type what you wanted to say in the box, in any language. Practice these makes a topic where you have to say those things.',
       'Voices: Google Chirp 3 HD when it is on in the project, otherwise your browser voice. Each line is made once and kept.',
-      'Drills (under the topics in Speak): 60 · 45 · 30 asks one question 3 times with less time each round; compare words, speed, uh/um, and how many points of your first answer you kept.',
+      'Drills (at the bottom of Speak): 60 · 45 · 30 asks one question 3 times with less time each round; compare words, speed, uh/um, and how many points of your first answer you kept.',
       'Read and retell: paste a Slack thread, a PR or an article, read it, hide it, then tell it. You see which key points you covered and a natural retell.',
       'Time Capsule: the same one-minute talk once a month, kept as audio. Play old months to hear your progress.',
       'My idea: type it in simple words and get 2-3 word groups to build the answer with. Never a full answer.',
       'Work topics like incidents and standups expect the main point first (BLUF); the interview expects Situation, Task, Action, Result (STAR). Long answers get a short note on order.',
-      'Export to Anki (in an open set) downloads the phrases you do not own yet, ready for /anki-import.',
+      'Export to Anki (under the phrases) downloads the phrases you do not own yet, ready for /anki-import.',
       'Stuck for a second? Time to think shows natural ways to pause instead of uh or um. The summary counts your uh/um per answer.',
-      'Keep (on a set) the phrases that fit you. They go to your words, so they come back in Review. The list at the bottom of Today > Words shows how far each one is in Speak.',
+      'Keep the phrases that fit you. They go to your words, so they come back in Review. The list at the bottom of Words shows how far each one is in Speak.',
       'Busy day? Turn on Short talk before the first answer: 3 answers instead of 8.',
       'Talk this again (at the end) does the same situation again, then shows last time and now side by side.',
       'Meeting prep: when you make your own topic, Add your notes (an agenda, a ticket, what happened). The talk is built from your facts, and the notes stay on screen while you talk.',
@@ -151,10 +152,10 @@ const BLOCKS: Block[] = [
     ],
   },
   {
-    title: 'Progress',
+    title: 'Lesson progress',
     lines: [
-      'The bars show how much of the lesson is done in Shadowing and in Dictation.',
-      'Reset clears the progress of the current tab. Undo works for a few seconds.',
+      'Listen shows how much of a lesson is done in Dictation and in Shadowing.',
+      'Reset (in More) clears the progress of the current tab. Undo works for a few seconds.',
       'When both are done, noda offers to move the lesson to Trash, or to speak about it.',
       'Speak about it (in More) has two tabs. Retell: tell what you heard from memory, text hidden. A long lesson is cut into parts; pick one by its time.',
       'Talk: makes a Talk topic from the lesson (once; later it just opens). The talk is about the clip, and set 1 holds phrases from the lines you missed in dictation and the words you looked up. Make a new one after more practice. The clip text is under "The clip", closed at the start.',
@@ -163,13 +164,13 @@ const BLOCKS: Block[] = [
   {
     title: 'Review',
     lines: [
-      'Review, on Today: a short daily review. Hear and write up to 6 dictation lines you missed (a line missed in the last 12 hours waits), think about up to 4 of your words, then fix up to 4 of your Talk mistakes. Skip moves on. When it ends, Today shows how many lines and words were right.',
+      'The big number is what waits today. Start review: a short daily review. Hear and write up to 6 dictation lines you missed (a line missed in the last 12 hours waits), think about up to 4 of your words, then fix up to 4 of your Talk mistakes. Skip moves on, and Review (top left) stops; what you did is saved. When it ends, you see how many lines and words were right.',
       'A line you write right comes back after 1, 3, 7 and 21 days. Right each time, and it leaves for good. If you needed a second try or the text, it starts again tomorrow. A new miss in Dictation also starts it again.',
       'After a wrong try you see the words you got right; the missed ones stay blank.',
       'Speaking and writing mistakes show a different example each time. One right answer a day counts, and 5 in a row finish that type.',
-      'Mistakes: your speaking and writing mistakes by type, and the dictation lines you wrote wrong most often. Show all or only one kind.',
+      'Under it are Mistakes, Words and Progress. Mistakes: your speaking and writing mistakes by type, and the dictation lines you wrote wrong most often, by lesson. Show all or only one kind.',
       'Tap a dictation line to hear it and write it again. Control plays it again. Right, and it waits for its next review day. A YouTube line plays in a small video, without captions.',
-      'Progress: this week\'s talks (minutes, words per minute), your speaking-check score by day, the sound habits that keep going wrong (for example elision · /t/), and the words said wrong most.',
+      'Progress: your speaking-check score by day, the sound habits that keep going wrong (for example elision · /t/), the words said wrong most, and this week\'s talks (minutes, words per minute).',
       'Inside a speaking check, a chart shows the scores of that lesson.',
     ],
   },
@@ -188,7 +189,7 @@ const BLOCKS: Block[] = [
   {
     title: 'Write',
     lines: [
-      'Short texts for daily life and work. Twelve categories: life (friends, shops) and work (team chat, code review, incidents, on-call). Pick a task, or type your own topic in one line. My text is for something you are really about to send.',
+      'Short texts for daily life and work. Twelve categories: life (friends, shops) and work (team chat, code review, incidents, on-call). The text you did not finish is at the top. Pick a task, or tap New to type your own topic in one line. Check my own text (in New) is for something you are really about to send.',
       'Start with Small steps: a task has 3 parts, and each part is only 1 or 2 sentences. A question says what to write in each part. Check and fix one part, then go to the next.',
       'Then Three parts (three small boxes, one check), Whole text (one box) and Free (only the situation, hints on a tap). noda offers another one when the last pieces were easy or hard. The English level is the one from Speak.',
       'Write alone first: nothing is suggested while you type. Don\'t know a word? Write it in Vietnamese inside [ ], like: My laptop is [bị kẹt]. The check gives you the English word (stuck). When you finish, that word goes to your words.',
@@ -196,7 +197,7 @@ const BLOCKS: Block[] = [
       'From Three parts on, you read your text once more and tick the goals before the check. It may also point out words that sound like AI.',
       'The check marks at most 6 places. Fix each sentence yourself first. When a longer part does not sound right, the box opens without it, so you can say it in another way. Show the answer gives it; then you write that sentence once from memory.',
       'You can fix a sentence in your own way, with other words. noda reads your new sentence: Yours works too, or one thing left to fix in it. Keep mine is always there.',
-      'Finished texts stay in Your writing, at the bottom of this page. Tap one to read it again, with What to remember under it: your mistakes, the new words, and what people often say.',
+      'Finished texts stay in Done, at the bottom of Write. Tap one to read it again, with What to remember under it: your mistakes, the new words, and what people often say.',
       'Goals: after your fixes you see what the text had to do, each Done or Missing, with a question to help you add it. It also tells you when a day, name or number is not the one in the task. In Small steps the goals are for all 3 parts together: you see them from part 1, and the check on them comes with part 3.',
       'The last version is yours to change. It may ask for a detail only you know; you can add it to the text or leave it. noda never writes the whole text for you.',
       'Write it again comes up when you needed the answer for half of the mistakes or more. You start from an empty box, then see both versions.',
@@ -219,7 +220,7 @@ const BLOCKS: Block[] = [
       '⌘1, ⌘2, ⌘3 (Ctrl on Windows): Listen, Shadowing, Dictation.',
       'H: hide or show captions (Listen and Shadowing).',
       'T: Vietnamese on or off.',
-      'A: open or close the AI line analysis (Shadowing, captions shown).',
+      'A: open or close Sounds (Shadowing, captions shown).',
       'Line by line, Enter: play the next line. In Shadowing it also marks the line done.',
       'Dictation box, Tab: show the next letter.',
       'Dictation box, Control: play the line again.',
@@ -236,17 +237,12 @@ const BLOCKS: Block[] = [
 export default function GuidePage() {
   return (
     <main className="h-dvh overflow-y-auto overflow-x-hidden overscroll-x-none">
-      <div className="mx-auto w-full max-w-xl space-y-8 px-4 py-10 sm:py-16">
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-2xl font-semibold text-gray-100">Guide</h1>
-          <Link href="/" className="text-sm text-gray-400 hover:text-gray-100">
-            Back to noda
-          </Link>
-        </div>
+      <div className="mx-auto w-full max-w-[38.5rem] space-y-8 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10 md:pt-12">
+        <PageHead title="Guide" back={<Back to="Today" href="/today/" />} />
 
         {BLOCKS.map((b) => (
           <section key={b.title} className="space-y-2">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-gray-500">{b.title}</h2>
+            <Heading>{b.title}</Heading>
             <ul className="space-y-2">
               {b.lines.map((line) => (
                 <li key={line} className="text-[15px] leading-relaxed text-gray-300">

@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { useConfirm } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
-import { RowList } from '@/components/ui/row';
+import { Heading } from '@/components/ui/heading';
+import { RowList, RowNote, RowText } from '@/components/ui/row';
 import { KeepWord } from '@/components/words/KeepWord';
 import { Note } from '@/components/words/WordParts';
 import { useKept } from '@/hooks/useKept';
@@ -71,27 +72,24 @@ export function WordsView() {
   return (
     <div className="space-y-8">
       {learning.length > 0 ? (
-        <WordList title={`Learning ${learning.length}/${MAX_LEARNING}`} words={learning} onDrop={(w) => void drop(w)} />
+        <WordList title="Learning" note={`${learning.length} of ${MAX_LEARNING}`} words={learning} onDrop={(w) => void drop(w)} />
       ) : (
         <p className="text-sm text-gray-400">Double click a word in a lesson, then Keep. It comes back in Review, each time with another question.</p>
       )}
-      {yours.length > 0 && <WordList title={`Yours ${yours.length}`} words={yours} onDrop={(w) => void drop(w)} />}
+      {yours.length > 0 && <WordList title="Yours" note={yours.length} words={yours} onDrop={(w) => void drop(w)} />}
       {choices.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Worth keeping?</h2>
+          <Heading>Worth keeping?</Heading>
           <RowList>
             {(all ? choices : choices.slice(0, CHOICES)).map((w) => (
-              <li key={wordId(w.word)} className="flex items-center gap-3 px-2 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-gray-100">{w.word}</span>
-                  {(w.meaning || w.sentence) && <span className="block truncate text-xs text-gray-500">{w.meaning || w.sentence}</span>}
-                </span>
+              <li key={wordId(w.word)} className="flex min-h-[52px] items-center gap-3 px-2 py-2.5">
+                <RowText name={w.word} sub={w.meaning || w.sentence} />
                 <KeepWord word={w} className="shrink-0" />
               </li>
             ))}
           </RowList>
           {!all && choices.length > CHOICES && (
-            <Button variant="word" size="sm" className="-ml-2.5 max-md:h-9" onClick={() => setAll(true)}>
+            <Button variant="word" size="sm" className="-ml-2.5 max-md:h-11" onClick={() => setAll(true)}>
               Show all {choices.length}
             </Button>
           )}
@@ -101,20 +99,17 @@ export function WordsView() {
   );
 }
 
-function WordList({ title, words, onDrop }: { title: string; words: VocabWord[]; onDrop: (w: VocabWord) => void }) {
+function WordList({ title, note, words, onDrop }: { title: string; note: ReactNode; words: VocabWord[]; onDrop: (w: VocabWord) => void }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 tabular-nums">{title}</h2>
+      <Heading note={note}>{title}</Heading>
       <RowList>
         {words.map((w) => (
           <li key={w.id}>
             <details>
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-2.5 [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-gray-100">{nameOf(w)}</span>
-                  <span className="block truncate text-xs text-gray-500">{w.mine[0] ? `You: ${w.mine[0].text}` : w.sentence}</span>
-                </span>
-                <span className="shrink-0 text-xs text-gray-500">{w.set ? STEP_LABELS[w.step] : 'Getting ready'}</span>
+              <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-2 py-2.5 hover:bg-gray-800/60 [&::-webkit-details-marker]:hidden">
+                <RowText name={nameOf(w)} sub={w.mine[0] ? `You: ${w.mine[0].text}` : w.sentence} />
+                {isLearning(w) && <RowNote>{w.set ? STEP_LABELS[w.step] : 'Getting ready'}</RowNote>}
               </summary>
               <div className="space-y-3 px-2 pb-4">
                 {w.set && <Note label="It means">{w.set.meaning}</Note>}
@@ -128,7 +123,7 @@ function WordList({ title, words, onDrop }: { title: string; words: VocabWord[];
                     ))}
                   </Note>
                 )}
-                <Button variant="word" size="sm" className="-ml-2.5 max-md:h-9" onClick={() => onDrop(w)}>
+                <Button variant="word" size="sm" className="-ml-2.5 max-md:h-11" onClick={() => onDrop(w)}>
                   Drop
                 </Button>
               </div>

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { Back, HeadWord, PageHead } from '@/components/ui/heading';
 import { useConfirm } from '@/components/ConfirmDialog';
 import { WriteCards } from '@/components/write/WriteCards';
 import { WriteDone } from '@/components/write/WriteDone';
@@ -42,25 +42,24 @@ export function WritePiece({ initial, watch, before, parts, onAgain, onNext, onP
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="word" size="sm" className="-ml-2.5 max-md:h-9" disabled={checking} onClick={() => onBack()}>
-          ← All tasks
-        </Button>
-        {started && (
-          <span className="-mr-2.5 flex">
-            {unfinished && (
-              <Button variant="word" size="sm" className="max-md:h-9" disabled={checking} onClick={() => void onStartOver()}>
-                Start over
-              </Button>
-            )}
-            <Button variant="word" size="sm" className="max-md:h-9" disabled={checking} onClick={() => void onDelete()}>
-              Delete
-            </Button>
-          </span>
-        )}
-      </div>
-
-      {(piece.kind !== 'own' || piece.check) && <h2 className="text-base font-medium text-gray-100">{titleOf(piece)}</h2>}
+      <PageHead
+        title={piece.kind === 'own' && !piece.check ? 'My text' : titleOf(piece)}
+        back={<Back to="Write" onClick={() => !checking && onBack()} />}
+        action={
+          started && (
+            <span className="flex shrink-0">
+              {unfinished && (
+                <HeadWord disabled={checking} onClick={() => void onStartOver()}>
+                  Start over
+                </HeadWord>
+              )}
+              <HeadWord disabled={checking} onClick={() => void onDelete()}>
+                Delete
+              </HeadWord>
+            </span>
+          )
+        }
+      />
 
       {piece.status === 'draft' && <WriteEditor piece={piece} watch={watch} checking={checking} error={error} onChange={change} onCheck={() => void check()} />}
       {piece.status === 'checked' && results.length < cards.length && (

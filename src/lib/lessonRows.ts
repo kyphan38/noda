@@ -2,8 +2,15 @@ import { donePercent } from '@/lib/lessonLayout';
 import type { LessonRecord } from '@/lib/db';
 import type { LessonSource } from '@/types';
 
-/** How many lessons the welcome screen offers under "Continue learning". */
-export const RECENT_LESSON_COUNT = 5;
+/** The lesson to go on with, and three more under "Recent". */
+export const RECENT_LESSON_COUNT = 4;
+
+/** How far a lesson is, in words. */
+export function lessonProgressText({ dictationProgress: d, shadowingProgress: s }: { dictationProgress: number; shadowingProgress: number }): string {
+  if (d === 0 && s === 0) return 'Not started';
+  if (d >= 100 && s >= 100) return 'Done';
+  return `Dictation ${d}% · Shadowing ${s}%`;
+}
 
 export interface LessonRow {
   id: string;

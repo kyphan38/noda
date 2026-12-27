@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Volume2 } from 'lucide-react';
 
+import { Heading } from '@/components/ui/heading';
+import { RowList, RowText } from '@/components/ui/row';
 import { useKept } from '@/hooks/useKept';
 import { stageLabel } from '@/lib/talk/phrase-stage';
 import { speak } from '@/lib/talk/speak';
@@ -29,21 +30,18 @@ export function TalkStarredList() {
   if (rows.length === 0) return null;
   const yours = rows.filter((r) => r.stage === 'active').length;
   return (
-    <details className="rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-3">
-      <summary className="cursor-pointer text-sm text-gray-100">
-        Kept in Speak <span className="ml-1 text-xs text-gray-500 tabular-nums">{yours}/{rows.length} yours</span>
-      </summary>
-      <ul className="mt-2 space-y-1">
+    <section className="space-y-2">
+      <Heading note={`${yours} of ${rows.length} yours`}>Kept in Speak</Heading>
+      <RowList>
         {rows.map((r) => (
-          <li key={`${r.topicId}:${r.phraseId}`} className="flex items-center gap-2 text-sm">
-            <button type="button" aria-label={`Play ${r.text}`} onClick={() => speak(r.text)} className="text-gray-500 hover:text-gray-100">
-              <Volume2 className="h-3.5 w-3.5" />
+          <li key={`${r.topicId}:${r.phraseId}`} className="flex min-h-[52px] items-center gap-3 px-2">
+            <RowText name={r.text} sub={stageLabel(r.stage)} />
+            <button type="button" aria-label={`Play ${r.text}`} onClick={() => speak(r.text)} className="min-h-11 pl-3 text-sm text-gray-400 hover:text-gray-100">
+              Play
             </button>
-            <span className="min-w-0 flex-1 text-gray-100">{r.text}</span>
-            <span className={`text-xs ${r.stage === 'active' ? 'text-gray-100' : 'text-gray-500'}`}>{stageLabel(r.stage)}</span>
           </li>
         ))}
-      </ul>
-    </details>
+      </RowList>
+    </section>
   );
 }

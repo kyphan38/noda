@@ -9,7 +9,10 @@ import { TalkSessionEnd } from '@/components/talk/TalkSessionEnd';
 import { TalkThread } from '@/components/talk/TalkThread';
 import { TalkToggle as Toggle } from '@/components/talk/TalkToggle';
 import { useFinePointer } from '@/hooks/useFinePointer';
+import { Fold, TalkSituation } from '@/components/talk/TalkSituation';
 import { TalkWarmup } from '@/components/talk/TalkWarmup';
+import { Back } from '@/components/ui/heading';
+import { useTopOnOpen } from '@/hooks/useTopOnOpen';
 import { usePendingTurn } from '@/hooks/usePendingTurn';
 import { useTalkKeys } from '@/hooks/useTalkKeys';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
@@ -37,6 +40,7 @@ type Props = {
 
 /** One talk of 8 answers (3 in quick mode) about one situation, with a review after each answer or at the end. */
 export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: Props) {
+  useTopOnOpen();
   const phrases = useMemo(() => topic.phrases.filter((p) => p.setIndex === setIndex && !p.removed), [topic.phrases, setIndex]);
   const [scenario, setScenario] = useState<TalkScenario | null>(null);
   const [loading, setLoading] = useState(true);
@@ -322,14 +326,14 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
   return (
     // Fills the rest of the screen (AuthPage wide), so the bar sits at the bottom, in thumb reach, with no extra scroll.
     <div className="flex flex-1 flex-col gap-5">
-      <div className="flex items-center justify-between gap-3 text-xs text-gray-500">
-        <button type="button" onClick={onExit} className="truncate text-sm text-gray-400 hover:text-gray-100">
-          ← {topic.title}
-        </button>
+      <div className="flex items-center justify-between gap-3 text-[13px] text-gray-500">
+        <Back to={topic.title} onClick={onExit} />
         <span className="flex shrink-0 items-center gap-3">
-          <span className="tabular-nums">
-            {turnNo}/{total}
-          </span>
+          {!warming && (
+            <span className="tabular-nums">
+              {turnNo}/{total}
+            </span>
+          )}
           {lastAnswer && <span className="text-gray-300">Last answer</span>}
           {session.turns.length > 0 && phase !== 'checking' && (
             <button
@@ -339,12 +343,12 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
                 setWarmDone(true);
                 startNew();
               }}
-              className="hover:text-gray-100"
+              className="min-h-11 hover:text-gray-100"
             >
               New talk
             </button>
           )}
-          <button type="button" onClick={endTalk} className="hover:text-gray-100">
+          <button type="button" onClick={endTalk} className="min-h-11 hover:text-gray-100">
             End talk
           </button>
         </span>
@@ -352,36 +356,21 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
 
       {resumed && <p className="text-xs text-gray-500">You are back where you stopped.</p>}
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-        <Fold label={scenario.title} open={session.turns.length === 0}>
-          <p className="mb-1">Your situation. Use these facts in your answers.</p>
-          <ul className="list-disc space-y-0.5 pl-5">
-            {scenario.facts.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-        </Fold>
-        {topic.notes && (
-          // A lesson's text starts closed: you talk about the clip from memory.
-          <Fold
-            label={topic.notesKind === 'stuck' ? 'What you wanted to say' : topic.notesKind === 'lesson' ? 'The clip' : 'Your notes'}
-            open={session.turns.length === 0 && topic.notesKind !== 'lesson'}
-          >
-            <p className="whitespace-pre-wrap">{topic.notes}</p>
-          </Fold>
-        )}
-      </div>
+      {/* The warm-up is alone on the page; the situation comes with the first question. */}
+      {!warming && <TalkSituation topic={topic} scenario={scenario} open={session.turns.length === 0} />}
 
       {warming && (
-        <TalkWarmup
-          onDone={() => {
-            setWarmDone(true);
-            speak(line.text);
-          }}
-        />
+        <div className="mx-auto w-full max-w-xl">
+          <TalkWarmup
+            onDone={() => {
+              setWarmDone(true);
+              speak(line.text);
+            }}
+          />
+        </div>
       )}
 
-      {session.turns.length === 0 && phase === 'answer' && (
+      {!warming && session.turns.length === 0 && phase === 'answer' && (
         <div className="flex flex-wrap gap-2 text-xs">
           <Toggle on={prefs.mode === 'flow'} onClick={() => changePrefs({ mode: prefs.mode === 'flow' ? 'instant' : 'flow' })}>
             {prefs.mode === 'flow' ? 'Show my mistakes at the end' : 'Show my mistakes after each answer'}
@@ -440,16 +429,18 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
         </p>
       )}
 
-      <Fold label={`Goal: use ${goal} phrases from the set · ${Math.min(used.size, goal)}/${goal}${used.size >= goal ? ' ✓' : ''}`}>
-        <div className="flex flex-wrap gap-1.5">
-          {phrases.map((p) => (
-            <span key={p.id} className={`rounded-md border px-2 py-0.5 ${used.has(p.id) ? 'border-gray-500 text-gray-100' : 'border-gray-800 text-gray-500'}`}>
-              {used.has(p.id) ? '✓ ' : ''}
-              {p.text}
-            </span>
-          ))}
-        </div>
-      </Fold>
+      {!warming && (
+        <Fold label={`Goal: use ${goal} phrases from the set · ${Math.min(used.size, goal)}/${goal}${used.size >= goal ? ' ✓' : ''}`}>
+          <div className="flex flex-wrap gap-1.5">
+            {phrases.map((p) => (
+              <span key={p.id} className={`rounded-md border px-2 py-0.5 ${used.has(p.id) ? 'border-gray-500 text-gray-100' : 'border-gray-800 text-gray-500'}`}>
+                {used.has(p.id) ? '✓ ' : ''}
+                {p.text}
+              </span>
+            ))}
+          </div>
+        </Fold>
+      )}
 
       {!warming &&
         (reviewing ? (
@@ -477,17 +468,5 @@ export function TalkSession({ topic, setIndex, progress, onProgress, onExit }: P
           />
         ))}
     </div>
-  );
-}
-
-/** A small "label ▸" line that opens to its content; no box. */
-function Fold({ label, open = false, children }: { label: string; open?: boolean; children: React.ReactNode }) {
-  return (
-    <details className="group w-full text-xs text-gray-500 [&_summary::-webkit-details-marker]:hidden" open={open}>
-      <summary className="cursor-pointer list-none hover:text-gray-300">
-        {label} <span className="inline-block transition-transform group-open:rotate-90">▸</span>
-      </summary>
-      <div className="mt-1.5 text-sm text-gray-400">{children}</div>
-    </details>
   );
 }

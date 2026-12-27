@@ -4,21 +4,22 @@ import { useRef, useState } from 'react';
 
 import { canPlayLines, type LessonMedia } from '@/components/LineClip';
 import { MissPractice } from '@/components/MissPractice';
+import { Back, HeadWord, PageHead } from '@/components/ui/heading';
 import { TalkWarmup } from '@/components/talk/TalkWarmup';
 import { WordReview } from '@/components/words/WordReview';
 import { pickDailyLines } from '@/lib/daily-queue';
 import { listLessonsFirestore, listMissesFirestore, listVocab, makeMissingSets, saveMissReview } from '@/lib/db';
 import { topMisses, type MissRow } from '@/lib/dictation-misses';
-import { pickWarmup } from '@/lib/talk/mistake-bank';
+import { patternLabel, pickWarmup } from '@/lib/talk/mistake-bank';
 import { getTalkStore } from '@/lib/talk/store';
-import { pickDailyWords } from '@/lib/vocab/schedule';
-import type { ReadyWord } from '@/lib/vocab/types';
+import { isLearning, pickDailyWords } from '@/lib/vocab/schedule';
+import { nameOf, type ReadyWord } from '@/lib/vocab/types';
 
-export type DailyPlan = { lines: MissRow[]; media: Map<string, LessonMedia>; words: ReadyWord[]; fixes: number };
+export type DailyPlan = { lines: MissRow[]; media: Map<string, LessonMedia>; words: ReadyWord[]; fixes: number; topMistake: string | null; nextWord: string | null };
 /** What was right, one entry for each part that was there. */
 export type DailyResult = { what: 'lines' | 'words'; right: number; total: number }[];
 
-/** What waits for review now: missed dictation lines, kept words, then Talk mistakes. */
+/** What waits for review now: missed dictation lines, kept words, then Talk mistakes. With it, one thing to say about each list. */
 export async function loadDailyPlan(): Promise<DailyPlan> {
   const [lines, words, fixes] = await Promise.all([
     Promise.all([listMissesFirestore(), listLessonsFirestore()])
@@ -35,19 +36,24 @@ export async function loadDailyPlan(): Promise<DailyPlan> {
     listVocab()
       .then((all) => {
         makeMissingSets(all);
-        return pickDailyWords(all, Date.now());
+        const picked = pickDailyWords(all, Date.now());
+        const next = picked[0] ?? all.filter(isLearning).sort((a, b) => a.due - b.due)[0];
+        return { picked, next: next ? nameOf(next) : null };
       })
-      .catch(() => [] as ReadyWord[]),
+      .catch(() => ({ picked: [] as ReadyWord[], next: null })),
     getTalkStore()
       .listMistakes()
-      .then((rows) => pickWarmup(rows).length)
-      .catch(() => 0),
+      .then((rows) => {
+        const top = rows.filter((m) => !m.graduated).sort((a, b) => b.hits - a.hits)[0];
+        return { count: pickWarmup(rows).length, top: top ? patternLabel(top.pattern) : null };
+      })
+      .catch(() => ({ count: 0, top: null })),
   ]);
-  return { lines: lines.picked, media: lines.media, words, fixes };
+  return { lines: lines.picked, media: lines.media, words: words.picked, fixes: fixes.count, topMistake: fixes.top, nextWord: words.next };
 }
 
 /** Today's short review: hear and write a few missed lines, think about a few words, then fix a few Talk mistakes. */
-export function DailyView({ plan, onDone }: { plan: DailyPlan; onDone: (result: DailyResult) => void }) {
+export function DailyView({ plan, onLeave, onDone }: { plan: DailyPlan; /** Out before the end: every answer so far is saved. */ onLeave: () => void; onDone: (result: DailyResult) => void }) {
   const [step, setStep] = useState<'lines' | 'words' | 'talk'>(plan.lines.length > 0 ? 'lines' : plan.words.length > 0 ? 'words' : 'talk');
   const [i, setI] = useState(0);
   const right = useRef(0);
@@ -65,32 +71,26 @@ export function DailyView({ plan, onDone }: { plan: DailyPlan; onDone: (result: 
   const afterLines = () => (plan.words.length > 0 ? setStep('words') : afterWords());
   const nextLine = () => (i + 1 < plan.lines.length ? setI(i + 1) : afterLines());
 
+  const back = <Back to="Review" onClick={onLeave} />;
+
   if (step === 'lines') {
     const row = plan.lines[i];
     return (
-      <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-gray-400">
-            Listen and write <span className="ml-1 text-xs text-gray-500 tabular-nums">{i + 1}/{plan.lines.length}</span>
-          </h2>
-          <button type="button" onClick={afterLines} className="max-md:-m-2.5 max-md:p-2.5 text-xs text-gray-500 hover:text-gray-100">
-            Skip
-          </button>
-        </div>
-        <div className="rounded-xl border border-gray-800 bg-gray-900/60">
-          <MissPractice
-            key={`${row.lessonId}:${row.sentenceId}`}
-            row={row}
-            lesson={plan.media.get(row.lessonId)}
-            closeLabel="next"
-            onClose={nextLine}
-            onRight={(result) => {
-              void saveMissReview(row, result).catch(() => {});
-              if (result === 'clean') right.current += 1;
-              nextLine();
-            }}
-          />
-        </div>
+      <section className="space-y-6">
+        <PageHead title="Listen and write" back={back} action={<HeadWord onClick={afterLines}>Skip</HeadWord>}>
+          {i + 1} of {plan.lines.length} · {plan.media.get(row.lessonId)?.name ?? row.lessonName}
+        </PageHead>
+        <MissPractice
+          key={`${row.lessonId}:${row.sentenceId}`}
+          row={row}
+          lesson={plan.media.get(row.lessonId)}
+          onNext={nextLine}
+          onRight={(result) => {
+            void saveMissReview(row, result).catch(() => {});
+            if (result === 'clean') right.current += 1;
+            nextLine();
+          }}
+        />
       </section>
     );
   }
@@ -100,6 +100,7 @@ export function DailyView({ plan, onDone }: { plan: DailyPlan; onDone: (result: 
       <WordReview
         words={plan.words}
         media={plan.media}
+        back={back}
         onDone={(n) => {
           wordsRight.current = n;
           afterWords();
@@ -107,5 +108,5 @@ export function DailyView({ plan, onDone }: { plan: DailyPlan; onDone: (result: 
       />
     );
 
-  return <TalkWarmup title="Fix your mistakes" doneLabel="Finish" onDone={finish} />;
+  return <TalkWarmup title="Fix your mistakes" doneLabel="Finish" skipLabel="Skip" back={back} onDone={finish} />;
 }

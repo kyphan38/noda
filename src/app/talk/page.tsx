@@ -6,7 +6,7 @@ export default function TalkPage() {
   return (
     <>
       <TalkPrefillCatcher />
-      <AuthPage title="Speak" wide>
+      <AuthPage wide>
         <TalkView />
       </AuthPage>
     </>

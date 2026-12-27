@@ -21,7 +21,7 @@ export function completionPercent(completed: Record<number, boolean> | undefined
   return Math.min(100, Math.round((done / total) * 100));
 }
 
-/** Where "Continue" takes the learner: a mode plus a sentence index (and a time for listen). */
+/** Where a lesson opens: a mode plus a sentence index (and a time for listen). */
 export interface ResumeTarget {
   mode: AppMode;
   /** Sentence to jump to (0-based). For listen, the sentence playing at `time`. */
@@ -34,7 +34,7 @@ export interface ResumeTarget {
 const LISTEN_EDGE_SECONDS = 5;
 
 /**
- * The spot to offer as "Continue" when a lesson opens, or null when the learner
+ * The spot a lesson opens at, or null when the learner
  * has not really started the mode they used last (or already finished it).
  *
  * - dictation: the first sentence not typed yet - the same row dictation scrolls to.

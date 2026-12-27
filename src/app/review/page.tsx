@@ -1,6 +1,11 @@
-import { RedirectTo } from '@/components/RedirectTo';
+import { AuthPage } from '@/components/AuthPage';
+import { ReviewView } from '@/components/ReviewView';
 
-/** Review is part of Today now; old links with ?tab= go to the page that took its place. */
+/** Old links with ?tab= go on to the page they meant (ReviewView). */
 export default function ReviewPage() {
-  return <RedirectTo review />;
+  return (
+    <AuthPage>
+      <ReviewView />
+    </AuthPage>
+  );
 }

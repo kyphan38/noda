@@ -1,75 +1,28 @@
 'use client';
 
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import { useCallback, useRef, useState } from 'react';
 
-import { BackgroundMusicSettings } from '@/components/nav/BackgroundMusicSettings';
-import { Menu, MenuItem, menuItemClass } from '@/components/ui/menu';
-import { useExportAll } from '@/hooks/useExportAll';
-import { themeStore, type Theme } from '@/lib/theme';
+import { SettingsList } from '@/components/nav/SettingsList';
+import { Menu } from '@/components/ui/menu';
 import { cn } from '@/lib/utils';
-
-const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
 
 /** Look of one place in the nav: a word, on a soft pill when active. */
 export const navItemClass = (on: boolean) =>
-  cn('block w-full rounded-lg px-1 py-2.5 text-center text-[13px]', on ? 'bg-gray-800 font-medium text-gray-100' : 'text-gray-500 hover:text-gray-100');
+  cn('block w-full rounded-lg px-1 py-3 text-center text-[13px]', on ? 'bg-gray-800 font-medium text-gray-100' : 'text-gray-500 hover:text-gray-100');
 
-/** Settings: theme, background music, export, guide and log out. */
-export function SettingsMenu({ placement, onLogout, className }: { placement: 'rail' | 'bar'; onLogout: () => void; className?: string }) {
+/** Settings at the bottom of the rail. A phone has SettingsSheet on Today. */
+export function SettingsMenu({ onLogout }: { onLogout: () => void }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
-  const theme = useSyncExternalStore(themeStore.subscribe, themeStore.get, themeStore.getServer);
-  const { exporting, exportAll } = useExportAll();
 
   return (
-    <div className={className}>
-      <button
-        ref={button}
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className={navItemClass(open)}
-      >
+    <div>
+      <button ref={button} type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={navItemClass(open)}>
         Settings
       </button>
-      <Menu open={open} anchorRef={button} onClose={close} placement={placement === 'rail' ? 'right' : 'above'} className="w-60">
-        {/* Shared look: Theme is one row of words, system · light · dark. */}
-        <div className="flex items-center gap-2.5 px-3 py-2 text-sm text-gray-300">
-          <span className="flex-1">Theme</span>
-          <span role="radiogroup" aria-label="Theme" className="flex gap-1.5 text-xs">
-            {THEMES.map((t, i) => (
-              <span key={t} className="flex gap-1.5">
-                {i > 0 && <span className="text-gray-600" aria-hidden>·</span>}
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === t}
-                  onClick={() => themeStore.set(t)}
-                  className={theme === t ? 'font-medium text-gray-100' : 'text-gray-500 hover:text-gray-100'}
-                >
-                  {t}
-                </button>
-              </span>
-            ))}
-          </span>
-        </div>
-        <BackgroundMusicSettings />
-        <MenuItem disabled={exporting} onClick={() => void exportAll()}>
-          {exporting ? 'Exporting…' : 'Export data'}
-        </MenuItem>
-        <Link href="/guide" className={cn(menuItemClass, "after:content-['›']")} onClick={() => setOpen(false)}>
-          Guide
-        </Link>
-        <MenuItem
-          onClick={() => {
-            setOpen(false);
-            onLogout();
-          }}
-        >
-          Log out
-        </MenuItem>
+      <Menu open={open} anchorRef={button} onClose={close} placement="right" className="w-60">
+        <SettingsList onClose={close} onLogout={onLogout} />
       </Menu>
     </div>
   );

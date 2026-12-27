@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react';
 import { TalkCompare } from '@/components/talk/TalkCompare';
 import { TalkNotes } from '@/components/talk/TalkNotes';
 import { TalkReviewCard } from '@/components/talk/TalkReviewCard';
+import { useTopOnOpen } from '@/hooks/useTopOnOpen';
 import { Button } from '@/components/ui/button';
+import { Back, Heading } from '@/components/ui/heading';
 import { Row, RowList } from '@/components/ui/row';
 import { creditWords } from '@/lib/db';
 import { addSessionFixes } from '@/lib/talk/mistake-bank';
@@ -19,6 +21,7 @@ type Props = { session: TalkSession; phrases: TalkPhrase[]; onChange: (s: TalkSe
 
 /** End of a talk: a few numbers, the fixes that matter most, and every answer to look at again. */
 export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: Props) {
+  useTopOnOpen();
   const [open, setOpen] = useState<number | null>(null);
   const turns = session.turns;
 
@@ -44,13 +47,9 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
 
   return (
     <div className="mx-auto w-full max-w-xl pb-10 sm:pb-16 space-y-6">
-      <button type="button" onClick={onExit} className="text-sm text-gray-400 hover:text-gray-100">
-        ← Back to the topic
-      </button>
+      <Back to="Topic" onClick={onExit} />
       <section className="space-y-3">
-        <h2 className="text-sm font-medium text-gray-400">
-          This talk <span className="ml-1 text-xs font-normal text-gray-500">{turns.length} {turns.length === 1 ? 'answer' : 'answers'} · {wpm} words/min</span>
-        </h2>
+        <Heading note={`${turns.length} ${turns.length === 1 ? 'answer' : 'answers'} · ${wpm} words/min`}>This talk</Heading>
         <ul className="space-y-2.5">
           {ratings.map((r) => (
             <li key={r.name} className="flex items-baseline gap-3 text-sm">
@@ -70,17 +69,17 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
 
       {top.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-medium text-gray-400">Learn these first</h2>
-          <ul className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
+          <Heading>Learn these first</Heading>
+          <RowList>
             {top.map((f) => (
-              <li key={`${f.turn}-${f.index}`} className="text-sm">
+              <li key={`${f.turn}-${f.index}`} className="px-2 py-3 text-[15px]">
                 <span className="text-gray-500 line-through">{f.wrong}</span>
                 <span className="mx-1.5 text-gray-500">→</span>
                 <span className="font-medium text-gray-100">{f.right}</span>
-                {f.why && <span className="block text-xs text-gray-400">{f.why}</span>}
+                {f.why && <span className="block text-[13px] text-gray-400">{f.why}</span>}
               </li>
             ))}
-          </ul>
+          </RowList>
         </section>
       )}
 
@@ -89,9 +88,7 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
       <TalkNotes session={session} phrases={phrases} onWrap={(wrap) => onChange({ ...session, banked: true, wrap })} />
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium text-gray-400">
-          Your answers <span className="ml-1 text-xs font-normal text-gray-500">tap one to see its review</span>
-        </h2>
+        <Heading note="tap one to see its review">Your answers</Heading>
         <RowList>
           {turns.map((t, i) => (
             <li key={i}>
@@ -117,15 +114,15 @@ export function TalkSessionEnd({ session, phrases, onChange, onExit, onRedo }: P
         </RowList>
       </section>
 
-      <div className="flex gap-2">
+      <div className="space-y-2.5">
+        <Button onClick={onExit} size="main">
+          Done
+        </Button>
         {onRedo && turns.length > 0 && (
-          <Button onClick={onRedo} variant="quiet" size="lg">
+          <Button onClick={onRedo} variant="quiet" size="second">
             Talk this again
           </Button>
         )}
-        <Button onClick={onExit} size="lg" className="flex-1">
-          Done
-        </Button>
       </div>
     </div>
   );

@@ -74,10 +74,10 @@ export function Transcript({
   }, [appMode]);
 
   return (
-    <div className="h-full min-h-0 bg-gray-900 rounded-xl border border-gray-800 overflow-hidden flex flex-col">
+    <div className="h-full min-h-0 border-t border-gray-800 overflow-hidden flex flex-col">
       <div
         ref={scrollContainerRef}
-        className="scroll-quiet flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none scroll-smooth p-2 md:p-3"
+        className="scroll-quiet flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none scroll-smooth py-2"
       >
         {way === 'paragraph' ? (
           <ParagraphDictation transcript={transcript} />

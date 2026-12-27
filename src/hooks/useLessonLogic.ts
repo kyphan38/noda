@@ -34,7 +34,7 @@ export function useLessonLogic(
   const [dictationInputs, setDictationInputs] = useState<Record<number, string>>({});
   const [completedSentences, setCompletedSentences] = useState<Record<number, boolean>>({});
   const [shadowingCompleted, setShadowingCompleted] = useState<Record<number, boolean>>({});
-  /** Saved progress + last tab of the loaded lesson, as read at load time (for "Continue"). */
+  /** Saved progress + last tab of the loaded lesson, as read at load time (to open at the last spot). */
   const [loadedProgress, setLoadedProgress] = useState<{
     lessonId: string;
     progress: LessonProgressRecord;

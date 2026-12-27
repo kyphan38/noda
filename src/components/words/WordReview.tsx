@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import type { LessonMedia } from '@/components/LineClip';
+import { HeadWord, PageHead } from '@/components/ui/heading';
 import { OwnSentenceStep } from '@/components/words/WordSentence';
 import { Decide, Remember } from '@/components/words/WordRecall';
 import type { StepResult } from '@/components/words/WordParts';
@@ -11,7 +12,7 @@ import { afterMiss, afterPass } from '@/lib/vocab/schedule';
 import { STEP_LABELS, type ReadyWord } from '@/lib/vocab/types';
 
 /** Today's kept words, one question each: another kind of thinking at every step. */
-export function WordReview({ words, media, onDone }: { words: ReadyWord[]; media: Map<string, LessonMedia>; onDone: (right: number) => void }) {
+export function WordReview({ words, media, back, onDone }: { words: ReadyWord[]; media: Map<string, LessonMedia>; back?: ReactNode; onDone: (right: number) => void }) {
   const [i, setI] = useState(0);
   const right = useRef(0);
   const word = words[i];
@@ -31,15 +32,10 @@ export function WordReview({ words, media, onDone }: { words: ReadyWord[]; media
   const Step = word.step === 0 ? Remember : word.step === 1 ? Decide : OwnSentenceStep;
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-gray-400">
-          {STEP_LABELS[word.step]} <span className="ml-1 text-xs text-gray-500 tabular-nums">{i + 1}/{words.length}</span>
-        </h2>
-        <button type="button" onClick={() => onDone(right.current)} className="max-md:-m-2.5 max-md:p-2.5 text-xs text-gray-500 hover:text-gray-100">
-          Skip
-        </button>
-      </div>
+    <section className="space-y-6">
+      <PageHead title={STEP_LABELS[word.step]} back={back} action={<HeadWord onClick={() => onDone(right.current)}>Skip</HeadWord>}>
+        {i + 1} of {words.length}
+      </PageHead>
       <Step
         key={word.id}
         word={word}

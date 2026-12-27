@@ -245,22 +245,22 @@ export function WriteCards({ card, at, total, before, after, task, channel, free
       <div className="flex flex-wrap items-center gap-2">
         {step === 'fix' && (
           <>
-            <Button size="lg" className="px-5" disabled={!text.trim() || checking} onClick={() => void tryIt()}>
+            <Button size="lg" className="px-5 max-md:h-11" disabled={!text.trim() || checking} onClick={() => void tryIt()}>
               {checking ? 'Checking…' : 'Check my fix'}
             </Button>
             {now.marks.length > 0 ? (
-              <Button variant="word" size="lg" disabled={checking} onClick={show}>
+              <Button variant="word" size="lg" className="max-md:h-11" disabled={checking} onClick={show}>
                 Show the answer
               </Button>
             ) : (
-              <Button variant="word" size="lg" disabled={checking} onClick={() => onDone({ text: now.text, outcomes: [] })}>
+              <Button variant="word" size="lg" className="max-md:h-11" disabled={checking} onClick={() => onDone({ text: now.text, outcomes: [] })}>
                 Skip
               </Button>
             )}
           </>
         )}
         {step === 'works' && (
-          <Button size="lg" className="px-5" onClick={() => onDone({ text, outcomes: firstTry.map((v) => (v === 'same' ? 'kept' : 'self')) })}>
+          <Button size="lg" className="px-5 max-md:h-11" onClick={() => onDone({ text, outcomes: firstTry.map((v) => (v === 'same' ? 'kept' : 'self')) })}>
             Next
           </Button>
         )}
@@ -268,7 +268,7 @@ export function WriteCards({ card, at, total, before, after, task, channel, free
           <>
             <Button
               size="lg"
-              className="px-5"
+              className="px-5 max-md:h-11"
               onClick={() => {
                 setText('');
                 setStep('memory');
@@ -276,18 +276,18 @@ export function WriteCards({ card, at, total, before, after, task, channel, free
             >
               Write it from memory
             </Button>
-            <Button variant="word" size="lg" onClick={() => end(mine.trim() || now.text, verdicts.map(first))}>
+            <Button variant="word" size="lg" className="max-md:h-11" onClick={() => end(mine.trim() || now.text, verdicts.map(first))}>
               {wrong ? 'Skip this one' : 'Keep mine'}
             </Button>
           </>
         )}
         {step === 'memory' && (
-          <Button size="lg" className="px-5" disabled={!text.trim() || checking} onClick={() => void checkMemory()}>
+          <Button size="lg" className="px-5 max-md:h-11" disabled={!text.trim() || checking} onClick={() => void checkMemory()}>
             {checking ? 'Checking…' : 'Check'}
           </Button>
         )}
         {step === 'end' && (
-          <Button size="lg" className="px-5" // The answer goes into the text, so the last version has no known mistake. A [bracket] is only ever filled by hand.
+          <Button size="lg" className="px-5 max-md:h-11" // The answer goes into the text, so the last version has no known mistake. A [bracket] is only ever filled by hand.
             onClick={() => end(now.gaps.length > 0 ? mine : answer, judgeCard(now, mine).map((x, i) => (verdicts[i] === 'right' ? 'self' : x === 'right' ? 'memory' : 'shown')))}>
             Next
           </Button>

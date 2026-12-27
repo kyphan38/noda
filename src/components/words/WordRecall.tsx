@@ -28,9 +28,9 @@ export function Remember({ word, media, onAnswered, onNext, onDrop }: StepProps)
   return (
     <div className="space-y-4">
       {!done && <p className="text-sm text-gray-300">Which word is missing? Type it.</p>}
-      <p className="text-base leading-relaxed text-gray-100">
+      <p className="text-[22px] leading-snug tracking-tight text-gray-100">
         {cue.before}
-        {done ? <strong className="font-semibold underline underline-offset-4">{cue.answer}</strong> : <span aria-label="missing word">____</span>}
+        {done ? <strong className="font-medium">{cue.answer}</strong> : <span aria-label="missing word">____</span>}
         {cue.after}
       </p>
       <Note label="It means">{word.set.meaning}</Note>
@@ -54,11 +54,11 @@ export function Remember({ word, media, onAnswered, onNext, onDrop }: StepProps)
               Not that one. It starts with “{cue.answer[0]}”.
             </p>
           )}
-          <div className="flex gap-2">
-            <Button type="submit" size="lg" className="flex-1" disabled={!typed.trim()}>
+          <div className="space-y-2.5">
+            <Button type="submit" size="main" disabled={!typed.trim()}>
               Check
             </Button>
-            <Button variant="quiet" size="lg" className="px-5" onClick={() => finish(false)}>
+            <Button variant="quiet" size="second" onClick={() => finish(false)}>
               Show the answer
             </Button>
           </div>
@@ -77,7 +77,7 @@ export function Decide({ word, onAnswered, onNext, onDrop }: StepProps) {
   return (
     <div className="space-y-4">
       <p className="text-base text-gray-100">
-        Tap the sentences where <strong className="font-semibold">{word.set.base}</strong> fits. One or two are right.
+        Tap the sentences where <strong className="font-medium">{word.set.base}</strong> fits. One or two are right.
       </p>
       <ul className="space-y-2">
         {items.map((x, i) => {
@@ -94,7 +94,7 @@ export function Decide({ word, onAnswered, onNext, onDrop }: StepProps) {
                 {x.text}
                 {done && (
                   <span className="mt-1 block text-xs text-gray-400">
-                    <strong className="font-semibold text-gray-100">{x.fits ? 'Fits' : 'Does not fit'}</strong>
+                    <strong className="font-medium text-gray-100">{x.fits ? 'Fits' : 'Does not fit'}</strong>
                     {on !== x.fits && ' · your answer was different'} · {x.why}
                   </span>
                 )}
@@ -110,8 +110,7 @@ export function Decide({ word, onAnswered, onNext, onDrop }: StepProps) {
         </>
       ) : (
         <Button
-          size="lg"
-          className="w-full"
+          size="main"
           disabled={picked.length === 0 || picked.length === items.length}
           onClick={() => {
             setDone(true);

@@ -15,8 +15,8 @@ export type StepProps = { word: ReadyWord; media: Map<string, LessonMedia>; onAn
 export function Note({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="text-xs text-gray-500">{label}</p>
-      <div className="text-sm text-gray-100">{children}</div>
+      <p className="text-[13px] text-gray-500">{label}</p>
+      <div className="text-[15px] text-gray-100">{children}</div>
     </div>
   );
 }
@@ -33,7 +33,7 @@ export function SourceLine({ word, media }: { word: ReadyWord; media: Map<string
       <p>{word.sentence}</p>
       {playable && open && <LineClip ref={clip} lesson={lesson} start={word.start!} end={word.end!} />}
       {playable && (
-        <button type="button" onClick={() => (open ? clip.current?.play() : setOpen(true))} className="text-sm text-gray-400 hover:text-gray-100 max-md:py-2">
+        <button type="button" onClick={() => (open ? clip.current?.play() : setOpen(true))} className="text-sm text-gray-400 hover:text-gray-100 max-md:min-h-11">
           {open ? 'Play again' : 'Hear the line'}
         </button>
       )}
@@ -54,7 +54,7 @@ export function NextBar({ word, missed, onNext, onDrop }: { word: ReadyWord; mis
           </Button>
         </p>
       )}
-      <Button size="lg" className="w-full" autoFocus onClick={onNext}>
+      <Button size="main" autoFocus onClick={onNext}>
         Next
       </Button>
     </div>

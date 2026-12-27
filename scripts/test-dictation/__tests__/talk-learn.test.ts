@@ -74,7 +74,7 @@ describe('TalkLearn', () => {
 
     const seen: string[] = [];
     let wrongOnce = false;
-    for (let guard = 0; guard < 12 && !screen.queryByText(/Set learned/); guard++) {
+    for (let guard = 0; guard < 12 && !screen.queryByText('phrases learned'); guard++) {
       const meaning = ['finish the last part', 'going as planned', 'release to users'].find((m) => screen.queryByText(m));
       const phrase = topic.phrases.find((p) => p.meaning === meaning)!;
       seen.push(phrase.id);
@@ -84,10 +84,10 @@ describe('TalkLearn', () => {
       await act(async () => click('Next'));
     }
 
-    expect(screen.getByText('Set learned: 3 phrases')).toBeTruthy();
+    expect(screen.getByText('phrases learned').previousElementSibling?.textContent).toBe('3');
     // 5 drills plus the one that came back after the miss.
     expect(seen).toHaveLength(6);
-    expect(screen.getByText('Hardest for you (wrong answers)')).toBeTruthy();
+    expect(screen.getByText('Hardest for you')).toBeTruthy();
     expect(saveStages).toHaveBeenCalledWith('t1', expect.any(Array), 'recalled', expect.any(Map));
     click('Done');
     expect(onExit).toHaveBeenCalled();

@@ -5,8 +5,10 @@ import { TalkWeekCard } from '@/components/talk/TalkWeekCard';
 export default function ProgressPage() {
   return (
     <AuthPage title="Progress" back>
-      <TalkWeekCard />
-      <SpeakingView />
+      <div className="mt-6 space-y-8">
+        <SpeakingView />
+        <TalkWeekCard />
+      </div>
     </AuthPage>
   );
 }

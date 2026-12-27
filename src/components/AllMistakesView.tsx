@@ -17,15 +17,10 @@ const SOURCES: { id: Source; label: string }[] = [
 export function AllMistakesView() {
   const [source, setSource] = useState<Source>('all');
   return (
-    <div className="space-y-5">
-      <Tabs choice small label="Source" items={SOURCES} value={source} onChange={setSource} />
+    <div className="mt-3 space-y-6">
+      <Tabs choice label="Source" items={SOURCES} value={source} onChange={setSource} />
       {source !== 'dictation' && <TalkMistakesList showEmpty={source === 'talk'} />}
-      {source !== 'talk' && (
-        <section className="space-y-2">
-          {source === 'all' && <h2 className="text-sm font-medium text-gray-400">Dictation</h2>}
-          <MistakesView />
-        </section>
-      )}
+      {source !== 'talk' && <MistakesView />}
     </div>
   );
 }

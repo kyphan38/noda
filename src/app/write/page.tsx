@@ -3,7 +3,7 @@ import { WriteView } from '@/components/write/WriteView';
 
 export default function WritePage() {
   return (
-    <AuthPage title="Write">
+    <AuthPage>
       <WriteView />
     </AuthPage>
   );

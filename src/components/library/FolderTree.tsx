@@ -87,7 +87,7 @@ function FolderTreeImpl({
   const rootRender = disableCaps || rootShowAll ? rootItems : rootItems.slice(0, MAX_VISIBLE_PER_CONTAINER);
 
   return (
-    <div className="-mx-2">
+    <div className="-mx-2 border-t border-gray-800">
       {/* Root items pinned above folders */}
       <div
         onDragOver={(e) => {

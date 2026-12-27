@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { LessonItem } from '@/types';
 import { Menu, MenuItem } from '@/components/ui/menu';
-import { LessonProgressBars } from '@/components/LessonProgressBars';
+import { RowText } from '@/components/ui/row';
+import { lessonProgressText } from '@/lib/lessonRows';
 
 interface LessonCardProps {
   lesson: LessonItem;
@@ -53,9 +54,9 @@ export function LessonCard({
       onClick={() => {
         if (!isRenaming) onItemSelect(lesson);
       }}
-      className="lesson-card group relative cursor-pointer rounded-lg hover:bg-gray-800/60"
+      className="lesson-card group relative cursor-pointer border-b border-gray-800 hover:bg-gray-800/60"
     >
-      <div className="flex items-center min-w-0 gap-3 px-2 py-2.5">
+      <div className="flex min-h-[52px] items-center min-w-0 gap-3 px-2 py-1">
         {isRenaming ? (
           <form
             onSubmit={handleRenameSubmit}
@@ -67,7 +68,7 @@ export function LessonCard({
               type="text"
               value={editName}
               onChange={e => setEditName(e.target.value)}
-              className="w-full min-w-0 bg-gray-950 border border-gray-500 text-white text-sm rounded px-1.5 py-0.5 outline-none"
+              className="w-full min-w-0 bg-gray-950 border border-gray-500 text-white text-[15px] rounded px-1.5 py-1.5 outline-none"
               onBlur={() => handleRenameSubmit()}
               onKeyDown={e => {
                 if (e.key === 'Escape') {
@@ -79,17 +80,7 @@ export function LessonCard({
           </form>
         ) : (
           <>
-            <h4
-              className="min-w-0 flex-1 truncate text-sm text-gray-100"
-              title={lesson.name}
-            >
-              {lesson.name}
-              {!lesson.hasMedia && <span className="ml-2 text-xs text-gray-500">file missing</span>}
-            </h4>
-            <LessonProgressBars
-              dictation={lesson.dictationProgress}
-              shadowing={lesson.shadowingProgress}
-            />
+            <RowText name={<span title={lesson.name}>{lesson.name}</span>} sub={lesson.hasMedia ? lessonProgressText(lesson) : 'File missing'} />
             <div className="relative shrink-0">
               <button
                 ref={menuBtnRef}
@@ -98,10 +89,10 @@ export function LessonCard({
                   e.stopPropagation();
                   setActiveMenu(activeMenu === lesson.id ? null : lesson.id);
                 }}
-                className={`-my-1 shrink-0 py-2 pl-2 text-xs transition-colors ${
+                className={`min-h-11 shrink-0 pl-3 text-[13px] transition-colors ${
                   mainMenuOpen
                     ? 'text-gray-100'
-                    : 'text-gray-500 hover:text-gray-100 max-md:opacity-100 md:opacity-0 md:pointer-coarse:opacity-100 md:group-hover:opacity-100 md:focus-visible:opacity-100'
+                    : 'text-gray-500 hover:text-gray-100'
                 }`}
                 aria-label="Lesson actions"
               >

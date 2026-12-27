@@ -11,8 +11,8 @@ type Position = { lastIndex: number } | { lastTime: number };
  * lesson's `lastMode`.
  *
  * Nothing is written until the position actually moves after the lesson or tab
- * was opened. Just opening a lesson (which lands in listen at 0:00) must not
- * overwrite the last real spot, or "Continue" would always point at listen.
+ * was opened. Just opening a lesson must not overwrite the last real spot: before it
+ * jumps there (useOpenAtLastSpot) it is in listen at 0:00 for a moment.
  *
  * Throttled rather than debounced: `currentTime` changes every frame while
  * playing, so a debounce would never fire. Writes at most once per

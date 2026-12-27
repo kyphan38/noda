@@ -8,7 +8,7 @@ import type { NewWord } from '@/lib/vocab/collect';
 const TEXT: Record<KeepResult, string> = {
   kept: 'Kept. It comes back tomorrow.',
   already: 'Kept',
-  full: 'You are learning 30 words. Drop one in Today, Words first.',
+  full: 'You are learning 30 words. Drop one in Review, Words first.',
   refused: 'This one cannot be kept.',
 };
 
@@ -35,7 +35,7 @@ export function KeepWord({ word, className = '' }: { word: NewWord; className?: 
         setState('saving');
         keepWord(word).then(setState, () => setState('failed'));
       }}
-      className={`text-xs font-medium text-gray-100 hover:underline max-md:-my-2 max-md:py-2 ${className}`}
+      className={`text-sm font-medium text-gray-100 max-md:-my-2 max-md:min-h-11 max-md:min-w-11 ${className}`}
     >
       {state === 'failed' ? 'Not saved. Try again' : 'Keep'}
     </button>

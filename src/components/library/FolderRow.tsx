@@ -57,7 +57,7 @@ export function FolderRow({
   return (
     <div className={`${indent} group relative rounded-md`}>
       <div
-        className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-800/60"
+        className="flex min-h-[52px] min-w-0 items-center gap-3 border-b border-gray-800 px-2 hover:bg-gray-800/60"
         draggable={folderDrag?.enabled ?? false}
         onDragStart={(e) => {
           if (!folderDrag?.enabled) return;
@@ -100,7 +100,7 @@ export function FolderRow({
                   setIsRenaming(false);
                 }
               }}
-              className="w-full min-w-0 bg-gray-950 border border-gray-700 text-gray-100 text-sm rounded px-1.5 py-0.5 outline-none focus:border-gray-500"
+              className="w-full min-w-0 bg-gray-950 border border-gray-700 text-gray-100 text-[15px] rounded px-1.5 py-1.5 outline-none focus:border-gray-500"
             />
           </form>
         ) : (
@@ -109,10 +109,10 @@ export function FolderRow({
             title={folder.name}
             aria-expanded={isExpanded}
             onClick={() => onToggleExpanded(!isExpanded)}
-            className="-my-2.5 flex min-w-0 flex-1 items-baseline gap-3 py-2.5 text-left"
+            className="flex min-h-[52px] min-w-0 flex-1 items-center justify-between gap-3 text-left"
           >
-            <span className="min-w-0 truncate text-sm font-medium text-gray-100">{folder.name}</span>
-            <span className="shrink-0 text-xs text-gray-500 tabular-nums">
+            <span className="min-w-0 truncate text-[15px] text-gray-100">{folder.name}</span>
+            <span className="shrink-0 text-[13px] text-gray-500 tabular-nums">
               {badgeCount} {badgeCount === 1 ? 'lesson' : 'lessons'}
             </span>
           </button>
@@ -125,10 +125,10 @@ export function FolderRow({
             e.stopPropagation();
             setActiveMenu(menuOpen ? null : menuKey);
           }}
-          className={`-my-1 shrink-0 py-2 pl-2 text-xs transition-colors ${
+          className={`min-h-11 shrink-0 pl-3 text-[13px] transition-colors ${
             menuOpen
               ? 'text-gray-100'
-              : 'text-gray-500 opacity-0 max-md:opacity-100 pointer-coarse:opacity-100 group-hover:opacity-100 hover:text-gray-100 focus-visible:opacity-100'
+              : 'text-gray-500 hover:text-gray-100'
           }`}
           aria-label="Folder actions"
           data-noda-no-drag="true"

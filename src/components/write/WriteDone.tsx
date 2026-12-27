@@ -59,16 +59,16 @@ export function WriteDone({ piece, before, parts, onNext, onAgain }: { piece: Wr
       <p className="text-sm text-gray-400 tabular-nums">{line}</p>
       <div className="flex flex-wrap items-center gap-2">
         {next && (
-          <Button size="lg" className="px-5" onClick={onNext}>
+          <Button size="lg" className="px-5 max-md:h-11" onClick={onNext}>
             Next part{outline ? `: ${outline[next.step]}` : ''}
           </Button>
         )}
         {offer && (
-          <Button size="lg" variant={next ? 'quiet' : 'default'} className="px-5" onClick={() => onAgain(offer.part)}>
+          <Button size="lg" variant={next ? 'quiet' : 'default'} className="px-5 max-md:h-11" onClick={() => onAgain(offer.part)}>
             Write it again
           </Button>
         )}
-        <Button variant="quiet" size="lg" className="px-5" onClick={() => void copy()}>
+        <Button variant="quiet" size="lg" className="px-5 max-md:h-11" onClick={() => void copy()}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>

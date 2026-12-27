@@ -178,15 +178,15 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
       <Notice>{error}</Notice>
 
       {small || checking ? (
-        <Button size="lg" className="w-full" disabled={checking || found.length > 0 || words < MIN_WORDS} onClick={onCheck}>
+        <Button size="main" disabled={checking || found.length > 0 || words < MIN_WORDS} onClick={onCheck}>
           {checking ? <span className="breathe">Checking…</span> : 'Check it'}
         </Button>
       ) : inParts && parts.length < PARTS ? (
-        <Button size="lg" className="w-full" disabled={!parts.at(-1)?.trim()} onClick={() => onChange({ parts: [...parts, ''] })}>
+        <Button size="main" disabled={!parts.at(-1)?.trim()} onClick={() => onChange({ parts: [...parts, ''] })}>
           Next part
         </Button>
       ) : reading ? (
-        <section aria-label="Before the check" className="space-y-3 rounded-xl border border-gray-800 p-4">
+        <section aria-label="Before the check" className="space-y-3 border-t border-gray-800 pt-5">
           <p className="text-sm font-medium text-gray-100">Read it once more, slowly. Fix what you see.</p>
           {goals.length > 0 && (
             <ul className="space-y-1">
@@ -206,12 +206,12 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
             </ul>
           )}
           <SmellNotes text={piece.text} casual={piece.channel === 'slack'} />
-          <Button size="lg" className="w-full" disabled={found.length > 0 || words < MIN_WORDS} onClick={onCheck}>
+          <Button size="main" disabled={found.length > 0 || words < MIN_WORDS} onClick={onCheck}>
             Check it
           </Button>
         </section>
       ) : (
-        <Button size="lg" className="w-full" disabled={found.length > 0 || words < MIN_WORDS} onClick={() => setReading(true)}>
+        <Button size="main" disabled={found.length > 0 || words < MIN_WORDS} onClick={() => setReading(true)}>
           I am done writing
         </Button>
       )}

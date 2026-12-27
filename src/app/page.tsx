@@ -27,7 +27,7 @@ import { useOpenToday } from '@/hooks/useOpenToday';
 import { useMobileViewport } from '@/hooks/use-mobile';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import { useLessonTrash } from '@/hooks/useLessonTrash';
-import { useResumePrompt } from '@/hooks/useResumePrompt';
+import { useOpenAtLastSpot } from '@/hooks/useOpenAtLastSpot';
 import { useShadowingControls } from '@/hooks/useShadowingControls';
 import { useDictationHandlers } from '@/hooks/useDictationHandlers';
 import { useWelcomeLists } from '@/hooks/useWelcomeLists';
@@ -295,13 +295,11 @@ export default function NodaApp() {
     countDone(completedSentences) + countDone(shadowingCompleted)
   );
 
-  const { resumeTarget, dismissResume, handleResume } = useResumePrompt({
+  useOpenAtLastSpot({
     loadedProgress,
     selectedId: selectedItem?.id,
     completedSentences,
     transcript,
-    isPlaying,
-    appModeRef,
     handleModeChange,
     mediaRef,
     setCurrentTime,
@@ -328,7 +326,10 @@ export default function NodaApp() {
       <div className="flex flex-1 min-h-0 bg-gray-950 text-gray-100 font-sans overflow-hidden selection:bg-gray-500/40">
         <div className="flex-1 flex flex-col h-full overflow-hidden relative">
           <div
-            className={`mx-auto w-full p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4 md:pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col h-full min-h-0 transition-[max-width] duration-300 ${
+            className={`mx-auto w-full flex flex-col h-full min-h-0 transition-[max-width] duration-300 ${
+              // The list has its own padding, the same as every other page.
+              selectedItem ? 'px-3 pt-[max(0.25rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4 md:pb-[max(1rem,env(safe-area-inset-bottom))]' : ''
+            } ${
               pageFocusActive ? 'max-w-none' : shadowingPanelWide ? 'max-w-6xl' : 'max-w-4xl'
             }`}
           >
@@ -426,9 +427,6 @@ export default function NodaApp() {
               setDuration={setDuration}
               setIsPlaying={setIsPlaying}
               onFocusModeChange={setPageFocusActive}
-              resumeTarget={resumeTarget}
-              onResume={handleResume}
-              onDismissResume={dismissResume}
               onShadowingPanelOpenChange={setShadowingPanelWide}
             />
           </div>

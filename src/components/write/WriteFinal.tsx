@@ -73,7 +73,7 @@ export function WriteFinal({ piece, onChange, onFinish }: { piece: Writing; onCh
         />
       </div>
       {found.length > 0 && <Notice>Remove {found.join(', ')} first. Until then this text stays on this device.</Notice>}
-      <Button size="lg" className="w-full" disabled={!piece.text.trim() || found.length > 0} onClick={onFinish}>
+      <Button size="main" disabled={!piece.text.trim() || found.length > 0} onClick={onFinish}>
         Finish
       </Button>
     </div>

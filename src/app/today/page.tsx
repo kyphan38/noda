@@ -3,7 +3,7 @@ import { TodayView } from '@/components/TodayView';
 
 export default function TodayPage() {
   return (
-    <AuthPage title="Today">
+    <AuthPage title="Today" settings>
       <TodayView />
     </AuthPage>
   );

@@ -6,82 +6,80 @@ import { findInternalData } from '@/lib/talk/internal-data';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 
-/** Your own topic. `initial` comes from a navi link; it is checked like typed text. */
+export type TopicDraft = { title: string; description: string; notes: string };
+export const EMPTY_DRAFT: TopicDraft = { title: '', description: '', notes: '' };
+
+const field = 'w-full rounded-lg border border-gray-800 bg-transparent px-3 text-base text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none';
+
+/** Your own topic. The text lives in the page, so closing the sheet keeps it. A draft from a navi link is checked like typed text. */
 export function NewTopicForm({
   busy,
-  initial,
+  draft,
+  onDraft,
+  problem,
   onCreate,
 }: {
   busy: boolean;
-  initial?: { title: string; notes: string };
-  onCreate: (title: string, description: string, notes: string) => Promise<unknown>;
+  draft: TopicDraft;
+  onDraft: (d: TopicDraft) => void;
+  /** Why the last try failed. */
+  problem: string | null;
+  onCreate: (d: TopicDraft) => Promise<void>;
 }) {
-  const [notes, setNotes] = useState(initial?.notes ?? '');
-  const [showNotes, setShowNotes] = useState(!!initial?.notes);
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [description, setDescription] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [showNotes, setShowNotes] = useState(!!draft.notes);
+  const [empty, setEmpty] = useState(false);
 
   // Work notes must not carry bank data; the server checks again.
-  const leaks = findInternalData([title, description, notes].join('\n'));
+  const leaks = findInternalData([draft.title, draft.description, draft.notes].join('\n'));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (leaks.length) return;
-    if (!title.trim()) {
-      setError('Enter a topic first.');
-      return;
-    }
-    // Clear the form only once the topic exists; a failed call keeps what was typed.
-    void onCreate(title.trim(), description.trim(), notes.trim()).then((made) => {
-      if (!made) return;
-      setNotes('');
-      setShowNotes(false);
-      setTitle('');
-      setDescription('');
-    });
+    if (!draft.title.trim()) return setEmpty(true);
+    void onCreate({ title: draft.title.trim(), description: draft.description.trim(), notes: draft.notes.trim() });
   };
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
+    <form onSubmit={submit} className="space-y-2.5">
       <input
-        value={title}
+        value={draft.title}
         maxLength={80}
+        aria-label="Topic"
         onChange={(e) => {
-          setTitle(e.target.value);
-          setError(null);
+          onDraft({ ...draft, title: e.target.value });
+          setEmpty(false);
         }}
-        placeholder="Your own topic: Ask my neighbor to turn the music down"
-        className="w-full rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
+        placeholder="Ask my neighbor to turn the music down"
+        className={`${field} h-12`}
       />
       <textarea
-        value={description}
+        value={draft.description}
         maxLength={400}
         rows={2}
-        onChange={(e) => setDescription(e.target.value)}
+        aria-label="Details"
+        onChange={(e) => onDraft({ ...draft, description: e.target.value })}
         placeholder="Details (optional)"
-        className="w-full resize-none rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
+        className={`${field} resize-none py-2.5`}
       />
       {showNotes ? (
         <textarea
-          value={notes}
+          value={draft.notes}
           maxLength={2000}
           rows={5}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Paste your notes: an agenda, a ticket, what happened. The talk is built from them."
-          className="w-full resize-y rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
+          aria-label="Your notes"
+          onChange={(e) => onDraft({ ...draft, notes: e.target.value })}
+          placeholder="An agenda, a ticket, what happened"
+          className={`${field} resize-y py-2.5`}
         />
       ) : (
-        <button type="button" onClick={() => setShowNotes(true)} className="text-xs text-gray-500 hover:text-gray-100">
-          + Add your notes (meeting prep)
+        <button type="button" onClick={() => setShowNotes(true)} className="min-h-11 pr-3 text-sm text-gray-400 hover:text-gray-100">
+          Add your notes
         </button>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <Notice>{leaks.length ? `Remove ${leaks.join(', ')} first.` : error}</Notice>
-        <Button type="submit" disabled={busy || leaks.length > 0} className="ml-auto px-3">
-          Make topic
-        </Button>
-      </div>
+      <Notice>{leaks.length ? `Remove ${leaks.join(', ')} first.` : empty ? 'Enter a topic first.' : problem}</Notice>
+      <Button type="submit" size="main" disabled={busy || leaks.length > 0}>
+        {busy ? 'Making…' : 'Make topic'}
+      </Button>
     </form>
   );
 }

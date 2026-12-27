@@ -12,20 +12,21 @@ import type { ReviewResult } from '@/lib/miss-schedule';
 import { checkParagraph, type ParagraphCheck } from '@/lib/paragraph-dictation';
 import { normalizeDictationTarget } from '@/lib/utils';
 
+const word = 'min-h-11 text-gray-400 hover:text-gray-100';
+
 /** Hear one missed line from its lesson and write it again. The caller saves when it comes back (miss-schedule.ts). */
 export function MissPractice({
   row,
   lesson,
-  onClose,
+  onNext,
   onRight,
-  closeLabel = 'close',
 }: {
   row: MissRow;
   lesson: LessonMedia | undefined;
-  onClose: () => void;
+  /** Leave this line for later. Not there in a list, where the row closes it. */
+  onNext?: () => void;
   /** Written right: 'clean' at the first try, 'helped' after a wrong check or after seeing the text. */
   onRight: (result: ReviewResult) => void;
-  closeLabel?: string;
 }) {
   const clipRef = useRef<ClipHandle | null>(null);
   const [text, setText] = useState('');
@@ -47,23 +48,16 @@ export function MissPractice({
   const lessonHref = `/?${buildItemSearchString({ id: row.lessonId, name: lesson?.name ?? row.lessonName })}`;
 
   return (
-    <div className="space-y-3 px-4 py-3">
-      <div className="flex items-baseline gap-3">
-        <span className="min-w-0 flex-1 truncate text-sm text-gray-300">{lesson?.name ?? row.lessonName}</span>
-        <button type="button" onClick={onClose} className="shrink-0 max-md:-m-2.5 max-md:p-2.5 text-xs text-gray-500 hover:text-gray-100">
-          {closeLabel}
-        </button>
-      </div>
+    <div className="space-y-4">
       {canPlayLines(lesson) ? (
         <>
-          <p className="text-sm text-gray-400">You got this line wrong in Dictation. Listen, then write the whole line.</p>
           <LineClip ref={clipRef} lesson={lesson} start={row.start} end={row.end} />
           <form
             onSubmit={(e) => {
               e.preventDefault();
               check();
             }}
-            className="space-y-2"
+            className="space-y-3"
           >
             <input
               autoFocus
@@ -81,24 +75,33 @@ export function MissPractice({
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              className="w-full rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-2 font-mono text-sm text-gray-100 outline-none focus:border-gray-500"
+              className="h-12 w-full rounded-lg border border-gray-800 bg-transparent px-3 text-base text-gray-100 outline-none placeholder:text-gray-600 focus:border-gray-500"
             />
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-              <Button type="submit" className="px-3">
-                Check
-              </Button>
-              <button type="button" onClick={play} className="text-gray-400 hover:text-gray-100">
-                play again<span className="hidden text-xs text-gray-500 md:inline"> (Control)</span>
+            <Button type="submit" size="main">
+              Check
+            </Button>
+            <div className="flex flex-wrap items-center gap-x-5 text-sm">
+              <button type="button" onClick={play} className={word}>
+                Play again<span className="hidden text-xs text-gray-500 md:inline"> (Control)</span>
               </button>
-              <button type="button" onClick={() => {
+              <button
+                type="button"
+                onClick={() => {
                   setShown(true);
                   setHelped(true);
-                }} className="text-gray-400 hover:text-gray-100">
-                show text
+                }}
+                className={word}
+              >
+                Show text
               </button>
+              {onNext && (
+                <button type="button" onClick={onNext} className={word}>
+                  Next line
+                </button>
+              )}
             </div>
           </form>
-          {shown ? <p className="text-sm text-gray-300">{row.text}</p> : wrong && <WrongWords check={wrong} />}
+          {shown ? <p className="text-[15px] text-gray-100">{row.text}</p> : wrong && <WrongWords check={wrong} />}
         </>
       ) : (
         <p className="text-sm text-gray-400">
@@ -107,6 +110,11 @@ export function MissPractice({
             Open it
           </Link>{' '}
           and use Dictation.
+          {onNext && (
+            <button type="button" onClick={onNext} className={`${word} block`}>
+              Next line
+            </button>
+          )}
         </p>
       )}
     </div>

@@ -9,7 +9,7 @@ const lesson = { name: 'Lesson', url: 'blob:x', youtube: false, videoId: null };
 
 function open() {
   const onRight = vi.fn();
-  render(createElement(MissPractice, { row, lesson, onClose: vi.fn(), onRight }));
+  render(createElement(MissPractice, { row, lesson, onRight }));
   const write = (text: string) => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
     fireEvent.click(screen.getByText('Check'));
@@ -37,7 +37,7 @@ describe('MissPractice', () => {
 
   it('counts as helped after seeing the text', () => {
     const { onRight, write } = open();
-    fireEvent.click(screen.getByText('show text'));
+    fireEvent.click(screen.getByText('Show text'));
     write('a dog ran in the park');
     expect(onRight).toHaveBeenCalledWith('helped');
   });

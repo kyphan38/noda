@@ -6,12 +6,13 @@ import { useListen } from '@/hooks/useListen';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { MicButton } from '@/components/talk/MicButton';
+import { cn } from '@/lib/utils';
 
 /**
  * Say (or type) an answer, then hand the guesses to `onAnswer`. Listening uses
  * the browser where it works and Gemini on iPhone (see useListen).
  */
-export function TalkSayCheck({ placeholder, onAnswer }: { placeholder: string; onAnswer: (guesses: string[]) => void }) {
+export function TalkSayCheck({ placeholder, big = false, onAnswer }: { placeholder: string; /** The one thing on the page: Check goes under the field, across the column. */ big?: boolean; onAnswer: (guesses: string[]) => void }) {
   const rec = useListen();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -42,15 +43,22 @@ export function TalkSayCheck({ placeholder, onAnswer }: { placeholder: string; o
           placeholder={placeholder}
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 py-2 text-sm text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none"
+          className={cn('min-w-0 flex-1 rounded-lg border border-gray-800 bg-transparent px-3 text-gray-100 placeholder:text-gray-600 focus:border-gray-500 focus:outline-none', big ? 'h-12 text-base' : 'py-2 text-sm max-md:h-11')}
         />
-        <MicButton status={rec.status} onStart={() => void say()} onStop={rec.stop} />
-        <Button type="submit" className="h-auto px-3">
-          Check
-        </Button>
+        <MicButton status={rec.status} onStart={() => void say()} onStop={rec.stop} className={big ? 'w-12' : undefined} />
+        {!big && (
+          <Button type="submit" className="h-auto px-3">
+            Check
+          </Button>
+        )}
       </div>
       {rec.status !== 'idle' && <p className="text-xs text-gray-500">{rec.status === 'listening' ? 'Listening… tap the mic again when you are done.' : 'Checking…'}</p>}
       {error && <Notice>{error}</Notice>}
+      {big && (
+        <Button type="submit" size="main" className="mt-2">
+          Check
+        </Button>
+      )}
     </form>
   );
 }

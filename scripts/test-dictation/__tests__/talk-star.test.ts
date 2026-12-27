@@ -44,8 +44,8 @@ const topic: TalkTopic = {
 describe('starring phrases', () => {
   it('stars and unstars a phrase on the topic screen', async () => {
     render(createElement(TalkTopicView, { topic, onBack: () => {}, onChange: () => {}, onDelete: () => {} }));
-    await waitFor(() => screen.getByText('Set 1'));
-    fireEvent.click(screen.getByText('Set 1'));
+    await waitFor(() => screen.getByText('wrap up'));
+    fireEvent.click(screen.getByText('wrap up'));
     fireEvent.click(screen.getByRole('button', { name: 'Keep wrap up' }));
     await waitFor(() => screen.getByRole('button', { name: 'Kept wrap up' }));
     expect(setStar).toHaveBeenCalledWith('t', topic.phrases[0], true, undefined);
@@ -53,8 +53,7 @@ describe('starring phrases', () => {
 
   it('lists starred phrases with how far each one is', async () => {
     render(createElement(TalkStarredList));
-    await waitFor(() => screen.getByText('1/2 yours'));
-    fireEvent.click(screen.getByText('Kept in Speak'));
+    await waitFor(() => screen.getByText('1 of 2 yours'));
     expect(screen.getByText('Yours')).toBeTruthy();
     expect(screen.getByText('Known')).toBeTruthy();
   });

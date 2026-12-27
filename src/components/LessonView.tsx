@@ -8,12 +8,10 @@ import type { ShadowingMediaSource } from '@/lib/shadowingAnalysis';
 import { YouTubeStage } from './YouTubeStage';
 import { ShadowingDockArea } from './ShadowingDockArea';
 import { SpeakingCheckModal } from './SpeakingCheckModal';
-import { ResumePrompt } from './ResumePrompt';
 import { FocusCaption } from './FocusCaption';
 import { LineButtons } from './LineButtons';
 import { isLineByLine } from '@/lib/practice-way';
 import { usePracticeWay } from '@/hooks/usePracticeWay';
-import type { ResumeTarget } from '@/lib/progress';
 import type { PlaybackClock } from '@/lib/playbackClock';
 import {
   LessonItem,
@@ -74,10 +72,6 @@ interface LessonViewProps {
   onMediaError?: (e: React.SyntheticEvent<HTMLMediaElement>) => void;
   /** Notified whenever Focus Mode (single-line expanded video view) becomes active/inactive, so the page shell can widen to make room. */
   onFocusModeChange?: (active: boolean) => void;
-  /** Saved spot to offer as "Continue", or null. */
-  resumeTarget?: ResumeTarget | null;
-  onResume?: () => void;
-  onDismissResume?: () => void;
   /** Notified whenever the Shadowing Pattern analysis panel (side panel / bottom sheet) opens/closes, so the page shell can widen a bit to make room for the split. */
   onShadowingPanelOpenChange?: (open: boolean) => void;
 }
@@ -117,9 +111,6 @@ export function LessonView({
   setIsPlaying,
   onMediaError,
   onFocusModeChange,
-  resumeTarget,
-  onResume,
-  onDismissResume,
   onShadowingPanelOpenChange,
 }: LessonViewProps) {
   useNavFocus();
@@ -381,15 +372,6 @@ export function LessonView({
 
       {mediaURL && !isVideoLesson && (
         <audio ref={mediaRef} src={mediaURL} preload="auto" className="hidden" {...mediaEvents} loop={false} />
-      )}
-
-      {resumeTarget && onResume && onDismissResume && (
-        <ResumePrompt
-          target={resumeTarget}
-          totalSentences={transcript.length}
-          onResume={onResume}
-          onDismiss={onDismissResume}
-        />
       )}
 
       {focusActive ? (

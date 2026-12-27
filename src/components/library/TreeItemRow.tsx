@@ -105,7 +105,7 @@ export function ShowAllToggle({ total, expanded, indentClass, onToggle }: ShowAl
     <button
       type="button"
       onClick={onToggle}
-      className={`${indentClass} px-2 py-2 text-xs text-gray-500 hover:text-gray-100`}
+      className={`${indentClass} min-h-11 px-2 text-[13px] text-gray-500 hover:text-gray-100`}
     >
       {expanded ? 'Show less' : `Show all (${total})`}
     </button>

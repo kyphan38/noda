@@ -5,7 +5,7 @@ import { WordsView } from '@/components/words/WordsView';
 export default function WordsPage() {
   return (
     <AuthPage title="Words" back>
-      <div className="space-y-8">
+      <div className="mt-6 space-y-8">
         <WordsView />
         <TalkStarredList />
       </div>

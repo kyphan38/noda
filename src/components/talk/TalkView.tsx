@@ -2,25 +2,32 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { NewTopicForm } from '@/components/talk/NewTopicForm';
+import { EMPTY_DRAFT, NewTopicForm, type TopicDraft } from '@/components/talk/NewTopicForm';
 import { TalkCaptureBox } from '@/components/talk/TalkCaptureBox';
 import { TalkTopicView } from '@/components/talk/TalkTopicView';
 import { TalkDrills } from '@/components/talk/drills/TalkDrills';
 import { Notice } from '@/components/ui/notice';
 import { Button } from '@/components/ui/button';
-import { Row, RowList } from '@/components/ui/row';
+import { Focus, Heading, HeadWord, PageHead } from '@/components/ui/heading';
+import { Row, RowList, RowNote, RowText } from '@/components/ui/row';
+import { Sheet } from '@/components/ui/sheet';
 import { TALK_CATEGORIES, TALK_PRESETS, presetTopicId, randomPreset, type TalkPreset } from '@/lib/talk/presets';
 import { PREFILL_EVENT, pendingStore, takePrefill } from '@/lib/talk/prefill';
 import { LEVEL_KEY, readTalkLevel } from '@/lib/talk/prefs';
 import { useKept } from '@/hooks/useKept';
 import { warmUpVoices } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
+import { pickTalk } from '@/lib/today';
 import { TALK_LEVELS, type TalkLevel, type TalkTopic } from '@/lib/talk/types';
 import type { TopicRequest } from '@/lib/db';
 import { userMessage } from '@/shared/errors/networkError';
 import { cn } from '@/lib/utils';
 
 const TAB_KEY = 'noda.talk.tab';
+/** The same look back as Today, so both pages suggest the same topic. */
+const LOOK_BACK_MS = 120 * 86_400_000;
+
+type Next = ReturnType<typeof pickTalk>;
 
 function save(key: string, value: string) {
   try {
@@ -34,7 +41,7 @@ function newCustomId(): string {
   return `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** Topic list: built-in topics at your level, your own topics, and a form to add one. */
+/** The Speak page: one topic to talk about now, then all topics at your level and the drills. */
 export function TalkView() {
   const [level, setLevel] = useKept<TalkLevel>('talk.level', 'B2');
   const [saved, setSaved] = useKept<TalkTopic[] | null>('talk.topics', null);
@@ -52,7 +59,11 @@ export function TalkView() {
   const [showNew, setShowNew] = useState(false);
   // From a navi link: a preset row to point at, or a draft for the new topic form.
   const [mark, setMark] = useState<string | null>(null);
-  const [draft, setDraft] = useState<{ title: string; notes: string; n: number } | null>(null);
+  // Kept, so a sheet closed by accident still has the typed text.
+  const [draft, setDraft] = useKept<TopicDraft>('talk.new', EMPTY_DRAFT);
+  const [next, setNext] = useKept<Next | null>('talk.next', null);
+  /** Bumped when the sheet closes, so a topic still being made does not take over the page later. */
+  const asked = useRef(0);
   const markRef = useRef<HTMLLIElement>(null);
   const openRef = useRef(false);
   // A linked topic keeps its own category open, not the one from last time.
@@ -80,24 +91,25 @@ export function TalkView() {
         setTab(TALK_PRESETS.find((p) => p.id === pre.presetId)?.category ?? 'Work');
         setMark(pre.presetId);
       } else if (pre?.kind === 'draft') {
-        setDraft({ title: pre.title, notes: pre.notes, n: Date.now() });
+        setDraft({ title: pre.title, description: '', notes: pre.notes });
         setShowNew(true);
       }
     };
     if (wanted && store) takePrefill(store);
     else applyPrefill();
     window.addEventListener(PREFILL_EVENT, applyPrefill);
-    getTalkStore()
-      .listTopics()
-      .then((list) => {
+    const now = Date.now();
+    void Promise.all([getTalkStore().listTopics().catch(() => null), getTalkStore().listSessions(now - LOOK_BACK_MS).catch(() => [])])
+      .then(([list, sessions]) => {
+        setNext(pickTalk(list ?? [], sessions, now));
+        if (!list) return setSaved((prev) => prev ?? []);
         setSaved(list);
         const t = wanted ? list.find((x) => x.id === wanted) : undefined;
         if (t) setOpenState(t);
         else if (wanted) window.history.replaceState(null, '', window.location.pathname);
-      })
-      .catch(() => setSaved((prev) => prev ?? []));
+      });
     return () => window.removeEventListener(PREFILL_EVENT, applyPrefill);
-  }, [setLevel, setSaved, setTab]);
+  }, [setDraft, setLevel, setNext, setSaved, setTab]);
 
   useEffect(() => {
     openRef.current = open !== null;
@@ -120,10 +132,14 @@ export function TalkView() {
   const openTopic = async (req: TopicRequest): Promise<TalkTopic | null> => {
     setError(null);
     setMaking(req.topicId);
+    const mine = ++asked.current;
     try {
       const topic = await getTalkStore().ensureTopic(req);
       setSaved((prev) => [...(prev ?? []).filter((t) => t.id !== topic.id), topic]);
-      setOpen(topic);
+      if (mine === asked.current) {
+        setShowNew(false);
+        setOpen(topic);
+      }
       return topic;
     } catch (e) {
       setError(userMessage(e, 'Could not open the topic.'));
@@ -147,6 +163,7 @@ export function TalkView() {
         }}
         onDelete={() => {
           setSaved((prev) => (prev ?? []).filter((x) => x.id !== open.id));
+          setNext((n) => (n && 'topic' in n && n.topic.id === open.id ? { preset: randomPreset() } : n));
           setOpen(null);
         }}
       />
@@ -161,59 +178,101 @@ export function TalkView() {
     ...TALK_CATEGORIES.map((c) => ({ id: c, label: c })),
   ];
   const current = categories.find((t) => t.id === tab)?.id ?? categories[0].id;
-  const select =
-    'rounded-lg border border-gray-800 bg-transparent py-1 pl-2.5 pr-1 text-sm text-gray-300 hover:text-gray-100 focus:border-gray-500 focus:outline-none';
+
+  const closeNew = () => {
+    asked.current++;
+    setShowNew(false);
+  };
+  const anotherTopic = () => {
+    const now = next && ('preset' in next ? next.preset.title : next.topic.title);
+    let preset = randomPreset();
+    while (preset.title === now) preset = randomPreset();
+    setNext({ preset });
+  };
 
   return (
-    <div className="mx-auto w-full max-w-xl pb-10 sm:pb-16 space-y-5">
+    <div className="mx-auto w-full max-w-xl pb-10 sm:pb-16">
       {!drilling && (
-        <div className="flex items-center gap-2">
-          <select aria-label="Category" value={current} onChange={(e) => pickTab(e.target.value)} className={`${select} min-w-0`}>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Level" value={level} onChange={(e) => pickLevel(e.target.value as TalkLevel)} className={`${select} min-w-0`}>
-            {TALK_LEVELS.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-          <div className="ml-auto flex shrink-0 gap-1">
-            <Button variant="quiet" size="sm" title="Open any topic" disabled={making !== null} onClick={() => void openPreset(randomPreset())} className="max-md:h-9">
-              Random
-            </Button>
-            <Button
-              variant="quiet"
-              size="sm"
-              aria-expanded={showNew}
-              onClick={() => {
-                if (showNew) setDraft(null);
-                setShowNew(!showNew);
-              }}
-              className="max-md:h-9"
-            >
-              New topic
-            </Button>
+        <>
+          <PageHead
+            title="Speak"
+            action={
+              <HeadWord disabled={making !== null} onClick={() => setShowNew(true)}>
+                New
+              </HeadWord>
+            }
+          />
+          <div className="mt-6 mb-8 space-y-8">
+            {next ? (
+              <NextTopic
+                next={next}
+                busy={making !== null}
+                onStart={() => {
+                  if ('preset' in next) void openPreset(next.preset);
+                  else setOpen(saved?.find((t) => t.id === next.topic.id) ?? next.topic);
+                }}
+                onOther={anotherTopic}
+              />
+            ) : (
+              <p className="breathe text-sm text-gray-500">Loading…</p>
+            )}
+            {/* The sheet was closed while its topic is being made: say why the buttons wait. */}
+            {making !== null && !showNew && !TALK_PRESETS.some((p) => presetTopicId(p.id, level) === making) && <p className="breathe text-sm text-gray-400">Making your topic…</p>}
+            {error && !showNew && <Notice className="text-sm">{error}</Notice>}
+
+            <section className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <Heading>Topics</Heading>
+                <div className="flex min-w-0 gap-2">
+                  <Select label="Category" value={current} onChange={pickTab} items={categories} />
+                  <Select label="Level" value={level} onChange={(l) => pickLevel(l as TalkLevel)} items={TALK_LEVELS.map((l) => ({ id: l, label: l }))} />
+                </div>
+              </div>
+              <RowList>
+                {current === 'yours'
+                  ? custom.map((t) => <TopicRow key={t.id} title={t.title} hint={t.description} busy={false} onOpen={() => setOpen(t)} />)
+                  : TALK_PRESETS.filter((p) => p.category === current).map((p) => {
+                      const id = presetTopicId(p.id, level);
+                      return (
+                        <TopicRow
+                          key={id}
+                          ref={mark === p.id ? markRef : undefined}
+                          marked={mark === p.id}
+                          title={p.title}
+                          hint={p.description}
+                          ready={savedIds.has(id)}
+                          busy={making === id}
+                          disabled={making !== null}
+                          onOpen={() => {
+                            setMark(null);
+                            void openPreset(p);
+                          }}
+                        />
+                      );
+                    })}
+              </RowList>
+            </section>
           </div>
-        </div>
+        </>
       )}
 
-      {!drilling && showNew && (
-        <div className="space-y-3">
+      <section className="space-y-2">
+        {!drilling && <Heading>Drills</Heading>}
+        <TalkDrills onOpenChange={setDrilling} />
+      </section>
+
+      {showNew && (
+        <Sheet title="New topic" onClose={closeNew}>
           <NewTopicForm
-            key={draft?.n ?? 'empty'}
             busy={making !== null}
-            initial={draft ?? undefined}
-            onCreate={(title, description, notes) =>
-              openTopic({ topicId: newCustomId(), kind: 'custom', title, description, level, ...(notes ? { notes, notesKind: 'context' as const } : {}) }).then((made) => {
-                if (made) setDraft(null);
-                return made;
-              })
-            }
+            draft={draft}
+            onDraft={setDraft}
+            problem={error}
+            onCreate={async ({ title, description, notes }) => {
+              const made = await openTopic({ topicId: newCustomId(), kind: 'custom', title, description, level, ...(notes ? { notes, notesKind: 'context' as const } : {}) });
+              // A failed call keeps what was typed.
+              if (made) setDraft(EMPTY_DRAFT);
+            }}
           />
           <TalkCaptureBox
             busy={making !== null}
@@ -221,50 +280,41 @@ export function TalkView() {
               (await openTopic({ topicId: newCustomId(), kind: 'custom', title: 'Things I got stuck on', description: '', level, notes, notesKind: 'stuck' }))?.id ?? null
             }
           />
-        </div>
+        </Sheet>
       )}
-
-      {error && <Notice className="text-sm">{error}</Notice>}
-
-      {!drilling && (
-        <>
-          {current === 'yours' ? (
-            <RowList>
-              {custom.map((t) => (
-                <TopicRow key={t.id} title={t.title} hint={t.description} busy={making === t.id} onOpen={() => setOpen(t)} />
-              ))}
-            </RowList>
-          ) : (
-            <RowList>
-              {TALK_PRESETS.filter((p) => p.category === current).map((p) => {
-                const id = presetTopicId(p.id, level);
-                return (
-                  <TopicRow
-                    key={id}
-                    ref={mark === p.id ? markRef : undefined}
-                    marked={mark === p.id}
-                    title={p.title}
-                    hint={p.description}
-                    ready={savedIds.has(id)}
-                    busy={making === id}
-                    disabled={making !== null}
-                    onOpen={() => {
-                      setMark(null);
-                      void openPreset(p);
-                    }}
-                  />
-                );
-              })}
-            </RowList>
-          )}
-        </>
-      )}
-
-      <section className="space-y-2 pt-3">
-        {!drilling && <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Drills</h2>}
-        <TalkDrills onOpenChange={setDrilling} />
-      </section>
     </div>
+  );
+}
+
+function NextTopic({ next, busy, onStart, onOther }: { next: Next; busy: boolean; onStart: () => void; onOther: () => void }) {
+  const { title, description } = 'preset' in next ? next.preset : next.topic;
+  const going = 'going' in next && next.going;
+  return (
+    <Focus title={title} after={description}>
+      <Button size="main" disabled={busy} onClick={onStart}>
+        {going ? 'Continue speaking' : 'Start speaking'}
+      </Button>
+      <button type="button" disabled={busy} onClick={onOther} className="mx-auto block min-h-11 px-4 text-sm text-gray-400 hover:text-gray-100">
+        Another topic
+      </button>
+    </Focus>
+  );
+}
+
+function Select({ label, value, onChange, items }: { label: string; value: string; onChange: (id: string) => void; items: { id: string; label: string }[] }) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="min-h-9 min-w-0 rounded-lg border border-gray-800 bg-transparent pl-2.5 pr-1 text-sm text-gray-300 hover:text-gray-100 focus:border-gray-500 focus:outline-none max-md:min-h-11"
+    >
+      {items.map((i) => (
+        <option key={i.id} value={i.id}>
+          {i.label}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -290,11 +340,8 @@ function TopicRow({
         onClick={props.onOpen}
         className={cn('disabled:cursor-wait', props.marked && 'bg-gray-800/60 ring-1 ring-inset ring-gray-500')}
       >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm text-gray-100">{props.title}</span>
-          <span className="block truncate text-xs text-gray-500">{props.hint}</span>
-        </span>
-        <span className="shrink-0 text-xs text-gray-500">{props.busy ? <span className="breathe">Making…</span> : props.ready ? 'Opened' : ''}</span>
+        <RowText name={props.title} sub={props.hint} />
+        {(props.busy || props.ready) && <RowNote className={props.busy ? 'breathe' : undefined}>{props.busy ? 'Making…' : 'Opened'}</RowNote>}
       </Row>
     </li>
   );
