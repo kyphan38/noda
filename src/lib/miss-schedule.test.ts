@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isWaiting, nextReview, REVIEW_DAYS } from './miss-schedule';
+import { isDue } from './miss-schedule';
 
 const NOW = new Date(2026, 11, 30, 22, 15).getTime();
 
@@ -26,5 +27,13 @@ describe('isWaiting', () => {
     expect(isWaiting({ due: 0 }, NOW)).toBe(false);
     expect(isWaiting({ due: NOW + 1 }, NOW)).toBe(true);
     expect(isWaiting({ due: NOW }, NOW)).toBe(false);
+  });
+});
+
+describe('isDue', () => {
+  it('is false for a learned line and for one reviewed since', () => {
+    expect(isDue({ n: 2 }, NOW)).toBe(true);
+    expect(isDue(undefined, NOW)).toBe(false);
+    expect(isDue({ n: 2, due: NOW + 1 }, NOW)).toBe(false);
   });
 });

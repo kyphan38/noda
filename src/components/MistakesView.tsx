@@ -7,9 +7,9 @@ import { MissPractice } from '@/components/MissPractice';
 import { Row, RowList } from '@/components/ui/row';
 import { useKept } from '@/hooks/useKept';
 
-import { listLessonsFirestore, listMissesFirestore, saveMissReview } from '@/lib/db';
+import { listLessonsFirestore, listMissesFirestore, saveMissReview, saveOldMissReview } from '@/lib/db';
 import { topMisses, type MissRow } from '@/lib/dictation-misses';
-import { isWaiting, nextReview, type ReviewResult } from '@/lib/miss-schedule';
+import { isWaiting, nextReview } from '@/lib/miss-schedule';
 
 const LIST_SIZE = 30;
 const NO_MEDIA = new Map<string, LessonMedia>();
@@ -23,33 +23,25 @@ export function MistakesView() {
   /** Some lines wait for a later review day. */
   const [waiting, setWaiting] = useKept('mistakes.waiting', false);
   const [failed, setFailed] = useState(false);
-  /** Kept rows are for showing: a review is saved on top of fresh ones only. */
   const [fresh, setFresh] = useState(false);
-  /** Lines written right before the fresh rows came: saved once they are here. */
-  const early = useRef(new Map<string, ReviewResult>());
+  /** Lines written right before the fresh rows came: those rows may still hold them. */
+  const early = useRef(new Set<string>());
 
   useEffect(() => {
     let alive = true;
     Promise.all([listMissesFirestore(), listLessonsFirestore()])
       .then(([docs, lessons]) => {
         if (!alive) return;
+        // Offline with nothing saved on this device: an empty answer, not an empty list.
+        if (docs.length === 0 && !navigator.onLine) return setFailed(true);
         const live = lessons.filter((l) => !l.isTrashed);
         setMedia(
           new Map(live.map((l) => [l.id, { name: l.name, url: l.mediaUrl ?? null, youtube: l.source === 'youtube', videoId: l.youtubeVideoId ?? null }])),
         );
         // Lines waiting for a later review day come back by themselves.
         const all = topMisses(docs, new Set(live.map((l) => l.id)), Number.MAX_SAFE_INTEGER);
-        let ready = all.filter((r) => !isWaiting(r, Date.now()));
-        let later = ready.length < all.length;
-        for (const r of ready) {
-          const result = early.current.get(key(r));
-          if (!result) continue;
-          void saveMissReview(r, result).catch(() => {});
-          if (nextReview(r, result, Date.now())) later = true;
-        }
-        ready = ready.filter((r) => !early.current.has(key(r)));
-        early.current.clear();
-        setWaiting(later);
+        const ready = all.filter((r) => !isWaiting(r, Date.now()) && !early.current.has(key(r)));
+        setWaiting(ready.length < all.length);
         setRows(ready.slice(0, LIST_SIZE));
         setFresh(true);
       })
@@ -59,7 +51,7 @@ export function MistakesView() {
     };
   }, [setMedia, setRows, setWaiting]);
 
-  if (failed) return <p className="text-sm text-gray-400">Could not load your mistakes. Try again later.</p>;
+  if (failed && rows === null) return <p className="text-sm text-gray-400">Could not load your mistakes. Try again later.</p>;
   if (rows === null) return <p className="breathe text-sm text-gray-500">Loading…</p>;
   if (rows.length === 0) {
     return <p className="text-sm text-gray-400">{waiting ? 'All done for now. Lines come back on their review day.' : 'No mistakes yet. They show up after Dictation.'}</p>;
@@ -75,8 +67,8 @@ export function MistakesView() {
               lesson={media.get(r.lessonId)}
               onClose={() => setOpen(null)}
               onRight={(result) => {
-                if (fresh) void saveMissReview(r, result).catch(() => {});
-                else early.current.set(key(r), result);
+                if (!fresh) early.current.add(key(r));
+                void (fresh ? saveMissReview : saveOldMissReview)(r, result).catch(() => {});
                 if (nextReview(r, result, Date.now())) setWaiting(true);
                 setRows((prev) => (prev ?? []).filter((x) => key(x) !== key(r)));
                 setOpen(null);

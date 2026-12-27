@@ -23,5 +23,8 @@ export function nextReview(item: Pick<MissItem, 'step'>, result: ReviewResult, n
   return { step: step + 1, due: startOfDayAfter(now, REVIEW_DAYS[step]) };
 }
 
+/** Still on the list: not learned and not reviewed on another device since. */
+export const isDue = (item: Pick<MissItem, 'n' | 'due'> | undefined, now: number): boolean => !!item && item.n > 0 && !isWaiting(item, now);
+
 /** Scheduled for a later day: not in Today or on the Mistakes page until then. */
 export const isWaiting = (item: Pick<MissItem, 'due'>, now: number): boolean => (item.due ?? 0) > now;

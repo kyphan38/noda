@@ -1,9 +1,9 @@
 // Dictation misses per lesson (users/{uid}/misses/{lessonId}), for the Mistakes page.
 // Misses are queued and written a moment later, so typing fast is not one write per key.
-import { collection, deleteField, doc, getDoc, getDocs, increment, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocFromCache, getDocs, increment, setDoc, updateDoc } from 'firebase/firestore';
 import { getFirebaseFirestore } from '@/lib/auth/firebase-client';
 import type { MissDoc, MissRow } from '@/lib/dictation-misses';
-import { nextReview, type ReviewResult } from '@/lib/miss-schedule';
+import { isDue, nextReview, type ReviewResult } from '@/lib/miss-schedule';
 import { getCurrentUidOrThrow } from './shared';
 
 const FLUSH_MS = 2_000;
@@ -79,4 +79,18 @@ export async function saveMissReview(row: MissRow, result: ReviewResult): Promis
     doc(getFirebaseFirestore(), missesPath(uid), row.lessonId),
     next ? { [`${item}.step`]: next.step, [`${item}.due`]: next.due } : { [item]: deleteField() },
   );
+}
+
+/** The same for a row kept from an earlier visit. Reads this device's copy, not the server: offline that takes seconds, and the answer is lost if the page closes. */
+export async function saveOldMissReview(row: MissRow, result: ReviewResult): Promise<void> {
+  const ref = doc(getFirebaseFirestore(), missesPath(getCurrentUidOrThrow()), row.lessonId);
+  let current = row;
+  try {
+    const item = ((await getDocFromCache(ref)).data() as MissDoc | undefined)?.items?.[String(row.sentenceId)];
+    if (!item || !isDue(item, Date.now())) return;
+    current = { ...row, ...item };
+  } catch {
+    // Not on this device: the row we have is the best we know.
+  }
+  await saveMissReview(current, result);
 }
