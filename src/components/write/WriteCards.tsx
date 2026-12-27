@@ -127,8 +127,11 @@ export function WriteCards({ card, at, total, before, after, task, channel, free
   };
 
   const pieces = markedPieces(now);
+  /** One line at most: the hints under the sentence say what is wrong. */
+  const todo =
+    now.marks.length === 0 ? 'Write it again with the English word.' : cut ? 'Say the gray part in another way.' : hints ? null : 'There is a mistake here.';
   const sentence = (
-    <p className="text-base leading-relaxed text-gray-100">
+    <p className="text-xl leading-snug text-gray-100">
       {pieces.map((p, i) =>
         p.marked && hints ? (
           <mark key={i} className="rounded-sm bg-gray-700 px-0.5 text-gray-100">
@@ -147,22 +150,10 @@ export function WriteCards({ card, at, total, before, after, task, channel, free
         Sentence {at + 1} of {total} to fix
       </p>
       {step === 'fix' && (
-        <p className="text-sm text-gray-300">
-          {own
-            ? `Good idea, ${now.marks.length === 1 ? 'one thing' : 'two things'} left. Fix the gray words in the box.`
-            : now.marks.length === 0
-            ? 'Write the sentence again in the box, with the English word.'
-            : cut
-              ? 'The gray words do not sound right. We took them out of the box. Say that part in another way.'
-              : hints
-              ? 'The gray words have a mistake. Fix them in the box yourself first.'
-              : 'There is a mistake in this sentence. Fix it in the box yourself first.'}
-        </p>
-      )}
-
-      {step === 'fix' && (
         <>
+          {own && <p className="text-sm text-gray-300">Good idea, {now.marks.length === 1 ? 'one thing' : 'two things'} left.</p>}
           {sentence}
+          {todo && <p className="text-sm text-gray-300">{todo}</p>}
           {hints ? (
             <ul className="space-y-1 text-sm text-gray-400">
               {now.marks.map((m, i) => (
@@ -205,26 +196,24 @@ export function WriteCards({ card, at, total, before, after, task, channel, free
           {(step === 'end' || mine.trim() !== now.text) && (
             <div>
               <p className="text-xs text-gray-500">Yours</p>
-              <p className="text-base text-gray-300">{mine}</p>
+              <p className="text-sm text-gray-400">{mine}</p>
             </div>
           )}
           {now.marks.length > 0 && (
             <div>
               <p className="text-xs text-gray-500">Answer</p>
-              <p className="text-base text-gray-100">{shown}</p>
+              <p className="text-xl leading-snug text-gray-100">{shown}</p>
             </div>
           )}
-          {now.marks.some((m) => m.why) && (
-            <ul className="space-y-1 text-sm text-gray-400">
+          {now.marks.some((m, i) => m.why && verdicts[i] !== 'right') && (
+            <ul className="space-y-1 border-t border-gray-800 pt-3 text-sm text-gray-400">
               {now.marks.map((m, i) => m.why && verdicts[i] !== 'right' && <li key={i}>{m.why}</li>)}
             </ul>
           )}
         </div>
       )}
 
-      {step === 'memory' && <p className="text-sm text-gray-400">The answer is hidden now. Write the sentence once from memory, so it stays with you.</p>}
-
-      {more && (step === 'fix' || step === 'memory') && <p className="text-xs text-gray-500">Write only this sentence. The rest of your text stays as it is.</p>}
+      {step === 'memory' && <p className="text-xl leading-snug text-gray-100">Write it from memory.</p>}
 
       {(step === 'fix' || step === 'memory') && (
         <textarea
@@ -293,6 +282,7 @@ export function WriteCards({ card, at, total, before, after, task, channel, free
           </Button>
         )}
       </div>
+      {more && (step === 'fix' || step === 'memory') && <p className="text-xs text-gray-500">Write only this sentence. The rest stays as it is.</p>}
     </section>
   );
 }

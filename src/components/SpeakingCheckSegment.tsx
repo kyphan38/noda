@@ -192,7 +192,18 @@ function Result({ attempt, tries, best }: { attempt: SpeakingAttempt; tries: num
         )}
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {attempt.fixes.length > 0 && (
+        <Section title="Fix next">
+          {attempt.fixes.map((f, i) => (
+            <li key={i} className="text-sm text-gray-300">
+              {f.text && <span className="font-medium text-gray-100">{f.text}: </span>}
+              {f.why}
+            </li>
+          ))}
+        </Section>
+      )}
+
+      <dl className={cn('grid grid-cols-2 gap-2 sm:grid-cols-4', attempt.fixes.length > 0 && 'border-t border-gray-800 pt-3')}>
         {parts
           .filter(([, v]) => v !== null)
           .map(([label, v]) => (
@@ -244,17 +255,6 @@ function Result({ attempt, tries, best }: { attempt: SpeakingAttempt; tries: num
               <span className="text-gray-500">{d.aspect === 'stress' ? 'Stress' : 'Tone'} · </span>
               {d.text && <span className="font-medium text-gray-100">{d.text}: </span>}
               {d.why}
-            </li>
-          ))}
-        </Section>
-      )}
-
-      {attempt.fixes.length > 0 && (
-        <Section title="Fix next">
-          {attempt.fixes.map((f, i) => (
-            <li key={i} className="text-sm text-gray-300">
-              {f.text && <span className="font-medium text-gray-100">{f.text}: </span>}
-              {f.why}
             </li>
           ))}
         </Section>
