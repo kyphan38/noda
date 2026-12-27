@@ -27,7 +27,10 @@ export type Watch = { pattern: string; label: string; wrong?: string; right?: st
 
 type Props = { piece: Writing; watch: Watch | null; checking: boolean; error: string | null; onChange: (p: Partial<Writing>) => void; onCheck: () => void };
 
-/** The empty box. No word is suggested while you type; before the check you read it once more. */
+/**
+ * The empty box. No word is suggested while you type; before the check you read it once more.
+ * The thing to answer sits right on the box; goals, phrases and notes are read under the button.
+ */
 export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }: Props) {
   const [reading, setReading] = useState(false);
   const [met, setMet] = useState<number[]>([]);
@@ -43,11 +46,15 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
   // Written again: no phrases, whatever the level is.
   const guided = (small || inParts) && !piece.redoOf;
   const goals = piece.help === 4 || (small && piece.part !== undefined) ? [] : (prompt?.goals ?? []);
+  const phrases = guided ? (prompt?.phrases ?? []) : [];
+  // Goals and the word tip leave while the goals are ticked before the check.
+  const showGoals = goals.length > 0 && !reading;
+  const showTip = !own && !reading;
   const words = countWords(piece.text);
   const found = findInternalData(`${piece.topic ?? ''}\n${piece.idea ?? ''}\n${piece.text}`);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {own ? (
         <div className="space-y-2">
           <p className="text-sm text-gray-400">Paste what you are about to send. Take out names of people and customers first.</p>
@@ -67,21 +74,10 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
         </div>
       ) : (
         <div className="space-y-2 text-sm">
-          {!piece.topic && <p className="text-gray-300">{prompt?.situation ?? piece.promptText}</p>}
+          {/* With a question under it the situation steps back; alone it is the task. */}
+          {!piece.topic && <p className={small || inParts ? 'text-gray-400' : 'text-base text-gray-100'}>{prompt?.situation ?? piece.promptText}</p>}
           {piece.part !== undefined && <p className="font-medium text-gray-100">Write only part {piece.part + 1} again.</p>}
           {piece.help !== 4 && prompt?.facts && <Bullets items={prompt.facts} />}
-          {goals.length > 0 && !reading && (
-            <div className="text-gray-400">
-              <p className="text-xs text-gray-500">{small ? 'Goals for the whole text, all 3 parts' : 'Goals'}</p>
-              <Bullets items={goals} />
-            </div>
-          )}
-          {guided && prompt && prompt.phrases.length > 0 && (
-            <div className="space-y-1 text-gray-400">
-              <p className="text-xs text-gray-500">Phrases you can use, if they fit</p>
-              <p>{prompt.phrases.join(' · ')}</p>
-            </div>
-          )}
         </div>
       )}
 
@@ -98,44 +94,27 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
         />
       )}
 
-      {watch && (
-        <div>
-          <p className="text-xs text-gray-500">Your most common mistake: {watch.label}</p>
-          {watch.wrong && (
-            <p className="text-sm text-gray-400">
-              Last time: <span className="line-through">{watch.wrong}</span> → {watch.right}
-            </p>
-          )}
-        </div>
-      )}
-
       {small && piece.prior && (
         <div>
           <p className="text-xs text-gray-500">Your text so far</p>
           <p className="whitespace-pre-wrap text-sm text-gray-400">{piece.prior}</p>
         </div>
       )}
+
+      <div className="space-y-3">
       {small && (
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-gray-100">
-            <span className="mr-2 text-xs font-normal text-gray-500 tabular-nums">
-              {piece.step! + 1}/{PARTS}
-            </span>
-            {prompt.outline[piece.step!]}
-          </p>
-          <p className="text-sm text-gray-300">{prompt.asks[piece.step!]}</p>
+        <div>
+          <PartName at={piece.step!} name={prompt.outline[piece.step!]} />
+          <p className="mt-1 text-xl leading-snug text-gray-100">{prompt.asks[piece.step!]}</p>
         </div>
       )}
 
       {inParts &&
         parts.map((t, i) => (
           <div key={i} className="space-y-1.5">
-            <label htmlFor={`part-${i}`} className="block text-sm font-medium text-gray-100">
-              <span className="mr-2 text-xs font-normal text-gray-500 tabular-nums">
-                {i + 1}/{PARTS}
-              </span>
-              {prompt.outline[i]}
-              <span className="mt-1 block font-normal text-gray-300">{prompt.asks[i]}</span>
+            <label htmlFor={`part-${i}`} className="block">
+              <PartName at={i} name={prompt.outline[i]} />
+              <span className="mt-1 block text-lg leading-snug text-gray-100">{prompt.asks[i]}</span>
             </label>
             <textarea
               id={`part-${i}`}
@@ -167,11 +146,6 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
           {words} {words === 1 ? 'word' : 'words'}
           {words < MIN_WORDS && ` · write at least ${MIN_WORDS}`}
         </p>
-        {!own && !reading && (
-          <p className="text-xs text-gray-500">
-            Don&apos;t know a word? Write it in Vietnamese inside [ ], like: My laptop is [bị kẹt]. The check gives you the English word.
-          </p>
-        )}
       </div>
 
       {found.length > 0 && <Notice>Remove {found.join(', ')} first. Until then this text stays on this device.</Notice>}
@@ -215,7 +189,44 @@ export function WriteEditor({ piece, watch, checking, error, onChange, onCheck }
           I am done writing
         </Button>
       )}
+      </div>
+
+      {(showGoals || phrases.length > 0 || watch || showTip) && (
+        <div className="space-y-4 border-t border-gray-800 pt-5 text-sm text-gray-400">
+          {showGoals && (
+            <div>
+              <p className="text-xs text-gray-500">{small ? 'Goals, all 3 parts' : 'Goals'}</p>
+              <Bullets items={goals} />
+            </div>
+          )}
+          {phrases.length > 0 && (
+            <div>
+              <p className="text-xs text-gray-500">Phrases</p>
+              <p>{phrases.join(' · ')}</p>
+            </div>
+          )}
+          {watch && (
+            <div>
+              <p className="text-xs text-gray-500">Watch: {watch.label}</p>
+              {watch.wrong && (
+                <p>
+                  <span className="line-through">{watch.wrong}</span> → {watch.right}
+                </p>
+              )}
+            </div>
+          )}
+          {showTip && <p className="text-xs text-gray-500">Unknown word? Write it in Vietnamese: [bị kẹt]</p>}
+        </div>
+      )}
     </div>
+  );
+}
+
+function PartName({ at, name }: { at: number; name: string }) {
+  return (
+    <span className="block text-xs text-gray-500 tabular-nums">
+      {at + 1}/{PARTS} · {name}
+    </span>
   );
 }
 

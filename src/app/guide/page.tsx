@@ -193,7 +193,7 @@ const BLOCKS: Block[] = [
       'Start with Small steps: a task has 3 parts, and each part is only 1 or 2 sentences. A question says what to write in each part. Check and fix one part, then go to the next.',
       'Then Three parts (three small boxes, one check), Whole text (one box) and Free (only the situation, hints on a tap). noda offers another one when the last pieces were easy or hard. The English level is the one from Speak.',
       'Write alone first: nothing is suggested while you type. Don\'t know a word? Write it in Vietnamese inside [ ], like: My laptop is [bị kẹt]. The check gives you the English word (stuck). When you finish, that word goes to your words.',
-      'Your most common mistake is above the box, with your last example. The check looks for it first.',
+      'The question is right above the box. Goals, phrases and your most common mistake are under the button. The check looks for that mistake first.',
       'From Three parts on, you read your text once more and tick the goals before the check. It may also point out words that sound like AI.',
       'The check marks at most 6 places. Fix each sentence yourself first. When a longer part does not sound right, the box opens without it, so you can say it in another way. Show the answer gives it; then you write that sentence once from memory.',
       'You can fix a sentence in your own way, with other words. noda reads your new sentence: Yours works too, or one thing left to fix in it. Keep mine is always there.',

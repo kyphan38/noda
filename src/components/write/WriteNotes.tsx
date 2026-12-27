@@ -26,21 +26,18 @@ export function SmellNotes({ text, casual }: { text: string; casual: boolean }) 
   );
 }
 
-/** What the text had to do: done or missing, with a question for what is missing. */
-export function GoalNotes({ goals = [], facts = [] }: { goals?: WriteGoal[]; facts?: WriteFact[] }) {
+/** What to fix before you finish: the missing goals, as questions, and wrong facts. */
+export function ToFix({ goals = [], facts = [] }: { goals?: WriteGoal[]; facts?: WriteFact[] }) {
+  const missing = goals.filter((g) => !g.met);
   return (
     <>
-      {goals.length > 0 && (
-        <section aria-label="Goals">
-          <p className="text-xs text-gray-500">Goals</p>
-          <ul className="space-y-1.5 pt-0.5">
-            {goals.map((g) => (
-              <li key={g.goal} className="flex items-start justify-between gap-3 text-sm">
-                <span className="min-w-0">
-                  <span className={g.met ? 'text-gray-400' : 'text-gray-100'}>{g.goal}</span>
-                  {!g.met && g.ask && <span className="block text-gray-300">{g.ask}</span>}
-                </span>
-                <span className={`shrink-0 ${g.met ? 'text-gray-500' : 'font-medium text-gray-100'}`}>{g.met ? 'Done' : 'Missing'}</span>
+      {missing.length > 0 && (
+        <section aria-label="Missing">
+          <p className="text-xs text-gray-500">Missing</p>
+          <ul className="space-y-1.5 pt-1">
+            {missing.map((g) => (
+              <li key={g.goal} className="text-xl leading-snug text-gray-100">
+                {g.ask || g.goal}
               </li>
             ))}
           </ul>
@@ -50,7 +47,7 @@ export function GoalNotes({ goals = [], facts = [] }: { goals?: WriteGoal[]; fac
         <section aria-label="Check the facts">
           <p className="text-xs text-gray-500">Check the facts</p>
           {facts.map((f) => (
-            <p key={f.quote} className="text-sm text-gray-100">
+            <p key={f.quote} className="pt-1 text-base text-gray-100">
               You wrote “{f.quote}”. The task says “{f.task}”.
             </p>
           ))}
