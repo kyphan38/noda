@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ModalShell } from '@/components/ModalShell';
 
@@ -45,9 +44,6 @@ export function DeleteLessonModal({ lessonId, onCancel, onConfirmDelete }: Delet
       panelClassName="bg-gray-900 border border-gray-800 rounded-xl p-6 max-w-sm w-full"
       portal
     >
-      <div className="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center mb-4">
-        <Trash2 className="w-6 h-6 text-gray-100" />
-      </div>
       <h3 id="noda-delete-lesson-title" className="text-xl font-bold text-white mb-2">
         Delete item?
       </h3>

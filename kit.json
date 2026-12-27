@@ -1,6 +1,13 @@
 {
   "modules": [
     "motion",
+    {
+      "name": "data",
+      "files": [
+        "kept.ts",
+        "useKept.ts"
+      ]
+    },
     "ai",
     {
       "name": "auth",

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { Check, Info, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 export interface ToastAction {
   label: string;
@@ -29,11 +29,11 @@ export function Toast({ message, type, onClose, action, durationMs = 3000, leavi
 
   return (
     <div className={`toast toast-${type}${leaving ? ' is-leaving' : ''}`} role="status" aria-hidden={leaving || undefined}>
-      <span className="toast-icon" aria-hidden>
-        {type === 'success' && <Check size={16} />}
-        {type === 'error' && <X size={16} />}
-        {type === 'info' && <Info size={16} />}
-      </span>
+      {type !== 'info' && (
+        <span className="toast-icon" aria-hidden>
+          {type === 'success' ? <Check size={16} /> : <X size={16} />}
+        </span>
+      )}
       <span className="toast-message flex-1 text-sm font-medium">{message}</span>
       {action && (
         <button
@@ -50,12 +50,11 @@ export function Toast({ message, type, onClose, action, durationMs = 3000, leavi
       )}
       <button
         type="button"
-        className="toast-close opacity-80 hover:opacity-100 p-1"
+        className="toast-close shrink-0 p-1 text-sm opacity-80 hover:opacity-100"
         disabled={leaving}
         onClick={onClose}
-        aria-label="Close"
       >
-        <X size={14} aria-hidden />
+        Close
       </button>
     </div>
   );

@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
+import { useKept } from '@/hooks/useKept';
 import { weekSummary, type WeekSummary } from '@/lib/talk/stats';
 import { getTalkStore } from '@/lib/talk/store';
 
@@ -9,7 +10,7 @@ const WEEK_MS = 7 * 86_400_000;
 
 /** This week's talking at a glance. Nothing before the first talk. */
 export function TalkWeekCard() {
-  const [week, setWeek] = useState<WeekSummary | null>(null);
+  const [week, setWeek] = useKept<WeekSummary | null>('progress.week', null);
 
   useEffect(() => {
     let alive = true;
@@ -21,7 +22,7 @@ export function TalkWeekCard() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setWeek]);
 
   if (!week || week.talks === 0) return null;
   const parts = [

@@ -5,20 +5,25 @@ import { useEffect, useState } from 'react';
 import type { LessonMedia } from '@/components/LineClip';
 import { MissPractice } from '@/components/MissPractice';
 import { Row, RowList } from '@/components/ui/row';
+import { useKept } from '@/hooks/useKept';
 
 import { listLessonsFirestore, listMissesFirestore, saveMissReview } from '@/lib/db';
 import { topMisses, type MissRow } from '@/lib/dictation-misses';
 import { isWaiting, nextReview } from '@/lib/miss-schedule';
 
 const LIST_SIZE = 30;
+const NO_MEDIA = new Map<string, LessonMedia>();
 
 /** Sentences written wrong most often, in every lesson. Tap one to hear it and write it again. */
 export function MistakesView() {
-  const [rows, setRows] = useState<MissRow[] | null>(null);
-  const [media, setMedia] = useState<Map<string, LessonMedia>>(new Map());
+  const [rows, setRows] = useKept<MissRow[] | null>('mistakes.rows', null);
+  const [media, setMedia] = useKept<Map<string, LessonMedia>>('mistakes.media', NO_MEDIA);
   const [open, setOpen] = useState<string | null>(null);
   /** Some lines wait for a later review day. */
-  const [waiting, setWaiting] = useState(false);
+  const [waiting, setWaiting] = useKept('mistakes.waiting', false);
+  const [failed, setFailed] = useState(false);
+  /** Kept rows are for showing: a review is saved on top of fresh ones only. */
+  const [fresh, setFresh] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -34,13 +39,15 @@ export function MistakesView() {
         const ready = all.filter((r) => !isWaiting(r, Date.now()));
         setWaiting(ready.length < all.length);
         setRows(ready.slice(0, LIST_SIZE));
+        setFresh(true);
       })
-      .catch(() => alive && setRows([]));
+      .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setMedia, setRows, setWaiting]);
 
+  if (failed) return <p className="text-sm text-gray-400">Could not load your mistakes. Try again later.</p>;
   if (rows === null) return <p className="breathe text-sm text-gray-500">Loading…</p>;
   if (rows.length === 0) {
     return <p className="text-sm text-gray-400">{waiting ? 'All done for now. Lines come back on their review day.' : 'No mistakes yet. They show up after Dictation.'}</p>;
@@ -51,7 +58,7 @@ export function MistakesView() {
     <RowList>
       {rows.map((r) => (
         <li key={key(r)}>
-          {open === key(r) ? (
+          {fresh && open === key(r) ? (
             <MissPractice
               row={r}
               lesson={media.get(r.lessonId)}

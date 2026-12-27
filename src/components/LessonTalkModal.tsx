@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
 
 import { ModalShell } from '@/components/ModalShell';
 import { LessonTalkStart } from '@/components/LessonTalkStart';
 import { DrillRetell } from '@/components/talk/drills/DrillRetell';
+import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
 import { retellParts } from '@/lib/lesson-talk';
 import { formatTime } from '@/lib/utils';
@@ -50,9 +50,9 @@ export function LessonTalkModal({
           Speak about this lesson
         </h3>
         <Tabs label="Mode" items={MODES} value={mode} onChange={setMode} />
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white">
-          <X className="h-4 w-4" />
-        </button>
+        <Button variant="word" size="sm" className="-mr-2.5" onClick={onClose}>
+          Close
+        </Button>
       </div>
       <div className="space-y-3 overflow-y-auto overflow-x-hidden overscroll-x-none p-4">
         {mode === 'talk' && <LessonTalkStart lesson={lesson} transcript={transcript} />}

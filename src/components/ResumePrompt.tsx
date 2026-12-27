@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { LESSON_MODES } from '@/constants';
 import { formatTime } from '@/lib/utils';
 import type { ResumeTarget } from '@/lib/progress';
@@ -30,17 +30,10 @@ export function ResumePrompt({ target, totalSentences, onResume, onDismiss }: Re
           Continue: <span className="font-medium">{modeLabel}</span>
           <span className="text-gray-500"> · {where}</span>
         </span>
-        <ArrowRight size={16} className="shrink-0" aria-hidden />
       </button>
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="shrink-0 rounded p-1 text-gray-500 hover:bg-gray-800 hover:text-gray-200"
-        aria-label="Dismiss"
-        title="Dismiss"
-      >
-        <X size={14} aria-hidden />
-      </button>
+      <Button variant="word" size="sm" className="-mr-1.5 shrink-0" onClick={onDismiss}>
+        Dismiss
+      </Button>
     </div>
   );
 }

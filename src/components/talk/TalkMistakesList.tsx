@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 
 import { GRADUATE_STREAK, patternLabel, type TalkMistake } from '@/lib/talk/mistake-bank';
 import { getTalkStore } from '@/lib/talk/store';
+import { useKept } from '@/hooks/useKept';
 import { Row, RowList } from '@/components/ui/row';
 
 /** Mistakes from talks and writing, grouped by pattern; open ones first. Shows nothing until there are some. */
 export function TalkMistakesList({ showEmpty = false }: { showEmpty?: boolean }) {
-  const [rows, setRows] = useState<TalkMistake[] | null>(null);
+  const [rows, setRows] = useKept<TalkMistake[] | null>('mistakes.talk', null);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
@@ -16,12 +18,13 @@ export function TalkMistakesList({ showEmpty = false }: { showEmpty?: boolean })
     getTalkStore()
       .listMistakes()
       .then((r) => alive && setRows(r.sort((a, b) => Number(a.graduated) - Number(b.graduated) || b.hits - a.hits)))
-      .catch(() => alive && setRows([]));
+      .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setRows]);
 
+  if (failed && !rows) return showEmpty ? <p className="text-sm text-gray-400">Could not load your mistakes. Try again later.</p> : null;
   if (!rows) return null;
   if (rows.length === 0) return showEmpty ? <p className="text-sm text-gray-500">No mistakes yet.</p> : null;
   return (

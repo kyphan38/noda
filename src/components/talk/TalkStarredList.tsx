@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Volume2 } from 'lucide-react';
 
+import { useKept } from '@/hooks/useKept';
 import { stageLabel } from '@/lib/talk/phrase-stage';
 import { speak } from '@/lib/talk/speak';
 import { getTalkStore } from '@/lib/talk/store';
 import type { TalkPhraseProgress } from '@/lib/talk/types';
 
+const NONE: TalkPhraseProgress[] = [];
+
 /** Phrases you kept in Speak, and how far each one is there. Nothing until you keep one. */
 export function TalkStarredList() {
-  const [rows, setRows] = useState<TalkPhraseProgress[]>([]);
+  const [rows, setRows] = useKept<TalkPhraseProgress[]>('words.starred', NONE);
 
   useEffect(() => {
     let alive = true;
@@ -21,7 +24,7 @@ export function TalkStarredList() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setRows]);
 
   if (rows.length === 0) return null;
   const yours = rows.filter((r) => r.stage === 'active').length;

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { ScoreChart } from '@/components/ScoreChart';
 import { RowList } from '@/components/ui/row';
+import { useKept } from '@/hooks/useKept';
 import { listAllSpeakingAttemptsFirestore } from '@/lib/db';
 import { dailyScores, topHabits, topWords, type Habit, type ScorePoint, type WordMiss } from '@/lib/speaking-stats';
 
@@ -11,7 +12,8 @@ type Stats = { days: ScorePoint[]; habits: Habit[]; words: WordMiss[]; total: nu
 
 /** Speaking over time (N5) and the sound habits that keep going wrong (N6), from every speaking check. */
 export function SpeakingView() {
-  const [stats, setStats] = useState<Stats | null>(null);
+  const [stats, setStats] = useKept<Stats | null>('progress.speaking', null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -20,12 +22,13 @@ export function SpeakingView() {
         if (!alive) return;
         setStats({ days: dailyScores(all), habits: topHabits(all, 5), words: topWords(all, 5), total: all.length });
       })
-      .catch(() => alive && setStats({ days: [], habits: [], words: [], total: 0 }));
+      .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setStats]);
 
+  if (failed && !stats) return <p className="text-sm text-gray-400">Could not load your progress. Try again later.</p>;
   if (!stats) return <p className="breathe text-sm text-gray-500">Loading…</p>;
   if (stats.total === 0) return <p className="text-sm text-gray-400">No speaking checks yet. Start one from the player in Shadowing.</p>;
 

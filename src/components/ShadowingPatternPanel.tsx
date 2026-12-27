@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { AudioLines, RotateCcw, X } from 'lucide-react';
 import { SHADOWING_PREFETCH_COUNT } from '@/constants';
 import { NOTE_LABEL, TONE_ARROW, isRenderableAnalysis, noteBadgeClass } from '@/lib/shadowingChunks';
 import type { ShadowingChunk, ShadowingNote, ShadowingPatternAnalysis } from '@/types';
@@ -134,11 +133,7 @@ export function ShadowingPatternPanel({
 
   const Header = (
     <div className="flex shrink-0 items-center gap-1 border-b border-gray-800 px-1 pb-1">
-      {/* Same plain icon as the player's AI button that opens this panel. */}
-      <div className="flex items-center gap-1.5 pl-1 pr-2 text-xs font-medium text-gray-300">
-        <AudioLines className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="hidden sm:inline">Shadowing pattern</span>
-      </div>
+      <span className="pl-1 pr-2 text-xs font-medium text-gray-300">Shadowing pattern</span>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <button
           type="button"
@@ -177,10 +172,9 @@ export function ShadowingPatternPanel({
             e.stopPropagation();
             onClose();
           }}
-          className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
-          title="Close"
+          className="flex h-7 items-center rounded-md px-1.5 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200"
         >
-          <X className="h-4 w-4" aria-hidden />
+          Close
         </button>
       </div>
     </div>
@@ -257,9 +251,8 @@ export function ShadowingPatternPanel({
               e.stopPropagation();
               onAnalyze();
             }}
-            className="flex shrink-0 items-center gap-1 rounded-md border border-gray-600 px-2 py-1 text-xs font-medium text-gray-100 transition-colors hover:bg-gray-800"
+            className="shrink-0 rounded-md border border-gray-600 px-2 py-1 text-xs font-medium text-gray-100 transition-colors hover:bg-gray-800"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             Retry
           </button>
         </div>

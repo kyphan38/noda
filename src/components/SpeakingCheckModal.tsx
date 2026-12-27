@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
 
 import { ModalShell } from '@/components/ModalShell';
 import { SegmentBody } from '@/components/SpeakingCheckSegment';
+import { Button } from '@/components/ui/button';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { listSpeakingAttemptsFirestore } from '@/lib/db';
 import { attemptScores } from '@/lib/speaking-stats';
@@ -178,14 +178,9 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
             {summary.avg !== null && ` · Average ${summary.avg}`}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={close}
-          className="rounded-md p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white"
-          aria-label="Close"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <Button variant="word" size="sm" className="-mr-2.5" onClick={close}>
+          Close
+        </Button>
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none px-3 py-3 sm:px-4">

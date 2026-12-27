@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { RowList } from '@/components/ui/row';
 import { KeepWord } from '@/components/words/KeepWord';
 import { Note } from '@/components/words/WordParts';
+import { useKept } from '@/hooks/useKept';
 import { dropWord, listLookedUp, listVocab, makeMissingSets } from '@/lib/db';
 import { getTalkStore } from '@/lib/talk/store';
 import type { NewWord } from '@/lib/vocab/collect';
@@ -16,6 +17,7 @@ import { nameOf, STEP_LABELS, type VocabWord } from '@/lib/vocab/types';
 
 /** Words to choose from, shown before "Show more". */
 const CHOICES = 8;
+const NO_CHOICES: NewWord[] = [];
 
 /** Looked up in lessons, or starred in Speak before words could be kept. */
 async function loadChoices(kept: readonly VocabWord[]): Promise<NewWord[]> {
@@ -35,8 +37,8 @@ async function loadChoices(kept: readonly VocabWord[]): Promise<NewWord[]> {
 
 /** The words you keep, how far each one is, and your own sentences with it. */
 export function WordsView() {
-  const [words, setWords] = useState<VocabWord[] | null>(null);
-  const [choices, setChoices] = useState<NewWord[]>([]);
+  const [words, setWords] = useKept<VocabWord[] | null>('words.list', null);
+  const [choices, setChoices] = useKept<NewWord[]>('words.choices', NO_CHOICES);
   const [all, setAll] = useState(false);
   const [failed, setFailed] = useState(false);
   const confirm = useConfirm();
@@ -50,7 +52,7 @@ export function WordsView() {
     } catch {
       setFailed(true);
     }
-  }, []);
+  }, [setChoices, setWords]);
   useEffect(() => {
     void load();
   }, [load]);
