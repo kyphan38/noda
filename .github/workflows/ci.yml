@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
@@ -19,3 +20,15 @@ jobs:
     with:
       app-dir: "."
       functions: true
+
+  # Merges the PR when every test and the Vercel build passed; always leaves a report on it.
+  # Draft or the label "hold" keeps a PR open.
+  merge:
+    needs: check
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      statuses: read
+    uses: kyphan38/_shared/.github/workflows/merge-gate.yml@main
