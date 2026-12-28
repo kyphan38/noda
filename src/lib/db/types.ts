@@ -54,6 +54,8 @@ export interface LessonRecord {
   /** Sentences done per mode, kept on the small lesson doc for the sidebar (see lib/lessonLayout.ts). */
   dictationDone?: number;
   shadowingDone?: number;
+  /** Length in seconds, from the last subtitle line. 0: no subtitles. Missing: not worked out yet. */
+  durationSec?: number;
 }
 
 /** Firestore-safe lesson document shape (excludes in-browser File blobs). */

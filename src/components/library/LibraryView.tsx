@@ -10,7 +10,7 @@ import { Menu, MenuItem } from '@/components/ui/menu';
 import { Row, RowList, RowText } from '@/components/ui/row';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import { foldersOnPath } from '@/lib/folder-tree';
-import { lessonProgressText } from '@/lib/lessonRows';
+import { lessonProgressText, lessonRowText } from '@/lib/lessonRows';
 import type { ExpandedSections, LessonItem, LessonSummary, SidebarFolder } from '@/types';
 import { FolderTree } from './FolderTree';
 import { LibraryAddMenu } from './LibraryAddMenu';
@@ -88,7 +88,7 @@ function LibraryViewImpl(p: LibraryViewProps) {
           )}
 
           {!term && next && (
-            <Focus title={next.name} after={lessonProgressText(next)}>
+            <Focus title={next.name} after={lessonRowText(next)}>
               <Button size="main" onClick={() => p.onSelectLesson(next)}>
                 {lessonProgressText(next) === 'Not started' ? 'Start' : 'Continue'}
               </Button>
@@ -176,7 +176,7 @@ function LessonList({ title, lessons, onSelect }: { title: string; lessons: Less
         {lessons.map((lesson) => (
           <li key={lesson.id}>
             <Row onClick={() => onSelect(lesson)}>
-              <RowText name={lesson.name} sub={lessonProgressText(lesson)} />
+              <RowText name={lesson.name} sub={lessonRowText(lesson)} />
             </Row>
           </li>
         ))}

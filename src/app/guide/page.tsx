@@ -39,7 +39,7 @@ const BLOCKS: Block[] = [
   {
     title: 'Library',
     lines: [
-      'Listen shows all your lessons. Search finds them by name.',
+      'Listen shows all your lessons and how long each one is. Search finds them by name.',
       'Make folders with New, then New folder. On a computer, drag lessons into them.',
       'More, on a lesson or a folder, has Rename and Delete.',
       'In a lesson, Listen (top left) goes back to the list.',

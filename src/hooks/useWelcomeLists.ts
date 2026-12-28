@@ -15,6 +15,7 @@ function pick(ids: string[], rows: Row[]): LessonItem[] {
       language: 'en',
       dictationProgress: l.dictationProgress,
       shadowingProgress: l.shadowingProgress,
+      durationSec: l.durationSec,
       hasMedia: l.hasMedia,
       mediaType: l.mediaType,
       type: 'lesson',

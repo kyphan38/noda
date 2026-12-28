@@ -12,6 +12,18 @@ export function lessonProgressText({ dictationProgress: d, shadowingProgress: s 
   return `Dictation ${d}% · Shadowing ${s}%`;
 }
 
+/** The quiet line of a lesson row: its length, then how far it is. */
+export function lessonRowText(lesson: { dictationProgress: number; shadowingProgress: number; durationSec?: number }): string {
+  const progress = lessonProgressText(lesson);
+  if (!lesson.durationSec) return progress;
+  return `${Math.max(1, Math.round(lesson.durationSec / 60))} min · ${progress}`;
+}
+
+/** Length of a lesson in seconds: where its last subtitle line ends. */
+export function lessonDurationSec(sentences: readonly { end: number }[]): number {
+  return Math.round(sentences.reduce((max, s) => Math.max(max, s.end), 0));
+}
+
 export interface LessonRow {
   id: string;
   name: string;
@@ -20,6 +32,7 @@ export interface LessonRow {
   sortKey?: number;
   dictationProgress: number;
   shadowingProgress: number;
+  durationSec?: number;
   totalSentences: number;
   isTrashed: boolean;
   hasMedia: boolean;
@@ -36,6 +49,7 @@ export const LESSON_ROW_COMPARE_KEYS = [
   'sortKey',
   'dictationProgress',
   'shadowingProgress',
+  'durationSec',
   'totalSentences',
   'isTrashed',
   'hasMedia',
@@ -69,6 +83,7 @@ export function mapLessonsToRows(lessons: LessonRecord[]): LessonRow[] {
     // Counts from the small lesson doc; pre-split docs still carry the maps.
     dictationProgress: donePercent(l.dictationDone, l.completedSentences, l.totalSentences),
     shadowingProgress: donePercent(l.shadowingDone, l.progress?.shadowing?.completed, l.totalSentences),
+    durationSec: l.durationSec,
     totalSentences: l.totalSentences ?? 0,
     isTrashed: !!l.isTrashed,
     hasMedia: !!(l.mediaUrl || l.mediaPath || l.mediaFile || l.youtubeVideoId),

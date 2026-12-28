@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { LessonItem } from '@/types';
 import { Menu, MenuItem } from '@/components/ui/menu';
 import { RowText } from '@/components/ui/row';
-import { lessonProgressText } from '@/lib/lessonRows';
+import { lessonRowText } from '@/lib/lessonRows';
 
 interface LessonCardProps {
   lesson: LessonItem;
@@ -80,7 +80,7 @@ export function LessonCard({
           </form>
         ) : (
           <>
-            <RowText name={<span title={lesson.name}>{lesson.name}</span>} sub={lesson.hasMedia ? lessonProgressText(lesson) : 'File missing'} />
+            <RowText name={<span title={lesson.name}>{lesson.name}</span>} sub={lesson.hasMedia ? lessonRowText(lesson) : 'File missing'} />
             <div className="relative shrink-0">
               <button
                 ref={menuBtnRef}
