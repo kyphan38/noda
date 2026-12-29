@@ -11,6 +11,11 @@ class FakeRecorder {
   mimeType = 'audio/webm';
   ondataavailable: ((e: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  static last: FakeRecorder;
+  constructor() {
+    FakeRecorder.last = this;
+  }
   start() {
     this.state = 'recording';
   }
@@ -54,6 +59,17 @@ async function started() {
 }
 
 describe('useVoiceRecorder', () => {
+  it('goes back to idle with a message when the recorder fails', async () => {
+    const { result } = await started();
+    act(() => {
+      FakeRecorder.last.onerror?.();
+      FakeRecorder.last.stop();
+    });
+    expect(result.current.status).toBe('idle');
+    expect(result.current.limitReached).toBe(false);
+    expect(result.current.error).toBe('Recording stopped, try again.');
+  });
+
   it('keeps the take at the time limit until stop() sends it', async () => {
     const { result } = await started();
     expect(result.current.status).toBe('recording');

@@ -40,7 +40,7 @@ export function endSlowNow(): void {
   if (slowSentenceStore.get() !== null) slowEnd?.();
 }
 
-/** Paragraph dictation (N7): the stretch being played, outside the per-sentence rules. */
+/** The stretch being played for paragraph dictation (N7) or the speaking check, outside the per-sentence rules. */
 export const playRangeStore = store<{ start: number; end: number } | null>(null);
 
 let rangePlayer: ((start: number, end: number) => void) | null = null;
@@ -53,6 +53,18 @@ export function setRangePlayer(fn: ((start: number, end: number) => void) | null
 /** Plays from `start` to `end`, then stops. */
 export function playRange(start: number, end: number): void {
   rangePlayer?.(start, end);
+}
+
+let playbackStop: ((to?: number) => void) | null = null;
+
+/** The playback loop registers how to stop everything it plays or is about to play. */
+export function setPlaybackStop(fn: ((to?: number) => void) | null): void {
+  playbackStop = fn;
+}
+
+/** Stops the media and any line waiting to repeat. `to` puts the lesson back at that time. */
+export function stopPlayback(to?: number): void {
+  playbackStop?.(to);
 }
 
 /** Opens the speaking check; the lesson view sets it while the check is available. */

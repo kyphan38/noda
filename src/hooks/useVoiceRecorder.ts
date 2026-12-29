@@ -56,10 +56,12 @@ export function useVoiceRecorder({ maxMs = SPEAKING_MAX_RECORDING_MS }: { maxMs?
       return Promise.resolve(held);
     }
     const recorder = recorderRef.current;
-    if (!recorder || recorder.state === 'inactive') return Promise.resolve(null);
+    // A second tap on Stop: the first one gets the take.
+    if (!recorder || resolveRef.current) return Promise.resolve(null);
     return new Promise((resolve) => {
       resolveRef.current = resolve;
-      recorder.stop();
+      // Already stopping (the time limit a moment ago): onstop is on its way with the take.
+      if (recorder.state !== 'inactive') recorder.stop();
     });
   }, []);
 
@@ -106,6 +108,16 @@ export function useVoiceRecorder({ maxMs = SPEAKING_MAX_RECORDING_MS }: { maxMs?
         } else {
           setStatus('idle');
         }
+      };
+      recorder.onerror = () => {
+        if (attempt !== attemptRef.current) return;
+        attemptRef.current++;
+        const resolve = resolveRef.current;
+        resolveRef.current = null;
+        release();
+        setStatus('idle');
+        setError('Recording stopped, try again.');
+        resolve?.(null);
       };
       recorder.start();
       const startedAt = performance.now();

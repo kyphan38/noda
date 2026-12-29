@@ -3,7 +3,7 @@ import type { AppMode, LoopMode, RepeatCount, Sentence } from '@/types';
 import { REPEAT_PAUSE_MS, SEEK_SETTLE_TOLERANCE_S, SEEK_GUARD_TIMEOUT_MS } from '@/constants';
 import { shouldRepeatSentenceAtEnd } from '@/lib/repeat-count';
 import { settleTimeTowardTarget } from '@/lib/seekSettle';
-import { playRangeStore, setRangePlayer } from '@/lib/lesson-session';
+import { playRangeStore, setPlaybackStop, setRangePlayer } from '@/lib/lesson-session';
 import { linePauseMs } from '@/lib/line-pause';
 import { practiceWayStore } from '@/lib/practice-way';
 
@@ -29,7 +29,7 @@ export function useLessonPlaybackLoop(
   sentencePlayCountRef: MutableRefObject<number>,
   userSeekTargetRef: MutableRefObject<number | null>
 ) {
-  // Paragraph dictation plays a stretch of several sentences in one go.
+  // Paragraph dictation and the speaking check play a stretch of several sentences in one go.
   useEffect(() => {
     setRangePlayer((start, end) => {
       const media = audioRef.current;
@@ -37,12 +37,31 @@ export function useLessonPlaybackLoop(
       if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
       isLoopDelayingRef.current = false;
       replayOnceRef.current = null;
+      userSeekTargetRef.current = null;
       playRangeStore.set({ start, end });
       media.currentTime = start;
       media.play().catch(() => {});
     });
-    return () => setRangePlayer(null);
-  }, [audioRef, loopTimeoutRef, isLoopDelayingRef, replayOnceRef]);
+    setPlaybackStop((to) => {
+      // A line waiting to repeat has the media paused already: its timer must go too.
+      if (loopTimeoutRef.current) clearTimeout(loopTimeoutRef.current);
+      isLoopDelayingRef.current = false;
+      replayOnceRef.current = null;
+      userSeekTargetRef.current = null;
+      playRangeStore.set(null);
+      const media = audioRef.current;
+      if (!media) return;
+      media.pause();
+      if (to !== undefined && Math.abs(media.currentTime - to) > 0.5) {
+        media.currentTime = to;
+        reportPlaybackTime(to, true);
+      }
+    });
+    return () => {
+      setRangePlayer(null);
+      setPlaybackStop(null);
+    };
+  }, [audioRef, loopTimeoutRef, isLoopDelayingRef, replayOnceRef, userSeekTargetRef, reportPlaybackTime]);
 
   useEffect(() => {
     let animationFrameId: number;

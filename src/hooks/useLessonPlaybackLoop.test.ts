@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { useLessonPlaybackLoop } from './useLessonPlaybackLoop';
-import { playRange, playRangeStore } from '@/lib/lesson-session';
+import { playRange, playRangeStore, stopPlayback } from '@/lib/lesson-session';
 import { linePauseMs } from '@/lib/line-pause';
 import { practiceWayStore } from '@/lib/practice-way';
 import { REPEAT_PAUSE_MS, SEEK_GUARD_TIMEOUT_MS } from '@/constants';
@@ -225,6 +225,31 @@ describe('useLessonPlaybackLoop (real hook)', () => {
     act(() => stepFrame());
     expect(ctx.media.paused).toBe(true);
     expect(playRangeStore.get()).toBeNull();
+  });
+
+  it('stopPlayback stops a stretch and puts the lesson back', () => {
+    const ctx = setup('shadowing', { initialTime: 1 });
+    act(() => playRange(2, 6));
+    expect(ctx.media.currentTime).toBe(2);
+    act(() => stopPlayback(1));
+    expect(ctx.media.paused).toBe(true);
+    expect(playRangeStore.get()).toBeNull();
+    expect(ctx.media.currentTime).toBe(1);
+    expect(ctx.reportPlaybackTime).toHaveBeenLastCalledWith(1, true);
+  });
+
+  it('stopPlayback also drops a line waiting to repeat', () => {
+    practiceWayStore.set('shadowing', 'full');
+    const ctx = setup('shadowing', { initialTime: 1, repeatCount: 3 });
+    stepFrame();
+    ctx.media.currentTime = 1.98;
+    stepFrame();
+    expect(ctx.media.paused).toBe(true);
+    act(() => stopPlayback());
+    ctx.media.play.mockClear();
+    vi.advanceTimersByTime(REPEAT_PAUSE_MS * 5);
+    expect(ctx.media.play).not.toHaveBeenCalled();
+    practiceWayStore.set('shadowing', 'lines');
   });
 
   describe('ways to practise', () => {
