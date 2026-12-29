@@ -25,6 +25,8 @@ export type LessonSummary = {
   /** 0-100, share of sentences completed in each mode. */
   dictationProgress: number;
   shadowingProgress: number;
+  /** Length in seconds; 0 or missing when it is not known. */
+  durationSec?: number;
   totalSentences: number;
   isTrashed: boolean;
   /** Whether a media blob exists in IndexedDB (audio or video). */
@@ -61,6 +63,8 @@ export interface LessonItem {
   /** 0-100, share of sentences completed in each mode. */
   dictationProgress: number;
   shadowingProgress: number;
+  /** Length in seconds; 0 or missing when it is not known. */
+  durationSec?: number;
   hasMedia: boolean;
   mediaType: 'audio' | 'video';
   source?: LessonSource;

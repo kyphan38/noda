@@ -99,6 +99,7 @@ export const fromFirestoreLessonRecord = (
     trashedAt: data.trashedAt,
     dictationDone: data.dictationDone,
     shadowingDone: data.shadowingDone,
+    durationSec: data.durationSec,
   };
 };
 

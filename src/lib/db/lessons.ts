@@ -15,6 +15,8 @@ import {
 import { getFirebaseFirestore } from '@/lib/auth/firebase-client';
 import { type AppMode } from '@/types';
 import { countDone, mergeLesson, splitLesson } from '@/lib/lessonLayout';
+import { lessonDurationSec } from '@/lib/lessonRows';
+import { parseTranscript } from '@/lib/utils';
 import {
   getCurrentUidOrThrow,
   getUserLessonsCollectionPath,
@@ -88,6 +90,30 @@ export const listLessonsFirestore = async (): Promise<LessonRecord[]> => {
   const uid = getCurrentUidOrThrow();
   const snap = await getDocs(query(collection(getFirebaseFirestore(), getUserLessonsCollectionPath(uid)), orderBy('lastAccessed', 'desc')));
   return snap.docs.map((item) => fromFirestoreLessonRecord(item.id, item.data() as FirestoreLessonRecord));
+};
+
+/** Lessons already looked at since the app opened, so a new snapshot does not read them again. */
+const lengthTried = new Set<string>();
+
+/**
+ * Lessons saved before 2026-12-29 have no length. Works it out once from the subtitles
+ * and keeps it on the lesson doc; one batch, so the list updates one time.
+ */
+export const fillLessonLengthsFirestore = async (lessons: LessonRecord[]): Promise<void> => {
+  const missing = lessons.filter((l) => l.durationSec === undefined && !lengthTried.has(l.id)).slice(0, 400);
+  if (missing.length === 0) return;
+  missing.forEach((l) => lengthTried.add(l.id));
+  const uid = getCurrentUidOrThrow();
+  const found = await Promise.all(
+    missing.map(async ({ id, transcriptText }) => {
+      const content = await getDoc(getLessonContentDocRef(uid, id));
+      const text = (content.data()?.transcriptText as string | undefined) ?? transcriptText;
+      return { id, durationSec: lessonDurationSec(parseTranscript(text)) };
+    })
+  );
+  const batch = writeBatch(getFirebaseFirestore());
+  for (const { id, durationSec } of found) batch.update(getLessonDocRef(uid, id), { durationSec });
+  await batch.commit();
 };
 
 export const patchLessonSidebarPlacementFirestore = async (

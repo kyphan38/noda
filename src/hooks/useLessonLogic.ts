@@ -20,6 +20,7 @@ import {
   renameLessonFirestore,
   resolveLessonMediaUrl,
   subscribeLessonsFirestore,
+  fillLessonLengthsFirestore,
   touchLessonAccessedFirestore,
   updateLessonProgressFirestore,
   updateShadowingProgressFirestore,
@@ -112,6 +113,8 @@ export function useLessonLogic(
         listUnsubscribe = subscribeLessonsFirestore(
           (lessons) => {
             const next = mapLessonsToRows(lessons);
+            // Only the row text needs it: when it fails, it runs again the next time the app opens.
+            fillLessonLengthsFirestore(lessons).catch((error) => console.warn('Could not work out lesson lengths', error));
             setLessonsList((prev) =>
               lessonRowsShallowEqual(
                 prev as unknown as Record<string, unknown>[],

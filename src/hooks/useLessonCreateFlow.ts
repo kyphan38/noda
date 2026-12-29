@@ -1,6 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { pushItemHistoryState } from '@/lib/item-url';
 import { parseTranscript, uniquifyName } from '@/lib/utils';
+import { lessonDurationSec } from '@/lib/lessonRows';
 import { saveLessonFirestore, type LessonRecord, uploadLessonMediaToFirebase } from '@/lib/db';
 import type { AppMode, LessonItem, LessonSource } from '@/types';
 
@@ -37,6 +38,7 @@ async function createYoutubeLessonRecord(
     const lessonId = Date.now().toString();
     const name = uniquifyName(data.name.trim() || 'Untitled lesson', takenNames);
     const now = Date.now();
+    const sentences = parseTranscript(text);
     const newLesson: LessonRecord = {
       id: lessonId,
       type: 'audio',
@@ -56,7 +58,8 @@ async function createYoutubeLessonRecord(
       transcriptText: text,
       completedSentences: {},
       dictationInputs: {},
-      totalSentences: parseTranscript(text).length,
+      totalSentences: sentences.length,
+      durationSec: lessonDurationSec(sentences),
       createdAt: now,
       lastAccessed: now,
       updatedAt: now,
@@ -101,6 +104,7 @@ async function createLessonRecord(
       completedSentences: {},
       dictationInputs: {},
       totalSentences: sentences.length,
+      durationSec: lessonDurationSec(sentences),
       createdAt: now,
       lastAccessed: now,
       updatedAt: now,
