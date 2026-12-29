@@ -1,6 +1,7 @@
 // Shadowing analysis and speaking attempts in Firestore.
 import { collection, collectionGroup, getDoc, getDocs, orderBy, query, Timestamp } from 'firebase/firestore';
 import { getFirebaseFirestore } from '@/lib/auth/firebase-client';
+import { rescore } from '@/lib/speaking-score';
 import {
   SHADOWING_ANALYSIS_VERSION,
   SPEAKING_ATTEMPT_VERSION,
@@ -54,7 +55,8 @@ export const listSpeakingAttemptsFirestore = async (lessonId: string): Promise<S
       const data = d.data() as Omit<SpeakingAttempt, 'id' | 'createdAt'> & { createdAt?: Timestamp };
       return { ...data, id: d.id, createdAt: data.createdAt?.toMillis() ?? Date.now() };
     })
-    .filter((a) => a.version === SPEAKING_ATTEMPT_VERSION);
+    .filter((a) => a.version === SPEAKING_ATTEMPT_VERSION)
+    .map(rescore);
 };
 
 /**
@@ -73,5 +75,6 @@ export const listAllSpeakingAttemptsFirestore = async (): Promise<(SpeakingAttem
       return { ...data, id: d.id, lessonId: d.ref.parent.parent?.id ?? '', createdAt: data.createdAt?.toMillis() ?? Date.now() };
     })
     .filter((a) => a.version === SPEAKING_ATTEMPT_VERSION)
+    .map(rescore)
     .sort((a, b) => a.createdAt - b.createdAt);
 };

@@ -8,6 +8,10 @@ export interface SpeakingChecklistItem {
   text: string;
   sounds: string;
   via: string;
+  /** How to say it, from the analysis. */
+  why: string;
+  /** Which sentence of the segment it is in, from 0. */
+  sentence: number;
 }
 
 /** Most sound notes a segment sends; more makes the reply slower and less careful. */
@@ -24,7 +28,7 @@ export function buildChecklist(
   analysisVersion: number,
   max = MAX_CHECKS
 ): SpeakingChecklistItem[] {
-  const perSentence = docs.map((doc) => {
+  const perSentence = docs.map((doc, sentence) => {
     if (!doc || doc.version !== analysisVersion) return [];
     const notes = (doc.analysis as { notes?: unknown } | undefined)?.notes;
     if (!Array.isArray(notes)) return [];
@@ -38,6 +42,8 @@ export function buildChecklist(
         text: note.text,
         sounds: typeof note.sounds === "string" ? note.sounds : "",
         via: typeof note.via === "string" ? note.via : "",
+        why: typeof note.why === "string" ? note.why : "",
+        sentence,
       });
     }
     return items;

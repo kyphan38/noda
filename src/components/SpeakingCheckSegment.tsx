@@ -1,20 +1,14 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, Mic, Minus, Play, Square, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, Mic, Play, Square, Volume2, X } from 'lucide-react';
 
+import { SpeakingResult } from '@/components/SpeakingResult';
 import { Button } from '@/components/ui/button';
 import type { SpeakingSegment } from '@/lib/speakingSegments';
 import { cn } from '@/lib/utils';
-import type { SpeakingAttempt, SpeakingBand } from '@/types';
+import type { SpeakingAttempt } from '@/types';
 
-const BAND_LABEL: Record<SpeakingBand, string> = {
-  great: 'Great',
-  good: 'Good',
-  practice: 'Keep practicing',
-};
-
-const pct = (v: number) => `${Math.round(v * 100)}%`;
 const formatClock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -22,7 +16,7 @@ const formatClock = (ms: number) => {
 
 export interface SegmentBodyProps {
   segment: SpeakingSegment;
-  attempt: SpeakingAttempt | undefined;
+  /** Every try of this text, oldest first; the last one is shown. */
   tries: SpeakingAttempt[];
   recorderStatus: 'idle' | 'starting' | 'recording';
   elapsedMs: number;
@@ -31,6 +25,11 @@ export interface SegmentBodyProps {
   checking: boolean;
   error: string | null;
   takeUrl: string | null;
+  /** The original is playing. */
+  hearing: boolean;
+  /** Plays the original: one sentence of the part, or all of it. */
+  onHear: (sentence: number | null) => void;
+  onStopHearing: () => void;
   onRecord: () => void;
   /** Drops the take being recorded; nothing is sent. */
   onCancel: () => void;
@@ -41,7 +40,6 @@ export interface SegmentBodyProps {
 
 export function SegmentBody({
   segment,
-  attempt,
   tries,
   recorderStatus,
   elapsedMs,
@@ -49,19 +47,22 @@ export function SegmentBody({
   checking,
   error,
   takeUrl,
+  hearing,
+  onHear,
+  onStopHearing,
   onRecord,
   onCancel,
   onResend,
   onNext,
 }: SegmentBodyProps) {
   const recording = recorderStatus === 'recording';
-  // A result belongs to the text it was made for; after a transcript edit it no longer lines up.
-  const result = attempt && attempt.referenceText === segment.text ? attempt : undefined;
-  const best = tries.length ? Math.max(...tries.map((t) => t.score)) : null;
+  const result = tries.at(-1);
+  // The mic would hear the original too.
+  const micOff = recorderStatus === 'idle';
 
   return (
     <div className="grid gap-3 px-3 pb-3">
-      <HighlightedText text={segment.text} attempt={result} />
+      <HighlightedText segment={segment} attempt={result} onHear={micOff ? onHear : undefined} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -74,7 +75,20 @@ export function SegmentBody({
           {recording ? <Square className="fill-current" /> : <Mic />}
           {recording ? (timeUp ? 'Time is up. Check it' : `Stop ${formatClock(elapsedMs)}`) : result ? 'Try again' : 'Record'}
         </Button>
-        {recording && <span className="h-2 w-2 animate-pulse rounded-full bg-gray-100" aria-label="Recording" />}
+        {micOff && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => (hearing ? onStopHearing() : onHear(null))}
+            aria-label={hearing ? 'Stop the original' : 'Hear the original'}
+            title={hearing ? 'Stop' : 'Hear the original'}
+            data-speaking-hear
+          >
+            {hearing ? <Square className="fill-current" /> : <Volume2 />}
+          </Button>
+        )}
+        {recording && !timeUp && <span className="h-2 w-2 animate-pulse rounded-full bg-gray-100" aria-label="Recording" />}
         {recording && (
           <Button type="button" variant="ghost" onClick={onCancel} data-speaking-cancel>
             <X />
@@ -82,7 +96,7 @@ export function SegmentBody({
           </Button>
         )}
         {checking && <span className="text-sm text-gray-400" role="status">Checking…</span>}
-        {takeUrl && !recording && !checking && <PlayTake url={takeUrl} />}
+        {takeUrl && !recording && !checking && <PlayTake url={takeUrl} hearing={hearing} onPlay={onStopHearing} />}
         {onNext && result && !recording && !checking && (
           <Button type="button" variant="ghost" onClick={onNext} className="ml-auto">
             Next <ChevronRight />
@@ -101,14 +115,18 @@ export function SegmentBody({
         </p>
       )}
 
-      {result && !checking && <Result attempt={result} tries={tries.length} best={best} />}
+      {result && !checking && micOff && <SpeakingResult segment={segment} attempt={result} tries={tries} onHear={onHear} />}
     </div>
   );
 }
 
-function PlayTake({ url }: { url: string }) {
+function PlayTake({ url, hearing, onPlay }: { url: string; hearing: boolean; onPlay: () => void }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
+  // Never both voices at once.
+  useEffect(() => {
+    if (hearing) audioRef.current?.pause();
+  }, [hearing]);
   return (
     <>
       <audio
@@ -126,6 +144,7 @@ function PlayTake({ url }: { url: string }) {
           const el = audioRef.current;
           if (!el) return;
           if (el.paused) {
+            onPlay();
             el.currentTime = 0;
             void el.play();
           } else el.pause();
@@ -138,136 +157,55 @@ function PlayTake({ url }: { url: string }) {
   );
 }
 
-function HighlightedText({ text, attempt }: { text: string; attempt?: SpeakingAttempt }) {
+/** The text with the wrong words marked. Tap a sentence to hear the original. */
+function HighlightedText({ segment, attempt, onHear }: { segment: SpeakingSegment; attempt?: SpeakingAttempt; onHear?: (sentence: number) => void }) {
   const issues = useMemo(() => new Map((attempt?.wordIssues ?? []).map((i) => [i.index, i])), [attempt]);
-  const words = text.split(/\s+/).filter(Boolean);
+  // Word issues count words from the start of the part, across its sentences.
+  const sentences = useMemo(() => {
+    let from = 0;
+    return segment.sentences.map((s) => {
+      const words = s.text.split(/\s+/).filter(Boolean).map((text, i) => ({ text, index: from + i }));
+      from += words.length;
+      return { id: s.id, words };
+    });
+  }, [segment]);
   return (
     <p className="text-[15px] leading-relaxed text-gray-100">
-      {words.map((w, i) => {
-        const issue = issues.get(i);
-        return (
-          <React.Fragment key={i}>
-            {i > 0 && ' '}
-            {issue ? (
-              <span
-                data-word-issue={issue.kind}
-                title={issue.kind === 'missing' ? 'Missing' : `Heard "${issue.heard}"`}
-                className={cn(
-                  issue.kind === 'missing'
-                    ? 'text-gray-500 line-through'
-                    : 'rounded-[3px] bg-gray-800 px-1 text-gray-100'
-                )}
-              >
-                {w}
-              </span>
-            ) : (
-              w
-            )}
-          </React.Fragment>
-        );
-      })}
-    </p>
-  );
-}
-
-function Result({ attempt, tries, best }: { attempt: SpeakingAttempt; tries: number; best: number | null }) {
-  const words = attempt.referenceText.split(/\s+/).filter(Boolean);
-  const parts: Array<[string, number | null]> = [
-    ['Words', attempt.parts.words],
-    ['Sounds', attempt.parts.sounds],
-    ['Stress & tone', attempt.parts.delivery],
-    ['Pace', attempt.parts.pace],
-  ];
-  return (
-    <div className="grid gap-3 border-t border-gray-800 pt-3" data-speaking-result>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-        <div>
-          <span className="text-3xl font-semibold tabular-nums text-white">{attempt.score}</span>
-          <span className="ml-2 text-sm text-gray-300">{BAND_LABEL[attempt.band]}</span>
-        </div>
-        {tries > 1 && best !== null && (
-          <span className="pb-1 text-xs text-gray-500">
-            Best {best} · {tries} tries
+      {sentences.map((s, n) => (
+        <React.Fragment key={s.id}>
+          {n > 0 && ' '}
+          <span
+            data-speaking-sentence={n}
+            title={onHear && 'Hear the original'}
+            onClick={onHear && (() => onHear(n))}
+            className={cn(onHear && 'cursor-pointer rounded-[3px] hover:bg-gray-800/60')}
+          >
+            {s.words.map((w, i) => {
+              const issue = issues.get(w.index);
+              return (
+                <React.Fragment key={w.index}>
+                  {i > 0 && ' '}
+                  {issue ? (
+                    <span
+                      data-word-issue={issue.kind}
+                      title={issue.kind === 'missing' ? 'Missing' : `Heard "${issue.heard}"`}
+                      className={cn(
+                        issue.kind === 'missing'
+                          ? 'text-gray-500 line-through'
+                          : 'rounded-[3px] bg-gray-700 px-1 text-gray-100'
+                      )}
+                    >
+                      {w.text}
+                    </span>
+                  ) : (
+                    w.text
+                  )}
+                </React.Fragment>
+              );
+            })}
           </span>
-        )}
-      </div>
-
-      {attempt.fixes.length > 0 && (
-        <Section title="Fix next">
-          {attempt.fixes.map((f, i) => (
-            <li key={i} className="text-sm text-gray-300">
-              {f.text && <span className="font-medium text-gray-100">{f.text}: </span>}
-              {f.why}
-            </li>
-          ))}
-        </Section>
-      )}
-
-      <dl className={cn('grid grid-cols-2 gap-2 sm:grid-cols-4', attempt.fixes.length > 0 && 'border-t border-gray-800 pt-3')}>
-        {parts
-          .filter(([, v]) => v !== null)
-          .map(([label, v]) => (
-            <div key={label} className="rounded-md bg-gray-800/60 px-2 py-1.5">
-              <dt className="text-[11px] text-gray-400">{label}</dt>
-              <dd className="font-mono text-sm text-gray-100">{pct(v as number)}</dd>
-            </div>
-          ))}
-      </dl>
-
-      {attempt.wordIssues.length > 0 && (
-        <Section title="Words">
-          {attempt.wordIssues.map((i) => (
-            <li key={i.index} className="text-sm text-gray-300">
-              <span className="font-medium text-gray-100">{words[i.index] ?? ''}</span>
-              {i.kind === 'missing' ? ' - missing' : ` → "${i.heard}"`}
-              {i.tip && <span className="text-gray-400">: {i.tip}</span>}
-            </li>
-          ))}
-        </Section>
-      )}
-
-      {attempt.checks.length > 0 && (
-        <Section title="Sounds">
-          {attempt.checks.map((c) => (
-            <li key={c.id} className="flex items-start gap-2 text-sm text-gray-300">
-              <span className="mt-0.5 shrink-0 text-gray-400" aria-label={c.result}>
-                {c.result === 'yes' ? (
-                  <Check className="h-3.5 w-3.5 text-gray-100" />
-                ) : c.result === 'partly' ? (
-                  <Minus className="h-3.5 w-3.5" />
-                ) : (
-                  <X className="h-3.5 w-3.5" />
-                )}
-              </span>
-              <span>
-                <span className="text-gray-100">{c.text}</span>
-                {c.sounds && <span className="text-gray-400"> → {c.sounds}</span>}
-              </span>
-            </li>
-          ))}
-        </Section>
-      )}
-
-      {attempt.delivery && attempt.delivery.length > 0 && (
-        <Section title="Stress & tone">
-          {attempt.delivery.map((d) => (
-            <li key={d.aspect} className="text-sm text-gray-300">
-              <span className="text-gray-500">{d.aspect === 'stress' ? 'Stress' : 'Tone'} · </span>
-              {d.text && <span className="font-medium text-gray-100">{d.text}: </span>}
-              {d.why}
-            </li>
-          ))}
-        </Section>
-      )}
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">{title}</h4>
-      <ul className="grid gap-1">{children}</ul>
-    </div>
+        </React.Fragment>
+      ))}
+    </p>
   );
 }

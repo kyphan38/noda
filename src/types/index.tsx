@@ -202,6 +202,10 @@ export type SpeakingCheckItem = {
   text: string;
   sounds: string;
   via: string;
+  /** How to say it. Missing on attempts saved before it existed. */
+  why?: string;
+  /** Which sentence of the segment it is in, from 0. Missing like `why`. */
+  sentence?: number;
 };
 
 export type SpeakingAttempt = {
@@ -212,7 +216,7 @@ export type SpeakingAttempt = {
   referenceText: string;
   score: number;
   band: SpeakingBand;
-  /** 0-1 per part; `sounds` is null when the sentences had no shadowing analysis yet. */
+  /** 0-1 per part; `sounds` (not in the score) is null when the sentences had no shadowing analysis yet. */
   parts: { words: number; sounds: number | null; delivery: number; pace: number };
   wordIssues: SpeakingWordIssue[];
   checks: SpeakingCheckItem[];

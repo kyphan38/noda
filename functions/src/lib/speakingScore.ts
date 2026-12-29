@@ -48,9 +48,10 @@ export interface SpeakingFix {
 }
 
 export interface SpeakingParts {
-  /** 0-1 share for each part; `sounds` is null when the segment had no checklist. */
+  /** 0-1 share for each part. `sounds` is not in the score; null when the segment had no checklist. */
   words: number;
   sounds: number | null;
+  /** Stress and tone. */
   delivery: number;
   pace: number;
 }
@@ -58,10 +59,16 @@ export interface SpeakingParts {
 export const MAX_FIXES = 3;
 export const MAX_DELIVERY_NOTES = 2;
 
-/** A mispronounced word still carries the meaning, a missing one does not. */
-const ISSUE_WEIGHT: Record<WordIssueKind, number> = { mispronounced: 0.6, missing: 1 };
+// The score rules. Keep in sync with src/lib/speaking-score.ts, which scores saved attempts
+// again when they are read (tested in src/lib/speaking-score.test.ts).
+/** A word counts more than its share: few are wrong, and each one hurts. Missing is worse than mispronounced. */
+const ISSUE_WEIGHT: Record<WordIssueKind, number> = { mispronounced: 2, missing: 3 };
 const CHECK_VALUE: Record<CheckResult, number> = { yes: 1, partly: 0.5, no: 0 };
-const WEIGHTS = { words: 0.45, sounds: 0.25, delivery: 0.2, pace: 0.1 };
+const WEIGHTS = { words: 0.6, delivery: 0.4 };
+/** Pace only takes points away, at most this share. */
+const PACE_PENALTY = 0.15;
+/** One wrong word in a very short segment must not cost more than in one this long. */
+const MIN_WORDS = 25;
 
 /** Splits a reference text into the words Gemini indexes. Keep punctuation attached. */
 export function splitWords(text: string): string[] {
@@ -69,14 +76,15 @@ export function splitWords(text: string): string[] {
 }
 
 /**
- * Pace from the speech length of both clips: a learner at 0.85-1.3x the speaker's
- * length gets full marks (shadowing a bit slower is fine), falling to 0 at 0.5x / 2x.
+ * Pace from the speech length of both clips: a learner at 0.7-1.3x the speaker's
+ * length gets full marks, falling to 0 at 0.5x / 2x. The low end is wide because a
+ * YouTube length comes from the subtitles, which include the gaps between sentences.
  */
 export function paceScore(learnerSeconds: number, referenceSeconds: number): number {
   if (!(learnerSeconds > 0) || !(referenceSeconds > 0)) return 0;
   const r = learnerSeconds / referenceSeconds;
-  if (r >= 0.85 && r <= 1.3) return 1;
-  if (r < 0.85) return clamp01((r - 0.5) / (0.85 - 0.5));
+  if (r >= 0.7 && r <= 1.3) return 1;
+  if (r < 0.7) return clamp01((r - 0.5) / (0.7 - 0.5));
   return clamp01((2 - r) / (2 - 1.3));
 }
 
@@ -89,30 +97,30 @@ export function scoreParts(input: {
   referenceSeconds: number;
 }): SpeakingParts {
   const lost = input.issues.reduce((sum, i) => sum + ISSUE_WEIGHT[i.kind], 0);
-  const words = input.wordCount > 0 ? clamp01(1 - lost / input.wordCount) : 0;
+  // Nothing of the text was said: 0, also in a text too short for the lost words to add up to that.
+  const silent = input.issues.filter((i) => i.kind === "missing").length >= input.wordCount;
+  const words = !silent ? clamp01(1 - lost / Math.max(input.wordCount, MIN_WORDS)) : 0;
   const sounds =
     input.checks.length > 0
       ? input.checks.reduce((sum, c) => sum + CHECK_VALUE[c.result], 0) / input.checks.length
       : null;
-  const { clarity, stress, intonation } = input.criteria;
-  const delivery = clamp01(((clarity + stress + intonation) / 3 - 1) / 4);
+  const { stress, intonation } = input.criteria;
+  const delivery = silent ? 0 : clamp01(((stress + intonation) / 2 - 1) / 4);
   return { words, sounds, delivery, pace: paceScore(input.learnerSeconds, input.referenceSeconds) };
 }
 
-/** 0-100. Without a checklist, its weight is shared out over the other parts. */
-export function overallScore(parts: SpeakingParts): number {
-  let total = WEIGHTS.words * parts.words + WEIGHTS.delivery * parts.delivery + WEIGHTS.pace * parts.pace;
-  let weight = WEIGHTS.words + WEIGHTS.delivery + WEIGHTS.pace;
-  if (parts.sounds !== null) {
-    total += WEIGHTS.sounds * parts.sounds;
-    weight += WEIGHTS.sounds;
-  }
-  return Math.round((total / weight) * 100);
+/**
+ * 0-100. Sounds stay out: a segment has them only after its lines were analyzed, so
+ * with them the same reading would get another score.
+ */
+export function overallScore(parts: Omit<SpeakingParts, "sounds">): number {
+  const said = WEIGHTS.words * parts.words + WEIGHTS.delivery * parts.delivery;
+  return Math.round(100 * said * (1 - PACE_PENALTY * (1 - parts.pace)));
 }
 
 export function bandFor(score: number): SpeakingBand {
-  if (score >= 85) return "great";
-  if (score >= 65) return "good";
+  if (score >= 88) return "great";
+  if (score >= 75) return "good";
   return "practice";
 }
 
@@ -129,10 +137,10 @@ export interface NormalizedSpeaking {
 
 /**
  * Validates Gemini's reply against the request: word indexes must exist (one issue
- * per word), check ids must be in the checklist (each once, a missing one counts
- * as "no"), criteria are whole numbers 1-5. A fix about words already listed as
- * word issues is dropped: the learner sees those in the word list. Anything else
- * is dropped or clamped.
+ * per word), check ids must be in the checklist (each once; one Gemini skipped is
+ * left out, not counted as a miss), criteria are whole numbers 1-5. A fix only about
+ * words already listed as word issues is dropped: the learner sees those in the word
+ * list. Anything else is dropped or clamped.
  */
 export function normalizeSpeakingAssessment(
   raw: unknown,
@@ -180,7 +188,10 @@ export function normalizeSpeakingAssessment(
     byId.set(id, c.result);
   }
   const checks: SpeakingCheck[] = [];
-  for (let id = 0; id < checkCount; id++) checks.push({ id, result: byId.get(id) ?? "no" });
+  for (let id = 0; id < checkCount; id++) {
+    const result = byId.get(id);
+    if (result) checks.push({ id, result });
+  }
 
   const delivery: DeliveryNote[] = [];
   const seenAspects = new Set<string>();
@@ -205,9 +216,9 @@ export function normalizeSpeakingAssessment(
     const why = str(f.why);
     if (!why) continue;
     const text = str(f.text);
-    // "this song" when "this" is a word issue: the fix is about that word, already shown.
+    // Every word, not any: one wrong "to" must not drop the fix for "talk to you".
     const fixWords = text.split(/\s+/).map(wordKey).filter(Boolean);
-    if (fixWords.some((w) => issueWords.has(w))) continue;
+    if (fixWords.length > 0 && fixWords.every((w) => issueWords.has(w))) continue;
     fixes.push({ text, why });
     if (fixes.length >= MAX_FIXES) break;
   }

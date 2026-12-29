@@ -9,6 +9,8 @@ const BYTES_PER_SEC = SAMPLE_RATE * 2;
 const FRAME_SAMPLES = SAMPLE_RATE / 50;
 /** A frame louder than this counts as speech; room noise sits well below it. */
 const SPEECH_FRAME_DBFS = -45;
+/** Loud frames in a row (60 ms) that count as speech: the click of a button is shorter. */
+const MIN_SPEECH_FRAMES = 3;
 
 export interface WavStats {
   bytes: number;
@@ -28,6 +30,7 @@ export function wavStats(wav: Buffer): WavStats {
   let sumSquares = 0;
   let firstSpeech = -1;
   let lastSpeech = -1;
+  let loudRun = 0;
   for (let f = 0; f * FRAME_SAMPLES < samples; f++) {
     let frameSum = 0;
     const end = Math.min(samples, (f + 1) * FRAME_SAMPLES);
@@ -38,8 +41,13 @@ export function wavStats(wav: Buffer): WavStats {
     sumSquares += frameSum;
     const frameRms = Math.sqrt(frameSum / (end - f * FRAME_SAMPLES));
     if (frameRms > 0 && 20 * Math.log10(frameRms) > SPEECH_FRAME_DBFS) {
-      if (firstSpeech < 0) firstSpeech = f;
-      lastSpeech = f;
+      loudRun++;
+      if (loudRun >= MIN_SPEECH_FRAMES) {
+        if (firstSpeech < 0) firstSpeech = f - MIN_SPEECH_FRAMES + 1;
+        lastSpeech = f;
+      }
+    } else {
+      loudRun = 0;
     }
   }
 

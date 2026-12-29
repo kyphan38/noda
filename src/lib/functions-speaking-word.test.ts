@@ -41,16 +41,16 @@ describe('functions/src/lib/speakingScore', () => {
       learnerSeconds: 4,
       referenceSeconds: 4,
     });
-    expect(withChecks.words).toBeCloseTo(1 - 0.6 / 4);
+    expect(withChecks.words).toBeCloseTo(1 - 2 / 25);
     expect(withChecks.sounds).toBeCloseTo(0.75);
     expect(withChecks.delivery).toBe(1);
-    expect(overallScore(withChecks)).toBe(87);
-    expect(bandFor(87)).toBe('great');
-    expect(bandFor(70)).toBe('good');
+    expect(overallScore(withChecks)).toBe(95);
+    expect(bandFor(88)).toBe('great');
+    expect(bandFor(75)).toBe('good');
     expect(bandFor(60)).toBe('practice');
 
     const withoutChecks = { ...withChecks, sounds: null };
-    expect(overallScore(withoutChecks)).toBe(91);
+    expect(overallScore(withoutChecks)).toBe(95);
   });
 
   it('normalizes speaking assessment, drops duplicate/word-issue fixes, and scrubs em dashes', () => {
@@ -70,7 +70,7 @@ describe('functions/src/lib/speakingScore', () => {
           { aspect: 'stress', text: 'SONG', why: 'stress content noun' },
         ],
         fixes: [
-          { text: 'this song', why: 'dropped because "this" is already a word issue' },
+          { text: 'this', why: 'dropped because "this" is already a word issue' },
           { text: 'play now', why: `link smoothly${emDash}keep voice going` },
         ],
       },
@@ -80,10 +80,7 @@ describe('functions/src/lib/speakingScore', () => {
 
     expect(norm.criteria).toEqual({ clarity: 5, stress: 3, intonation: 5 });
     expect(norm.issues).toEqual([{ index: 1, kind: 'mispronounced', heard: 'dis', tip: 'use th, not d' }]);
-    expect(norm.checks).toEqual([
-      { id: 0, result: 'yes' },
-      { id: 1, result: 'no' },
-    ]);
+    expect(norm.checks).toEqual([{ id: 0, result: 'yes' }]);
     expect(norm.delivery).toEqual([{ aspect: 'stress', text: 'SONG', why: 'stress content noun' }]);
     expect(norm.fixes).toEqual([{ text: 'play now', why: 'link smoothly, keep voice going' }]);
 

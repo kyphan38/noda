@@ -48,8 +48,8 @@ describe('speaking score', () => {
     const a = overallScore(scoreParts(input));
     const b = overallScore(scoreParts(input));
     expect(a).toBe(b);
-    // words 1 - 1.6/30, sounds 0.25, delivery (10/3-1)/4, pace 1
-    expect(a).toBe(71);
+    // words 1 - 5/30, delivery (3-1)/4, pace 1
+    expect(a).toBe(70);
   });
 
   it('a missing word costs more than a mispronounced one', () => {
@@ -59,7 +59,43 @@ describe('speaking score', () => {
     expect(missing.words).toBeLessThan(wrong.words);
   });
 
-  it('without a checklist the sounds part is left out, not counted as zero', () => {
+  it('sounds never change the score, so studying them cannot lower it', () => {
+    const base = { wordCount: 40, issues: [], criteria: criteria5, learnerSeconds: 10, referenceSeconds: 10 };
+    const missed = scoreParts({ ...base, checks: [{ id: 0, result: 'no' }] });
+    expect(missed.sounds).toBe(0);
+    expect(overallScore(missed)).toBe(100);
+  });
+
+  it('tells a weak, a middle and a strong reading apart', () => {
+    const read = (mispronounced: number, missing: number, level: number) =>
+      overallScore(
+        scoreParts({
+          wordCount: 40,
+          issues: [
+            ...Array.from({ length: mispronounced }, (_, index) => ({ index, kind: 'mispronounced' as const, heard: 'x', tip: '' })),
+            ...Array.from({ length: missing }, (_, i) => ({ index: 20 + i, kind: 'missing' as const, heard: '', tip: '' })),
+          ],
+          checks: [],
+          criteria: { clarity: 5, stress: level, intonation: level },
+          learnerSeconds: 10,
+          referenceSeconds: 10,
+        })
+      );
+    expect([read(4, 1, 2), read(0, 0, 2), read(2, 0, 3), read(0, 0, 3), read(0, 0, 4)]).toEqual([54, 70, 74, 80, 90]);
+  });
+
+  it('pace only takes points away, at most 15%', () => {
+    expect(overallScore({ words: 1, delivery: 1, pace: 0 })).toBe(85);
+    expect(overallScore({ words: 0, delivery: 0, pace: 1 })).toBe(0);
+  });
+
+  it('a wrong word in a very short segment costs no more than in 25 words', () => {
+    const words = (wordCount: number) =>
+      scoreParts({ wordCount, issues: [{ index: 0, kind: 'mispronounced', heard: 'x', tip: '' }], checks: [], criteria: criteria5, learnerSeconds: 5, referenceSeconds: 5 }).words;
+    expect(words(5)).toBe(words(25));
+  });
+
+  it('without a checklist the sounds part is null', () => {
     const parts = scoreParts({
       wordCount: 10,
       issues: [],
@@ -74,7 +110,8 @@ describe('speaking score', () => {
 
   it('pace: shadowing a bit slower is fine, far off is not', () => {
     expect(paceScore(11, 10)).toBe(1);
-    expect(paceScore(8.5, 10)).toBe(1);
+    expect(paceScore(7, 10)).toBe(1);
+    expect(paceScore(6, 10)).toBeCloseTo(0.5, 5);
     expect(paceScore(20, 10)).toBe(0);
     expect(paceScore(5, 10)).toBe(0);
     expect(paceScore(16.5, 10)).toBeCloseTo(0.5, 5);
@@ -82,10 +119,10 @@ describe('speaking score', () => {
   });
 
   it('bands', () => {
-    expect(bandFor(85)).toBe('great');
-    expect(bandFor(84)).toBe('good');
-    expect(bandFor(65)).toBe('good');
-    expect(bandFor(64)).toBe('practice');
+    expect(bandFor(88)).toBe('great');
+    expect(bandFor(87)).toBe('good');
+    expect(bandFor(75)).toBe('good');
+    expect(bandFor(74)).toBe('practice');
   });
 });
 
@@ -111,17 +148,13 @@ describe('normalizeSpeakingAssessment', () => {
     expect(r.issues[1].heard).toBe(''); // missing words carry no "heard"
   });
 
-  it('fills a check Gemini skipped with "no" and ignores unknown ids', () => {
+  it('leaves out a check Gemini skipped and ignores unknown ids', () => {
     const r = normalizeSpeakingAssessment(
       { wordIssues: [], checks: [{ id: 1, result: 'yes' }, { id: 7, result: 'yes' }], criteria: criteria5, fixes: [] },
       words(5),
       3
     );
-    expect(r.checks).toEqual([
-      { id: 0, result: 'no' },
-      { id: 1, result: 'yes' },
-      { id: 2, result: 'no' },
-    ]);
+    expect(r.checks).toEqual([{ id: 1, result: 'yes' }]);
   });
 
   it('clamps criteria to 1-5 and caps fixes at 3', () => {
@@ -144,7 +177,7 @@ describe('normalizeSpeakingAssessment', () => {
     expect(() => normalizeSpeakingAssessment({ wordIssues: [] }, words(5), 0)).toThrow(SpeakingShapeError);
   });
 
-  it('drops a fix about a word already listed as a word issue', () => {
+  it('drops a fix only about words already listed as word issues', () => {
     const text = ['I', 'think', 'the', 'purest', 'form,', 'hear', 'this', 'song'];
     const r = normalizeSpeakingAssessment(
       {
@@ -164,7 +197,7 @@ describe('normalizeSpeakingAssessment', () => {
       text,
       0
     );
-    expect(r.fixes.map((f) => f.text)).toEqual(['Form']);
+    expect(r.fixes.map((f) => f.text)).toEqual(['this song', 'Form']);
   });
 
   it('keeps one delivery note per aspect, none for a level of 5', () => {
@@ -216,6 +249,14 @@ describe('wavStats', () => {
     expect(stats.speechSeconds).toBeCloseTo(2, 1);
   });
 
+  it('the click of a button before and after is not speech', () => {
+    const silence = (s: number) => new Array(16000 * s).fill(0);
+    const tone = Array.from({ length: 32000 }, (_, i) => 0.3 * Math.sin(i / 5));
+    const click = new Array(320).fill(0.5);
+    const stats = wavStats(makeWav([...click, ...silence(1), ...tone, ...silence(1), ...click]));
+    expect(stats.speechSeconds).toBeCloseTo(2, 1);
+  });
+
   it('digital silence has no speech', () => {
     const stats = wavStats(makeWav(new Array(16000).fill(0)));
     expect(stats.speechSeconds).toBe(0);
@@ -255,6 +296,11 @@ describe('buildSpeakingSegments', () => {
     expect(segs.map((s) => s.id)).toEqual(['1-2']);
   });
 
+  it('never puts more sentences in a segment than the server takes', () => {
+    const segs = buildSpeakingSegments(Array.from({ length: 24 }, (_, i) => sentence(i + 1, 1, i)));
+    expect(segs.map((s) => s.sentences.length)).toEqual([20, 4]);
+  });
+
   it('skips empty sentences and handles an empty transcript', () => {
     expect(buildSpeakingSegments([])).toEqual([]);
     const segs = buildSpeakingSegments([{ id: 1, text: '  ', start: 0, end: 1 }, sentence(2, 5, 1)]);
@@ -282,6 +328,11 @@ describe('buildChecklist', () => {
     expect(list.map((c) => c.text)).toEqual([
       's1n0', 's1n1', 's1n2', 's2n0', 's2n1', 's2n2', 's3n0', 's3n1', 's4n0', 's4n1',
     ]);
+  });
+
+  it('keeps how to say it and which sentence it is in', () => {
+    const list = buildChecklist([undefined, doc(2, 0, [{ type: 'linking', text: 'pick it', sounds: 'pi-kit', via: '', why: 'Slide the k.' }])], 4);
+    expect(list).toEqual([{ type: 'linking', text: 'pick it', sounds: 'pi-kit', via: '', why: 'Slide the k.', sentence: 1 }]);
   });
 
   it('keeps everything when under the cap', () => {

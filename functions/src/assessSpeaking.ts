@@ -191,9 +191,6 @@ export const assessSpeaking = onCall(
     }
 
     const db = getFirestore(getApp(), NODA_DB_ID);
-    if (!(await takeAiCall(db, uid))) {
-      throw new HttpsError("resource-exhausted", "Daily AI limit reached. Try again tomorrow.");
-    }
     const lessonPath = `users/${uid}/lessons/${req.lessonId}`;
     const temp: string[] = [];
 
@@ -208,6 +205,11 @@ export const assessSpeaking = onCall(
       const learner = wavStats(learnerWav);
       if (learner.dbfs < SILENCE_DBFS || learner.speechSeconds < MIN_SPEECH_SECONDS) {
         throw new HttpsError("failed-precondition", "We could not hear you, try again.");
+      }
+
+      // Counted here, not earlier: a recording with no voice must not use up a call.
+      if (!(await takeAiCall(db, uid))) {
+        throw new HttpsError("resource-exhausted", "Daily AI limit reached. Try again tomorrow.");
       }
 
       // --- Reference clip of the original speaker ---

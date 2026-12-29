@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Player } from './Player';
 import { Transcript } from './Transcript';
 import { VideoPane } from './VideoPane';
@@ -10,7 +10,7 @@ import { ShadowingDockArea } from './ShadowingDockArea';
 import { SpeakingCheckModal } from './SpeakingCheckModal';
 import { FocusCaption } from './FocusCaption';
 import { LineButtons } from './LineButtons';
-import { speakingOpenerStore } from '@/lib/lesson-session';
+import { speakingOpenerStore, stopPlayback } from '@/lib/lesson-session';
 import { isLineByLine } from '@/lib/practice-way';
 import { usePracticeWay } from '@/hooks/usePracticeWay';
 import type { PlaybackClock } from '@/lib/playbackClock';
@@ -235,9 +235,12 @@ export function LessonView({
 
   // Speaking check: Shadowing only, where reading the text aloud is the exercise.
   const [speakingOpen, setSpeakingOpen] = useState(false);
+  /** Where the lesson was: listening inside the check moves it. */
+  const speakingFrom = useRef<number | undefined>(undefined);
   const speakingAvailable = mode === 'shadowing' && !!lessonId && !!aiMediaSource && !focusActive;
   const openSpeakingCheck = useCallback(() => {
-    mediaRef.current?.pause();
+    stopPlayback();
+    speakingFrom.current = mediaRef.current?.currentTime;
     setSpeakingOpen(true);
   }, [mediaRef]);
   useEffect(() => {
@@ -444,7 +447,10 @@ export function LessonView({
           lessonId={lessonId}
           transcript={transcript}
           media={aiMediaSource}
-          onClose={() => setSpeakingOpen(false)}
+          onClose={() => {
+            stopPlayback(speakingFrom.current);
+            setSpeakingOpen(false);
+          }}
         />
       )}
 

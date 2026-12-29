@@ -91,7 +91,9 @@ const BLOCKS: Block[] = [
       'Double click a word (or tap it twice) to see its IPA and meaning.',
       'Sounds (the sound-wave icon on the player) shows how a line sounds: stressed syllables, linked words, pauses. Auto analyzes the next lines too.',
       'Got it folds a sound you know into one line, in every lesson. For a small word like to (tuh), it covers that word everywhere; other sounds, like wanna, only the same words. Tap the line to see them, and Show again to take one back. A known sound also returns by itself after you miss it in two speaking checks in a row.',
-      'The speaking check splits the lesson into short parts. Record each one to get a score, the words that went wrong and the top fixes.',
+      'The speaking check splits the lesson into short parts. Record each one to get a score and up to 3 things to fix next. The speaker icon plays the original part again; tap a sentence or a fix to hear only that sentence. It plays at the speed of the lesson.',
+      'The score is 60% words and 40% stress and tone. Speaking much slower or faster than the speaker takes away up to 15%. Good starts at 75, Great at 88. Sounds, like 2/6 sounds, are counted apart and only for lines you analyzed with Sounds. An AI listens, so a small change between two tries can be chance.',
+      'Under Details: every wrong word, the sounds, stress and tone, your time next to the speaker, and your scores for that part.',
     ],
   },
   {
@@ -179,7 +181,7 @@ const BLOCKS: Block[] = [
       'Progress: your speaking-check score by day, the sound habits that keep going wrong (for example elision · /t/), the words said wrong most, and this week\'s talks (minutes, words per minute).',
       'Under it are the last 12 weeks, one point a week. Talk mistakes per 100 words counts wrong grammar, wrong words and word-for-word Vietnamese, not English that is only less natural. A talk answer shows at most 3 fixes, so the real number can be higher. Weeks with under 100 words have no point.',
       'Dictation right first time shows after 3 weeks with at least 10 new lines each; Gaps have their own chart. Both count from December 29, 2026.',
-      'Inside a speaking check, a chart shows the scores of that lesson.',
+      'Speaking checks from before December 29, 2026 are scored again with the new rules, so old scores look lower.',
     ],
   },
   {

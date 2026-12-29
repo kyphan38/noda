@@ -104,9 +104,9 @@ ${audioOrder}
 ${numbered}
 
 ## wordIssues
-List ONLY the words the learner got wrong. A word that is understandable and close to the target is NOT an issue, even with an accent.
+List ONLY the words the learner got wrong. An accent alone is NOT an issue. These ARE issues even when the sentence is still easy to follow: a dropped final consonant ("like" heard as "lie"), a missing -s or -ed ending, a vowel that makes another word ("ship" heard as "sheep").
 - The target is how ${hasReference ? "the REFERENCE speaker actually said it" : "a fluent speaker would say it"}, not the dictionary form. Native speech reduces and drops sounds: "this" in "hear this song" can lose its /th/, "want to" becomes "wanna". When the learner copies such a reduction, that is good shadowing and NOT an issue. Only flag a word the learner said differently from ${hasReference ? "the REFERENCE" : "fluent speech"}.
-- "missing": the word is skipped or not audible at all, while the target clearly has it. "heard" = "".
+- "missing": the word is skipped or not audible at all, while the target clearly has it. "heard" = "" and "tip" = "".
 - "mispronounced": a different word is heard, or a sound is wrong enough to change or blur the word (e.g. "think" heard as "sink"). "heard" = what you actually heard, in plain English spelling.
 - Flag a word only when you are sure. If the audio is unclear at that point, leave the word out.
 - Use the index from the list above. At most one entry per word. An empty array is a valid answer.
@@ -132,7 +132,7 @@ Explain the stress and intonation levels. For "stress" and for "intonation", if 
 
 ## fixes
 The ${MAX_FIXES} most useful things to practise next, most important first (fewer if the reading was good, empty if nothing matters).
-- Pick from the checks you marked "no" or "partly", and from stress, intonation, and pace. Do NOT repeat a word that is already in wordIssues: the learner already sees those.
+- Pick from the checks you marked "no" or "partly", and from stress and intonation. Speed is measured apart, so never write about it. Do NOT repeat a word that is already in wordIssues: the learner already sees those.
 - "text": the exact words from the text the fix is about.
 
 ## Coaching sentences ("tip" in wordIssues, "why" in delivery and fixes)
@@ -141,7 +141,7 @@ Never write a vague instruction such as "say it clearly", "pronounce it correctl
 Bad: "Say 'this' clearly instead of substituting 'a'."
 Good: "Touch your tongue to your top teeth for the 'th' in 'this'."
 
-Judge only what you hear. If the learner audio is silent or is clearly not this text, give 1 for every criterion and mark every word missing.
+Judge only what you hear. If the learner audio is silent or is clearly not this text, give 1 for every criterion, mark every word missing and every check "no".
 
 Respond only in the requested JSON structure.`;
 }

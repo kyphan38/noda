@@ -1,14 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { ModalShell } from '@/components/ModalShell';
 import { SegmentBody } from '@/components/SpeakingCheckSegment';
 import { Button } from '@/components/ui/button';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { listSpeakingAttemptsFirestore, recordSoundChecks } from '@/lib/db';
-import { attemptScores } from '@/lib/speaking-stats';
-import { ScoreChart } from '@/components/ScoreChart';
+import { playRange, playRangeStore, stopPlayback } from '@/lib/lesson-session';
 import type { ShadowingMediaSource } from '@/lib/shadowingAnalysis';
 import { requestSpeakingCheck } from '@/lib/speakingCheck';
 import { buildSpeakingSegments, type SpeakingSegment } from '@/lib/speakingSegments';
@@ -22,6 +21,9 @@ function errorMessage(e: unknown): string {
   return msg && msg.length < 120 ? msg : 'The check failed, try again.';
 }
 
+/** The server heard no voice: the same take would fail again. */
+const isSilentTake = (e: unknown) => (e as { code?: unknown } | null)?.code === 'functions/failed-precondition';
+
 export interface SpeakingCheckModalProps {
   lessonId: string;
   transcript: Sentence[];
@@ -31,8 +33,7 @@ export interface SpeakingCheckModalProps {
 
 /**
  * Speaking check: the lesson split into 30-50 word segments; record each one and
- * get a score, the words that went wrong, which sound habits came through, and the
- * top fixes. Opened from the player in Shadowing mode.
+ * get a score and the top fixes, and hear the original again. Opened from the player in Shadowing mode.
  */
 export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: SpeakingCheckModalProps) {
   const segments = useMemo(() => buildSpeakingSegments(transcript), [transcript]);
@@ -57,7 +58,8 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
   useEffect(() => {
     let live = true;
     listSpeakingAttemptsFirestore(lessonId)
-      .then((list) => live && setAttempts(list))
+      // A check can finish before the history loads: keep its result.
+      .then((list) => live && setAttempts((prev) => [...list.filter((a) => !prev.some((p) => p.id === a.id)), ...prev]))
       .catch(() => {
         // History is a nice-to-have; the check itself still works without it.
       });
@@ -71,14 +73,17 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
   }, [take]);
 
   const bySegment = useMemo(() => {
+    const texts = new Map(segments.map((s) => [s.id, s.text]));
     const map = new Map<string, SpeakingAttempt[]>();
     for (const a of attempts) {
+      // A result belongs to the text it was made for; after a transcript edit it no longer lines up.
+      if (a.referenceText !== texts.get(a.segmentId)) continue;
       const list = map.get(a.segmentId) ?? [];
       list.push(a);
       map.set(a.segmentId, list);
     }
     return map;
-  }, [attempts]);
+  }, [attempts, segments]);
 
   const summary = useMemo(() => {
     const latest = segments
@@ -90,16 +95,28 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
 
   const segment = segments[selected] as SpeakingSegment | undefined;
   const segmentAttempts = segment ? bySegment.get(segment.id) ?? [] : [];
-  const shown = segmentAttempts.at(-1);
   const busy = checking || recorder.status !== 'idle';
+
+  // The original plays in the lesson's own player, at its speed.
+  const hearing = useSyncExternalStore(playRangeStore.subscribe, playRangeStore.get, () => null) !== null;
+  const stopHearing = useCallback(() => {
+    if (playRangeStore.get()) stopPlayback();
+  }, []);
+  useEffect(() => stopHearing, [stopHearing]);
+  const hear = (sentence: number | null) => {
+    if (!segment) return;
+    const from = sentence === null ? segment : segment.sentences[sentence] ?? segment;
+    playRange(from.start, from.end);
+  };
 
   const select = useCallback(
     (i: number) => {
       if (busy) return;
+      stopHearing();
       setSelected(i);
       setCheckError(null);
     },
-    [busy]
+    [busy, stopHearing]
   );
 
   // Keep the open segment in view when moving with Next.
@@ -123,7 +140,7 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
     } catch (e) {
       if (mountedRef.current) {
         setCheckError(errorMessage(e));
-        setKeptFor(segment.id);
+        if (!isSilentTake(e)) setKeptFor(segment.id);
       }
     } finally {
       if (mountedRef.current) setChecking(false);
@@ -146,20 +163,20 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
       await check(blob);
       return;
     }
+    stopHearing();
     setCheckError(null);
     lastBlob.current = null;
     setKeptFor(null);
     await recorder.start();
     // check is stable for one segment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segment, recorder, lessonId, media]);
+  }, [segment, recorder, lessonId, media, stopHearing]);
 
   const close = useCallback(() => {
-    // A check in flight is paid for; closing now would lose its result.
-    if (checking) return;
+    // A check in flight goes on: the server saves its result, and it is in the history next time.
     recorder.cancel();
     onClose();
-  }, [recorder, onClose, checking]);
+  }, [recorder, onClose]);
 
   return (
     <ModalShell
@@ -186,11 +203,6 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none px-3 py-3 sm:px-4">
-        {attempts.length > 1 && (
-          <div className="mb-3 px-1">
-            <ScoreChart points={attemptScores(attempts)} label="latest" />
-          </div>
-        )}
         {segments.length === 0 && <p className="px-1 text-sm text-gray-400">No text to read.</p>}
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {segments.map((s, i) => {
@@ -222,7 +234,6 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
                 {open && (
                   <SegmentBody
                     segment={s}
-                    attempt={shown}
                     tries={segmentAttempts}
                     recorderStatus={recorder.status}
                     elapsedMs={recorder.elapsedMs}
@@ -230,6 +241,9 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
                     checking={checking}
                     error={checkError ?? recorder.error}
                     takeUrl={take?.segmentId === s.id ? take.url : null}
+                    hearing={hearing}
+                    onHear={hear}
+                    onStopHearing={stopHearing}
                     onRecord={() => void onRecord()}
                     onCancel={recorder.cancel}
                     onResend={checkError && keptFor === s.id ? resend : undefined}

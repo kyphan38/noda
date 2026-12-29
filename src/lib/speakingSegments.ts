@@ -13,6 +13,8 @@ export interface SpeakingSegment {
 
 /** Longest segment the Cloud Function accepts (MAX_SEGMENT_SECONDS). */
 const MAX_SEGMENT_SECONDS = 90;
+/** Most sentences the Cloud Function accepts (MAX_SENTENCES). */
+const MAX_SENTENCES = 20;
 
 const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -37,7 +39,7 @@ export function buildSpeakingSegments(
     if (w === 0) continue;
     const tooLong =
       current.length > 0 &&
-      (words + w > maxWords || s.end - current[0].start > MAX_SEGMENT_SECONDS);
+      (words + w > maxWords || current.length >= MAX_SENTENCES || s.end - current[0].start > MAX_SEGMENT_SECONDS);
     if (tooLong) {
       groups.push(current);
       current = [];
@@ -57,6 +59,7 @@ export function buildSpeakingSegments(
     const fits =
       prev &&
       words < minWords / 2 &&
+      prev.length + current.length <= MAX_SENTENCES &&
       prevWords + words <= Math.round(maxWords * 1.3) &&
       current[current.length - 1].end - prev[0].start <= MAX_SEGMENT_SECONDS;
     if (fits) prev.push(...current);
