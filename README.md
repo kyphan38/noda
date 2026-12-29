@@ -4,13 +4,13 @@ Practice English listening, speaking, and writing in one simple web app.
 
 Just listening to videos rarely helps you speak faster at work. `noda` turns real audio, video, or YouTube clips into short exercises. You practice line by line, role-play real work talks, write short messages, and review what you missed.
 
-![Dictation practice in noda](docs/screenshots/dictation.png)
-*Dictation mode: type each line as you listen and see which letters are right or wrong right away.*
+![Talk feedback in noda](docs/screenshots/talk.png)
+*Talk: answer out loud in a work role-play, then see your mistakes, the correct version, and a more natural one.*
 
 | | |
 |---|---|
-| ![Today page and weekly dots](docs/screenshots/today.png) **Today & weekly focus** | ![Shadowing line by line](docs/screenshots/shadowing.png) **Shadowing practice** |
-| ![Talk role-play and feedback](docs/screenshots/talk.png) **Speaking role-play** | ![Write tasks and drafts](docs/screenshots/write.png) **Writing tasks & drafts** |
+| ![Shadowing pattern with stress and linked sounds](docs/screenshots/sounds.png) **Stress and linked sounds** | ![Speaking check with a score and what to fix next](docs/screenshots/speaking.png) **Speaking score & what to fix** |
+| ![Dictation line by line](docs/screenshots/dictation.png) **Dictation, letter by letter** | ![Writing task with one sentence to fix](docs/screenshots/write.png) **Fix your own sentences first** |
 
 ## How It Works
 
