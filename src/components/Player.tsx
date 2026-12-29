@@ -7,6 +7,7 @@ import {
   Repeat,
   Maximize2,
   Minimize2,
+  AudioLines,
   Mic,
 } from 'lucide-react';
 import type { RepeatCount } from '@/types';
@@ -171,20 +172,16 @@ export function Player({
               data-shadowing-ai
               onClick={ai.onClick}
               disabled={ai.disabled}
-              className={`${wordBtn} disabled:pointer-events-none disabled:opacity-40 ${
+              className={`${toolBtn} relative disabled:pointer-events-none disabled:opacity-40 ${
                 ai.active ? 'bg-gray-800 text-white' : ''
               }`}
-              aria-label={ai.active ? 'Hide shadowing pattern (A)' : 'Show shadowing pattern (A)'}
+              aria-label={ai.active ? 'Hide Sounds (A)' : 'Show Sounds (A)'}
               aria-pressed={ai.active}
-              title={ai.cached ? 'Shadowing pattern - this sentence is analyzed (A)' : 'Shadowing pattern (A)'}
+              title={ai.cached ? 'Sounds - this line is analyzed (A)' : 'Sounds (A)'}
             >
-              {ai.loading ? (
-                <span className="animate-pulse">Sounds</span>
-              ) : (
-                'Sounds'
-              )}
+              <AudioLines className={`h-4 w-4 shrink-0 ${ai.loading ? 'animate-pulse' : ''}`} aria-hidden />
               {ai.cached && !ai.loading && (
-                <span className="absolute right-1 top-1.5 h-1.5 w-1.5 rounded-full bg-gray-100" aria-hidden />
+                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gray-100" aria-hidden />
               )}
             </button>
           )}

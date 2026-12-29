@@ -89,7 +89,7 @@ const BLOCKS: Block[] = [
       'In Line by line, Again plays the line once more. Next (or Enter) marks it done and plays the next one. Only Next counts for the % done, as noda cannot know if you spoke.',
       'H hides the captions so you only listen.',
       'Double click a word (or tap it twice) to see its IPA and meaning.',
-      'Sounds on the player shows how a line sounds: stressed syllables, linked words, pauses. Auto analyzes the next lines too.',
+      'Sounds (the sound-wave icon on the player) shows how a line sounds: stressed syllables, linked words, pauses. Auto analyzes the next lines too.',
       'The speaking check splits the lesson into short parts. Record each one to get a score, the words that went wrong and the top fixes.',
     ],
   },
