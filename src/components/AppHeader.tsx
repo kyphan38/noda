@@ -54,6 +54,8 @@ export interface AppHeaderProps {
   headerItemMenuOpen: boolean;
   setHeaderItemMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
   onRenameCurrent: () => void;
+  onSuggestRenameCurrent?: () => void;
+  isSuggestingName?: boolean;
   onDeleteCurrent: () => void;
   /** Share of the lesson done in the current tab; null in listen. */
   modeProgress: number | null;
@@ -71,6 +73,8 @@ export function AppHeader({
   headerItemMenuOpen,
   setHeaderItemMenuOpen,
   onRenameCurrent,
+  onSuggestRenameCurrent,
+  isSuggestingName = false,
   onDeleteCurrent,
   modeProgress,
   onResetProgress,
@@ -95,12 +99,13 @@ export function AppHeader({
         <button
           ref={menuButton}
           type="button"
+          disabled={isSuggestingName}
           onClick={() => setHeaderItemMenuOpen((o) => !o)}
-          className="min-h-11 min-w-14 shrink-0 px-1 text-right text-sm text-gray-400 hover:text-gray-100 md:min-w-20"
+          className="min-h-11 min-w-14 shrink-0 px-1 text-right text-sm text-gray-400 hover:text-gray-100 disabled:opacity-60 md:min-w-20"
           aria-expanded={headerItemMenuOpen}
           aria-label="Lesson actions"
         >
-          More
+          {isSuggestingName ? 'Suggesting…' : 'More'}
         </button>
       </div>
 
@@ -127,6 +132,17 @@ export function AppHeader({
         >
           Rename
         </MenuItem>
+        {onSuggestRenameCurrent && (
+          <MenuItem
+            disabled={isSuggestingName}
+            onClick={() => {
+              closeMenu();
+              onSuggestRenameCurrent();
+            }}
+          >
+            Suggest name
+          </MenuItem>
+        )}
         {transcript.length > 0 && (
           <MenuItem
             onClick={() => {

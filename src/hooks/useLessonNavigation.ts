@@ -1,9 +1,11 @@
 'use client';
 
 import type React from 'react';
-import { useCallback, useEffect, useEffectEvent, useRef, type MutableRefObject, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { buildItemSearchString, parseItemFromSearch, pickLatestLessonId, pushItemHistoryState } from '@/lib/item-url';
 import { OPEN_LIBRARY_EVENT } from '@/lib/nav';
+import { suggestNamesForLessonIds } from '@/lib/suggestLessonNames';
+import { userMessage } from '@/shared/errors/networkError';
 import type { LessonRow } from '@/lib/lessonRows';
 import type { AppToast } from '@/components/AppModals';
 import type { AppMode, ExpandedSections, LessonItem, LessonSource, SidebarFolder } from '@/types';
@@ -260,11 +262,40 @@ export function useLessonNavigation({
     setHeaderItemMenuOpen(false);
   }, [handleRenameLesson, selectedItem, setHeaderItemMenuOpen, setSelectedItem]);
 
+  const [isSuggestingName, setIsSuggestingName] = useState(false);
+
+  const handleHeaderSuggestRenameCurrent = useCallback(async () => {
+    if (!selectedItem || isSuggestingName) return;
+    setHeaderItemMenuOpen(false);
+    setIsSuggestingName(true);
+    try {
+      const [result] = await suggestNamesForLessonIds([selectedItem.id]);
+      if (!result?.name) {
+        setToast({ message: result?.reason ?? 'Could not suggest a name.', type: 'error' });
+        return;
+      }
+      const next = window.prompt('Rename to:', result.name);
+      if (next == null) return;
+      const t = next.trim();
+      if (!t || t === selectedItem.data.name) return;
+      await handleRenameLesson(selectedItem.id, t);
+      setSelectedItem((prev) =>
+        prev && prev.id === selectedItem.id ? { ...prev, data: { ...prev.data, name: t } } : prev
+      );
+    } catch (err) {
+      setToast({ message: userMessage(err, 'Could not suggest a name.'), type: 'error' });
+    } finally {
+      setIsSuggestingName(false);
+    }
+  }, [handleRenameLesson, isSuggestingName, selectedItem, setHeaderItemMenuOpen, setSelectedItem, setToast]);
+
   return {
     getTakenAudioLessonNames,
     handleNewLessonWrapper,
     openLibrary,
     handleItemSelect,
     handleHeaderRenameCurrent,
+    handleHeaderSuggestRenameCurrent,
+    isSuggestingName,
   };
 }

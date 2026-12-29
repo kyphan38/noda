@@ -39,6 +39,7 @@ export interface FolderBranchProps {
   onItemSelect: (item: LessonItem) => void;
   onTrashItem: (id: string) => void;
   onRenameLesson?: (id: string, newName: string) => void;
+  onSuggestLessonName?: (id: string) => Promise<string | null>;
   activeMenu: string | null;
   setActiveMenu: (id: string | null) => void;
   onCreateFolder: (params: { name: string; parentId: string | null }) => void | Promise<void>;
@@ -71,6 +72,7 @@ export function FolderBranch(props: FolderBranchProps) {
     onItemSelect,
     onTrashItem,
     onRenameLesson,
+    onSuggestLessonName,
     activeMenu,
     setActiveMenu,
     onCreateFolder,
@@ -195,6 +197,7 @@ export function FolderBranch(props: FolderBranchProps) {
                   onItemSelect={onItemSelect}
                   onTrashItem={onTrashItem}
                   onRenameLesson={onRenameLesson}
+                  onSuggestLessonName={onSuggestLessonName}
                   activeMenu={activeMenu}
                   setActiveMenu={setActiveMenu}
                   onMoveItem={onMoveItem}
@@ -207,6 +210,7 @@ export function FolderBranch(props: FolderBranchProps) {
                     onItemSelect={onItemSelect}
                     onTrashItem={onTrashItem}
                     onRenameLesson={onRenameLesson}
+                    onSuggestLessonName={onSuggestLessonName}
                     activeMenu={activeMenu}
                     setActiveMenu={setActiveMenu}
                   />

@@ -27,6 +27,7 @@ function FolderTreeImpl({
   onItemSelect,
   onTrashItem,
   onRenameLesson,
+  onSuggestLessonName,
   activeMenu,
   setActiveMenu,
   enableDnd = false,
@@ -45,6 +46,7 @@ function FolderTreeImpl({
   onItemSelect: (item: LessonItem) => void;
   onTrashItem: (id: string) => void;
   onRenameLesson?: (id: string, newName: string) => void;
+  onSuggestLessonName?: (id: string) => Promise<string | null>;
   activeMenu: string | null;
   setActiveMenu: (id: string | null) => void;
   enableDnd?: boolean;
@@ -119,6 +121,7 @@ function FolderTreeImpl({
             onItemSelect={onItemSelect}
             onTrashItem={onTrashItem}
             onRenameLesson={onRenameLesson}
+            onSuggestLessonName={onSuggestLessonName}
             activeMenu={activeMenu}
             setActiveMenu={setActiveMenu}
             onMoveItem={onMoveItem}
@@ -160,6 +163,7 @@ function FolderTreeImpl({
           onItemSelect={onItemSelect}
           onTrashItem={onTrashItem}
           onRenameLesson={onRenameLesson}
+          onSuggestLessonName={onSuggestLessonName}
           activeMenu={activeMenu}
           setActiveMenu={setActiveMenu}
           onCreateFolder={onCreateFolder}

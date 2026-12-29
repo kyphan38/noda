@@ -85,6 +85,7 @@ export const WRITE_CHECK_FUNCTION_NAME = 'writeCheck';
 export const WRITE_FIX_FUNCTION_NAME = 'writeFix';
 export const WORD_SET_FUNCTION_NAME = 'wordSet';
 export const WORD_USE_FUNCTION_NAME = 'wordUse';
+export const SUGGEST_LESSON_NAMES_FUNCTION_NAME = 'suggestLessonNames';
 /** Segment size for the speaking check: long enough to judge, short enough to remember. */
 export const SPEAKING_SEGMENT_MIN_WORDS = 30;
 export const SPEAKING_SEGMENT_MAX_WORDS = 50;

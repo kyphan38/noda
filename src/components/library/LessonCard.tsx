@@ -9,6 +9,7 @@ interface LessonCardProps {
   onItemSelect: (item: LessonItem) => void;
   onTrashItem: (id: string) => void;
   onRenameLesson?: (id: string, newName: string) => void;
+  onSuggestLessonName?: (id: string) => Promise<string | null>;
   activeMenu: string | null;
   setActiveMenu: (id: string | null) => void;
 }
@@ -18,10 +19,12 @@ export function LessonCard({
   onItemSelect,
   onTrashItem,
   onRenameLesson,
+  onSuggestLessonName,
   activeMenu,
   setActiveMenu,
 }: LessonCardProps) {
   const [isRenaming, setIsRenaming] = useState(false);
+  const [isSuggesting, setIsSuggesting] = useState(false);
   const [editName, setEditName] = useState(lesson.name);
   const inputRef = useRef<HTMLInputElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -29,6 +32,7 @@ export function LessonCard({
   useEffect(() => {
     if (isRenaming && inputRef.current) {
       inputRef.current.focus();
+      inputRef.current.select();
     }
   }, [isRenaming]);
 
@@ -85,18 +89,19 @@ export function LessonCard({
               <button
                 ref={menuBtnRef}
                 type="button"
+                disabled={isSuggesting}
                 onClick={(e) => {
                   e.stopPropagation();
                   setActiveMenu(activeMenu === lesson.id ? null : lesson.id);
                 }}
-                className={`min-h-11 shrink-0 pl-3 text-[13px] transition-colors ${
+                className={`min-h-11 shrink-0 pl-3 text-[13px] transition-colors disabled:opacity-60 ${
                   mainMenuOpen
                     ? 'text-gray-100'
                     : 'text-gray-500 hover:text-gray-100'
                 }`}
                 aria-label="Lesson actions"
               >
-                More
+                {isSuggesting ? 'Suggesting…' : 'More'}
               </button>
 
               <Menu
@@ -113,6 +118,24 @@ export function LessonCard({
                 >
                   Rename
                 </MenuItem>
+                {onSuggestLessonName && (
+                  <MenuItem
+                    onClick={() => {
+                      setActiveMenu(null);
+                      setIsSuggesting(true);
+                      void onSuggestLessonName(lesson.id)
+                        .then((suggested) => {
+                          if (suggested) {
+                            setEditName(suggested);
+                            setIsRenaming(true);
+                          }
+                        })
+                        .finally(() => setIsSuggesting(false));
+                    }}
+                  >
+                    Suggest name
+                  </MenuItem>
+                )}
                 <MenuItem
                   strong
                   onClick={() => {

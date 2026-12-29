@@ -11,9 +11,12 @@ import { Row, RowList, RowText } from '@/components/ui/row';
 import type { UseFoldersResult } from '@/hooks/useFolders';
 import { foldersOnPath } from '@/lib/folder-tree';
 import { lessonProgressText, lessonRowText } from '@/lib/lessonRows';
+import { suggestNamesForLessonIds } from '@/lib/suggestLessonNames';
+import { userMessage } from '@/shared/errors/networkError';
 import type { ExpandedSections, LessonItem, LessonSummary, SidebarFolder } from '@/types';
 import { FolderTree } from './FolderTree';
 import { LibraryAddMenu } from './LibraryAddMenu';
+import { RenameLessonsModal } from './RenameLessonsModal';
 
 export interface LibraryViewProps {
   lessons: LessonSummary[];
@@ -34,6 +37,7 @@ export interface LibraryViewProps {
   onRestoreItem: (id: string) => void;
   onDeleteForever: (id: string) => void;
   onDeleteForeverMany: (ids: string[]) => void;
+  onNotify?: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
 // Where the list was, so closing a lesson comes back to the same place.
@@ -43,11 +47,29 @@ let lastScroll = 0;
 function LibraryViewImpl(p: LibraryViewProps) {
   const [search, setSearch] = useState('');
   const [creatingFolder, setCreatingFolder] = useState(false);
+  const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
+  const onNotify = p.onNotify;
+  const handleSuggestLessonName = useCallback(
+    async (id: string): Promise<string | null> => {
+      try {
+        const [result] = await suggestNamesForLessonIds([id]);
+        if (result?.name) return result.name;
+        onNotify?.(result?.reason ?? 'Could not suggest a name.', 'error');
+        return null;
+      } catch (err) {
+        onNotify?.(userMessage(err, 'Could not suggest a name.'), 'error');
+        return null;
+      }
+    },
+    [onNotify]
+  );
+
   const term = search.trim().toLowerCase();
-  const lessons = useMemo(() => p.lessons.filter((l) => !l.isTrashed).map((l): LessonItem => ({ ...l, language: 'en', type: 'lesson' })), [p.lessons]);
+  const activeLessons = useMemo(() => p.lessons.filter((l) => !l.isTrashed), [p.lessons]);
+  const lessons = useMemo(() => activeLessons.map((l): LessonItem => ({ ...l, language: 'en', type: 'lesson' })), [activeLessons]);
   const trashed = useMemo(() => p.lessons.filter((l) => l.isTrashed), [p.lessons]);
   const found = useMemo(() => (term ? lessons.filter((l) => l.name.toLowerCase().includes(term)) : lessons), [lessons, term]);
   // While searching, only folders with a hit are shown, and they are open.
@@ -99,7 +121,18 @@ function LibraryViewImpl(p: LibraryViewProps) {
 
           {(!empty || p.folders.length > 0) && (
             <section className="space-y-2">
-              <Heading>Library</Heading>
+              <div className="flex items-center justify-between">
+                <Heading>Library</Heading>
+                {lessons.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRenameModalOpen(true)}
+                    className="min-h-11 pl-3 text-sm text-gray-500 hover:text-gray-100"
+                  >
+                    Rename
+                  </button>
+                )}
+              </div>
               {lessons.length > 0 && (
                 <input
                   type="search"
@@ -136,6 +169,7 @@ function LibraryViewImpl(p: LibraryViewProps) {
                   onItemSelect={p.onSelectLesson}
                   onTrashItem={p.onTrashItem}
                   onRenameLesson={p.onRenameLesson}
+                  onSuggestLessonName={handleSuggestLessonName}
                   activeMenu={activeMenu}
                   setActiveMenu={setActiveMenu}
                   enableDnd={!p.isMobile}
@@ -161,6 +195,15 @@ function LibraryViewImpl(p: LibraryViewProps) {
           )}
         </div>
       </div>
+
+      {renameModalOpen && (
+        <RenameLessonsModal
+          lessons={activeLessons}
+          onRenameLesson={p.onRenameLesson}
+          onNotify={p.onNotify}
+          onClose={() => setRenameModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

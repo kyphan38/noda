@@ -26,3 +26,4 @@ export { writeCheck } from "./writeCheck";
 export { writeFix } from "./writeFix";
 export { wordSet } from "./wordSet";
 export { wordUse } from "./wordUse";
+export { suggestLessonNames } from "./suggestLessonNames";

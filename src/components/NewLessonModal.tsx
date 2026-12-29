@@ -7,9 +7,12 @@ import {
   mediaTypeFromFile,
   pairLessonFiles,
 } from '@/lib/lessonFiles';
+import { isGenericLessonName, revalidateBatchRows } from '@/lib/lessonName';
 import { isLessonNameTaken } from '@/lib/utils';
+import { useNewLessonNameSuggest } from '@/hooks/useNewLessonNameSuggest';
 import { useYoutubeLessonForm } from '@/hooks/useYoutubeLessonForm';
 import { NewLessonBatchList, type BatchRow } from '@/components/NewLessonBatchList';
+import { NewLessonMetaFields } from '@/components/NewLessonMetaFields';
 import { NewLessonUploadDropzones } from '@/components/NewLessonUploadDropzones';
 import {
   NewLessonYoutubeLinkField,
@@ -86,19 +89,46 @@ export function NewLessonModal({
     setMediaNameConflict(null);
   }, []);
 
+  const nameSuggest = useNewLessonNameSuggest({ onNotify });
+
   const yt = useYoutubeLessonForm({
     lessonName,
     setLessonName,
     onClearPickedMedia: clearPickedMedia,
   });
 
+  const activeTranscriptFile = yt.youtubeMode ? (yt.youtubeSrt?.file ?? null) : transcriptFile;
+
+  const applySuggestedSingleName = useCallback(
+    (name: string) => {
+      setLessonName(name);
+      const taken = getTakenAudioLessonNames();
+      setMediaNameConflict(
+        isLessonNameTaken(name, taken)
+          ? `A lesson named "${name}" already exists. Use another name.`
+          : null
+      );
+    },
+    [getTakenAudioLessonNames]
+  );
+
   const handleYoutubeChange = (value: string) => {
     setFormUploadError(null);
     yt.handleYoutubeInput(value);
   };
 
-  const applyMediaFile = useCallback(
+  const handleYoutubeSrtSelected = useCallback(
     (file: File) => {
+      yt.applyYoutubeSrt(file);
+      if (isSrtFile(file) && isGenericLessonName(lessonName) && !nameSuggest.hasUserEditedSingle()) {
+        void nameSuggest.suggestSingle(file, lessonName, applySuggestedSingleName, { automatic: true });
+      }
+    },
+    [applySuggestedSingleName, lessonName, nameSuggest, yt]
+  );
+
+  const applyMediaFile = useCallback(
+    (file: File, pairedTranscript?: File | null) => {
       setFormUploadError(null);
       const error = mediaFileError(file);
       if (error) {
@@ -114,23 +144,33 @@ export function NewLessonModal({
 
       const stem = lessonNameFromFile(file.name);
       const taken = getTakenAudioLessonNames();
-      if (isLessonNameTaken(stem, taken)) {
-        setMediaNameConflict(
-          `A lesson named "${stem}" already exists. Use another file or rename the lesson after choosing a file with a different name.`
-        );
-        return;
-      }
-      setMediaNameConflict(null);
+      setMediaNameConflict(
+        isLessonNameTaken(stem, taken)
+          ? `A lesson named "${stem}" already exists. Rename it or use Suggest.`
+          : null
+      );
       setMediaFile(file);
       setLessonName(stem);
+      nameSuggest.resetSingleEdited();
+
+      const srt = pairedTranscript ?? transcriptFile;
+      if (srt && isGenericLessonName(stem)) {
+        void nameSuggest.suggestSingle(srt, stem, applySuggestedSingleName, { automatic: true });
+      }
     },
-    [getTakenAudioLessonNames, onNotify]
+    [applySuggestedSingleName, getTakenAudioLessonNames, nameSuggest, onNotify, transcriptFile]
   );
 
-  const applyTranscriptFile = useCallback((file: File) => {
-    if (!isSrtFile(file)) return;
-    setTranscriptFile(file);
-  }, []);
+  const applyTranscriptFile = useCallback(
+    (file: File) => {
+      if (!isSrtFile(file)) return;
+      setTranscriptFile(file);
+      if (isGenericLessonName(lessonName) && !nameSuggest.hasUserEditedSingle()) {
+        void nameSuggest.suggestSingle(file, lessonName, applySuggestedSingleName, { automatic: true });
+      }
+    },
+    [applySuggestedSingleName, lessonName, nameSuggest]
+  );
 
   /**
    * Files dropped or picked together. One media file (with or without its .srt)
@@ -154,28 +194,73 @@ export function NewLessonModal({
       }
       if (pairs.length === 1) {
         setBatch(null);
-        applyMediaFile(pairs[0].media);
+        nameSuggest.resetBatch();
         if (pairs[0].transcript) setTranscriptFile(pairs[0].transcript);
+        applyMediaFile(pairs[0].media, pairs[0].transcript);
         return;
       }
-      const taken = getTakenAudioLessonNames();
-      const rows = pairs.map((pair) => {
-        const error =
-          mediaFileError(pair.media) ?? (isLessonNameTaken(pair.name, taken) ? 'Name already in use' : null);
-        if (!error) taken.push(pair.name); // two media files with one name: only the first goes in
-        return { ...pair, error };
-      });
+      nameSuggest.resetBatch();
+      const rows = revalidateBatchRows(
+        pairs.map((pair) => ({ ...pair, error: null as string | null })),
+        getTakenAudioLessonNames(),
+        mediaFileError
+      );
       setBatch(rows);
       clearPickedMedia();
+      if (rows.some((r) => r.transcript && isGenericLessonName(r.name))) {
+        void nameSuggest.suggestBatch(rows, { onlyGeneric: true, automatic: true }, (updates) => {
+          setBatch((prev) =>
+            prev
+              ? revalidateBatchRows(
+                  prev.map((r) => (updates.has(r.media.name) ? { ...r, name: updates.get(r.media.name)! } : r)),
+                  getTakenAudioLessonNames(),
+                  mediaFileError
+                )
+              : prev
+          );
+        });
+      }
     },
-    [applyMediaFile, applyTranscriptFile, clearPickedMedia, getTakenAudioLessonNames]
+    [applyMediaFile, applyTranscriptFile, clearPickedMedia, getTakenAudioLessonNames, nameSuggest]
   );
 
   const clearBatch = () => {
+    nameSuggest.resetBatch();
     setBatch(null);
     setUnmatchedTranscripts([]);
     setFormUploadError(null);
   };
+
+  const handleRenameBatchRow = useCallback(
+    (mediaName: string, nextName: string) => {
+      nameSuggest.markBatchRowEdited(mediaName);
+      setBatch((prev) =>
+        prev
+          ? revalidateBatchRows(
+              prev.map((r) => (r.media.name === mediaName ? { ...r, name: nextName } : r)),
+              getTakenAudioLessonNames(),
+              mediaFileError
+            )
+          : prev
+      );
+    },
+    [getTakenAudioLessonNames, nameSuggest]
+  );
+
+  const handleSuggestBatchNames = useCallback(() => {
+    if (!batch) return;
+    void nameSuggest.suggestBatch(batch, { onlyGeneric: false, automatic: false }, (updates) => {
+      setBatch((prev) =>
+        prev
+          ? revalidateBatchRows(
+              prev.map((r) => (updates.has(r.media.name) ? { ...r, name: updates.get(r.media.name)! } : r)),
+              getTakenAudioLessonNames(),
+              mediaFileError
+            )
+          : prev
+      );
+    });
+  }, [batch, getTakenAudioLessonNames, nameSuggest]);
 
   const batchReady = batch?.filter((r) => !r.error) ?? [];
 
@@ -288,41 +373,26 @@ export function NewLessonModal({
       ) : null}
 
       <div className={`space-y-6 ${isSaving ? 'pointer-events-none opacity-70' : ''}`}>
-        {!batch && (
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">Name</label>
-            <input
-              className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-base text-white focus:outline-none focus:border-gray-500"
-              placeholder=""
-              value={lessonName}
-              onChange={(e) => {
-                setLessonName(e.target.value);
-                setMediaNameConflict(null);
-                setFormUploadError(null);
-              }}
-              autoCorrect="off"
-              autoCapitalize="off"
-              disabled={isSaving}
-            />
-          </div>
-        )}
-
-        <div>
-          <label className="block text-sm font-medium text-gray-400 mb-2">Folder</label>
-          <select
-            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-base text-white focus:outline-none focus:border-gray-500"
-            value={folderId ?? ''}
-            onChange={(e) => setFolderId(e.target.value ? e.target.value : null)}
-            disabled={isSaving}
-          >
-            <option value="">(Root)</option>
-            {visibleFolders.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <NewLessonMetaFields
+          showName={!batch}
+          lessonName={lessonName}
+          onLessonNameChange={(value) => {
+            nameSuggest.markSingleEdited();
+            setLessonName(value);
+            setMediaNameConflict(null);
+            setFormUploadError(null);
+          }}
+          folderId={folderId}
+          onFolderIdChange={setFolderId}
+          folders={visibleFolders}
+          canSuggest={!!activeTranscriptFile}
+          isSuggesting={nameSuggest.isSuggestingSingle}
+          onSuggest={() => {
+            if (!activeTranscriptFile) return;
+            void nameSuggest.suggestSingle(activeTranscriptFile, lessonName, applySuggestedSingleName);
+          }}
+          isSaving={isSaving}
+        />
 
         {!batch && (
           <NewLessonYoutubeLinkField
@@ -342,7 +412,7 @@ export function NewLessonModal({
               youtubeSrt={yt.youtubeSrt}
               youtubeSrtCheck={yt.youtubeSrtCheck}
               isSaving={isSaving}
-              onSelectSrt={yt.applyYoutubeSrt}
+              onSelectSrt={handleYoutubeSrtSelected}
             />
           )
         ) : batch ? (
@@ -351,6 +421,11 @@ export function NewLessonModal({
             readyCount={batchReady.length}
             unmatchedTranscripts={unmatchedTranscripts}
             isSaving={isSaving}
+            suggestingIds={nameSuggest.suggestingIds}
+            canSuggest={batch.some((r) => r.transcript !== null)}
+            isSuggesting={nameSuggest.isSuggestingBatch}
+            onSuggestNames={handleSuggestBatchNames}
+            onRenameRow={handleRenameBatchRow}
             onClear={clearBatch}
           />
         ) : (
@@ -373,7 +448,7 @@ export function NewLessonModal({
               ? !yt.youtubeReady || !onSubmitYoutube
               : batch
                 ? batchReady.length === 0
-                : !mediaFile || !lessonName) || isSaving
+                : !mediaFile || !lessonName || !!mediaNameConflict) || isSaving
           }
           onClick={() => void (yt.youtubeMode ? handleSubmitYoutube() : batch ? handleSubmitBatch() : handleSubmit())}
         >

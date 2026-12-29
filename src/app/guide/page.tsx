@@ -31,6 +31,7 @@ const BLOCKS: Block[] = [
     title: 'Lessons',
     lines: [
       'On Listen, tap New, then New lesson. Drop an audio or video file and its .srt subtitles. Several files at once make several lessons.',
+      'With .srt subtitles, noda can suggest a short English title (and fills it in automatically for generic names like Download_9 or video 2).',
       'Or paste a YouTube link. The video needs English subtitles from the channel (auto captions do not count). Then drop the .srt for it.',
       'The last lesson you did not finish is at the top. A lesson opens where you stopped, and waits for you to press play. Recent has the lessons before it.',
       'Listen again: up to 3 lessons you did half or more of, then left for a week.',
@@ -41,7 +42,8 @@ const BLOCKS: Block[] = [
     lines: [
       'Listen shows all your lessons and how long each one is. Search finds them by name.',
       'Make folders with New, then New folder. On a computer, drag lessons into them.',
-      'More, on a lesson or a folder, has Rename and Delete.',
+      'More, on a lesson or a folder, has Rename and Delete. On a lesson, More also has Suggest name to propose a title from its subtitles or audio.',
+      'Rename, next to Library, opens a list to rename several lessons at once (generic names are picked first).',
       'In a lesson, Listen (top left) goes back to the list.',
     ],
   },

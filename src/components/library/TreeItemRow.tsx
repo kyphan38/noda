@@ -16,6 +16,7 @@ interface TreeItemRowProps {
   onItemSelect: (item: LessonItem) => void;
   onTrashItem: (id: string) => void;
   onRenameLesson?: (id: string, newName: string) => void;
+  onSuggestLessonName?: (id: string) => Promise<string | null>;
   activeMenu: string | null;
   setActiveMenu: (id: string | null) => void;
   onMoveItem: (itemId: string, folderId: string | null, sortKey: number) => void | Promise<void>;
@@ -31,6 +32,7 @@ export function TreeItemRow({
   onItemSelect,
   onTrashItem,
   onRenameLesson,
+  onSuggestLessonName,
   activeMenu,
   setActiveMenu,
   onMoveItem,
@@ -46,6 +48,7 @@ export function TreeItemRow({
       onItemSelect={onItemSelect}
       onTrashItem={onTrashItem}
       onRenameLesson={onRenameLesson}
+      onSuggestLessonName={onSuggestLessonName}
       activeMenu={activeMenu}
       setActiveMenu={setActiveMenu}
     />

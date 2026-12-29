@@ -123,7 +123,8 @@ export default function NodaApp() {
   }, [selectedItem?.id]);
 
   const {
-    getTakenAudioLessonNames, handleNewLessonWrapper, openLibrary, handleItemSelect, handleHeaderRenameCurrent,
+    getTakenAudioLessonNames, handleNewLessonWrapper, openLibrary, handleItemSelect,
+    handleHeaderRenameCurrent, handleHeaderSuggestRenameCurrent, isSuggestingName,
   } = useLessonNavigation({
     selectedItem, selectedItemRef, setSelectedItem, lessonsList, lessonsListEffective,
     recentLessonIds, isListLoading, effectiveFolders, scrollContainerRef,
@@ -341,6 +342,8 @@ export default function NodaApp() {
               headerItemMenuOpen={headerItemMenuOpen}
               setHeaderItemMenuOpen={setHeaderItemMenuOpen}
               onRenameCurrent={handleHeaderRenameCurrent}
+              onSuggestRenameCurrent={() => void handleHeaderSuggestRenameCurrent()}
+              isSuggestingName={isSuggestingName}
               transcript={transcript}
               modeProgress={
                 appMode === 'listen' || transcript.length === 0
@@ -388,6 +391,7 @@ export default function NodaApp() {
                 onRestoreItem: handleRestoreItem,
                 onDeleteForever: setLessonToDelete,
                 onDeleteForeverMany: handleDeleteForeverMany,
+                onNotify: (message, type) => setToast({ message, type }),
               }}
               onCloseUploadModal={closeUploadModal}
               onLessonCreated={handleLessonCreated}

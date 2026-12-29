@@ -16,6 +16,7 @@ import {
   WORD_SET_FUNCTION_NAME,
   WORD_USE_FUNCTION_NAME,
   WRITE_CHECK_FUNCTION_NAME,
+  SUGGEST_LESSON_NAMES_FUNCTION_NAME,
 } from '@/constants';
 import { DB_ID } from '@/lib/firebase-db-id';
 
@@ -36,6 +37,7 @@ describe('client <-> Cloud Functions parity', () => {
       WRITE_CHECK_FUNCTION_NAME,
       WORD_SET_FUNCTION_NAME,
       WORD_USE_FUNCTION_NAME,
+      SUGGEST_LESSON_NAMES_FUNCTION_NAME,
     ];
     for (const name of names) {
       expect(indexSrc).toMatch(new RegExp(`export\\s*\\{\\s*${name}\\s*\\}`));
