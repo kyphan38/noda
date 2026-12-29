@@ -41,6 +41,7 @@ const BLOCKS: Block[] = [
     title: 'Library',
     lines: [
       'Listen shows all your lessons and how long each one is. Search finds them by name.',
+      'Filter by progress (not started, in progress, need dictation, need shadowing, done) or length, and sort by Name, Newest, Recent, Shortest, Longest or Progress.',
       'Make folders with New, then New folder. On a computer, drag lessons into them.',
       'More, on a lesson or a folder, has Rename and Delete. On a lesson, More also has Suggest name to propose a title from its subtitles or audio.',
       'Rename, next to Library, opens a list to rename several lessons at once (generic names are picked first).',

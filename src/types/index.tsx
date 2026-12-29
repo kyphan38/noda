@@ -38,6 +38,8 @@ export type LessonSummary = {
   folderId?: string | null;
   /** Sidebar ordering key within a container (client-side ordering). */
   sortKey?: number;
+  createdAt?: number;
+  lastAccessed?: number;
   trashedAt?: number;
 };
 
@@ -70,6 +72,8 @@ export interface LessonItem {
   source?: LessonSource;
   folderId?: string | null;
   sortKey?: number;
+  createdAt?: number;
+  lastAccessed?: number;
   type: 'lesson';
 }
 

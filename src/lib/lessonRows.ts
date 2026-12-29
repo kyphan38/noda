@@ -38,6 +38,8 @@ export interface LessonRow {
   hasMedia: boolean;
   mediaType: 'audio' | 'video';
   source: LessonSource;
+  createdAt?: number;
+  lastAccessed?: number;
   trashedAt?: number;
 }
 
@@ -54,6 +56,8 @@ export const LESSON_ROW_COMPARE_KEYS = [
   'isTrashed',
   'hasMedia',
   'mediaType',
+  'createdAt',
+  'lastAccessed',
   'trashedAt',
 ] as const;
 
@@ -89,6 +93,8 @@ export function mapLessonsToRows(lessons: LessonRecord[]): LessonRow[] {
     hasMedia: !!(l.mediaUrl || l.mediaPath || l.mediaFile || l.youtubeVideoId),
     mediaType: l.mediaType ?? 'audio',
     source: l.source ?? 'upload',
+    createdAt: l.createdAt,
+    lastAccessed: l.lastAccessed,
     trashedAt: l.trashedAt,
   }));
   rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));

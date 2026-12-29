@@ -9,13 +9,23 @@ import { Focus, Heading, PageHead } from '@/components/ui/heading';
 import { Menu, MenuItem } from '@/components/ui/menu';
 import { Row, RowList, RowText } from '@/components/ui/row';
 import type { UseFoldersResult } from '@/hooks/useFolders';
+import { useKept } from '@/hooks/useKept';
 import { foldersOnPath } from '@/lib/folder-tree';
+import {
+  filterAndSortLessons,
+  isLibraryFiltered,
+  type LibraryLengthFilter,
+  type LibrarySort,
+  type LibraryStatusFilter,
+} from '@/lib/libraryFilter';
 import { lessonProgressText, lessonRowText } from '@/lib/lessonRows';
 import { suggestNamesForLessonIds } from '@/lib/suggestLessonNames';
 import { userMessage } from '@/shared/errors/networkError';
 import type { ExpandedSections, LessonItem, LessonSummary, SidebarFolder } from '@/types';
 import { FolderTree } from './FolderTree';
+import { LessonCard } from './LessonCard';
 import { LibraryAddMenu } from './LibraryAddMenu';
+import { LibraryControls } from './LibraryControls';
 import { RenameLessonsModal } from './RenameLessonsModal';
 
 export interface LibraryViewProps {
@@ -46,6 +56,9 @@ let lastScroll = 0;
 /** The Listen page: go on with a lesson, or find one in your folders. */
 function LibraryViewImpl(p: LibraryViewProps) {
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<LibraryStatusFilter>('all');
+  const [length, setLength] = useState<LibraryLengthFilter>('all');
+  const [sort, setSort] = useKept<LibrarySort>('listen.sort', 'name');
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -68,12 +81,14 @@ function LibraryViewImpl(p: LibraryViewProps) {
   );
 
   const term = search.trim().toLowerCase();
+  const query = useMemo(() => ({ search, status, length, sort }), [search, status, length, sort]);
+  const filtered = isLibraryFiltered(query);
   const activeLessons = useMemo(() => p.lessons.filter((l) => !l.isTrashed), [p.lessons]);
   const lessons = useMemo(() => activeLessons.map((l): LessonItem => ({ ...l, language: 'en', type: 'lesson' })), [activeLessons]);
   const trashed = useMemo(() => p.lessons.filter((l) => l.isTrashed), [p.lessons]);
-  const found = useMemo(() => (term ? lessons.filter((l) => l.name.toLowerCase().includes(term)) : lessons), [lessons, term]);
-  // While searching, only folders with a hit are shown, and they are open.
-  const forcedOpen = useMemo(() => (term ? foldersOnPath(found.map((l) => l.folderId), p.folders) : undefined), [term, found, p.folders]);
+  const found = useMemo(() => filterAndSortLessons(lessons, query), [lessons, query]);
+  // While searching or filtering, only folders with a hit are shown, and they are open.
+  const forcedOpen = useMemo(() => (filtered ? foldersOnPath(found.map((l) => l.folderId), p.folders) : undefined), [filtered, found, p.folders]);
   const shownFolders = useMemo(() => (forcedOpen ? p.folders.filter((f) => forcedOpen.has(f.id)) : p.folders), [forcedOpen, p.folders]);
 
   const ready = !p.isListLoading;
@@ -134,14 +149,30 @@ function LibraryViewImpl(p: LibraryViewProps) {
                 )}
               </div>
               {lessons.length > 0 && (
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search lessons"
-                  aria-label="Search lessons"
-                  className="h-11 w-full rounded-lg border border-gray-800 bg-transparent px-3 text-[15px] text-gray-100 outline-none placeholder:text-gray-500 focus:border-gray-500"
-                />
+                <>
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search lessons"
+                    aria-label="Search lessons"
+                    className="h-11 w-full rounded-lg border border-gray-800 bg-transparent px-3 text-[15px] text-gray-100 outline-none placeholder:text-gray-500 focus:border-gray-500"
+                  />
+                  <LibraryControls
+                    status={status}
+                    length={length}
+                    sort={sort}
+                    shownCount={found.length}
+                    totalCount={lessons.length}
+                    onStatusChange={setStatus}
+                    onLengthChange={setLength}
+                    onSortChange={setSort}
+                    onClearFilters={() => {
+                      setStatus('all');
+                      setLength('all');
+                    }}
+                  />
+                </>
               )}
               {creatingFolder && (
                 <InlineCreateInput
@@ -156,15 +187,15 @@ function LibraryViewImpl(p: LibraryViewProps) {
                   <LessonCardSkeleton />
                   <LessonCardSkeleton />
                 </div>
-              ) : term && found.length === 0 ? (
-                <p className="text-sm text-gray-400">No lesson with that name.</p>
-              ) : (
+              ) : filtered && found.length === 0 ? (
+                <p className="text-sm text-gray-400">No matching lessons.</p>
+              ) : sort === 'name' ? (
                 <FolderTree
                   items={found}
                   folders={shownFolders}
                   expandedSections={p.expandedSections}
                   forcedExpandedFolderIds={forcedOpen}
-                  disableCaps={!!term}
+                  disableCaps={filtered}
                   onToggleSection={p.onToggleSection}
                   onItemSelect={p.onSelectLesson}
                   onTrashItem={p.onTrashItem}
@@ -179,6 +210,21 @@ function LibraryViewImpl(p: LibraryViewProps) {
                   onMoveItem={moveItem}
                   onMoveFolder={moveFolder}
                 />
+              ) : (
+                <div className="-mx-2 border-t border-gray-800">
+                  {found.map((lesson) => (
+                    <LessonCard
+                      key={lesson.id}
+                      lesson={lesson}
+                      onItemSelect={p.onSelectLesson}
+                      onTrashItem={p.onTrashItem}
+                      onRenameLesson={p.onRenameLesson}
+                      onSuggestLessonName={handleSuggestLessonName}
+                      activeMenu={activeMenu}
+                      setActiveMenu={setActiveMenu}
+                    />
+                  ))}
+                </div>
               )}
             </section>
           )}
