@@ -177,6 +177,8 @@ const BLOCKS: Block[] = [
       'Under it are Mistakes, Words and Progress. Mistakes: your speaking and writing mistakes by type, and the dictation lines you wrote wrong most often, by lesson. Show all or only one kind.',
       'Tap a dictation line to hear it and write it again. Control plays it again. Right, and it waits for its next review day. A YouTube line plays in a small video, without captions.',
       'Progress: your speaking-check score by day, the sound habits that keep going wrong (for example elision · /t/), the words said wrong most, and this week\'s talks (minutes, words per minute).',
+      'Under it are the last 12 weeks, one point a week. Talk mistakes per 100 words counts wrong grammar, wrong words and word-for-word Vietnamese, not English that is only less natural. A talk answer shows at most 3 fixes, so the real number can be higher. Weeks with under 100 words have no point.',
+      'Dictation right first time shows after 3 weeks with at least 10 new lines each; Gaps have their own chart. Both count from December 29, 2026.',
       'Inside a speaking check, a chart shows the scores of that lesson.',
     ],
   },
