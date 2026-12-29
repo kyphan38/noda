@@ -20,6 +20,8 @@ const WEAK = new Set(
   ).split(' '),
 );
 
+export const isWeakWord = (word: string): boolean => WEAK.has(word);
+
 /** A word you got wrong in this many tries (wrong letters or a hint; once per line per visit) is hidden too. */
 export const PERSONAL_MIN_MISSES = 2;
 

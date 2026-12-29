@@ -2,10 +2,12 @@
 
 import React from 'react';
 import { SHADOWING_PREFETCH_COUNT } from '@/constants';
-import { NOTE_LABEL, TONE_ARROW, isRenderableAnalysis, noteBadgeClass } from '@/lib/shadowingChunks';
-import type { ShadowingChunk, ShadowingNote, ShadowingPatternAnalysis } from '@/types';
+import type { KnownSounds } from '@/lib/known-sounds';
+import { TONE_ARROW, isRenderableAnalysis } from '@/lib/shadowingChunks';
+import type { ShadowingChunk, ShadowingPatternAnalysis } from '@/types';
 import type { ShadowingPatternStatus } from '@/hooks/useShadowingPatternAnalysis';
 import { Button } from '@/components/ui/button';
+import { ShadowingNotes } from '@/components/ShadowingNotes';
 
 interface ShadowingPatternPanelProps {
   status: ShadowingPatternStatus;
@@ -21,6 +23,9 @@ interface ShadowingPatternPanelProps {
   /** Auto-analyze gave up after failures in a row. */
   autoStopped: boolean;
   onAutoAnalyzeChange: (on: boolean) => void;
+  /** Sounds marked "Got it", folded away. */
+  known: KnownSounds;
+  onSetKnown: (key: string, on: boolean) => void;
 }
 
 // One signal per meaning: CAPS (in `display`) marks the stressed syllable, so strong words
@@ -66,39 +71,6 @@ function Chunk({ chunk }: { chunk: ShadowingChunk }) {
   );
 }
 
-function NoteRow({ note }: { note: ShadowingNote }) {
-  const hasExample = !!note.text;
-  return (
-    <div className="flex items-start gap-2">
-      <span
-        className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] whitespace-nowrap ${noteBadgeClass(
-          note.type
-        )}`}
-      >
-        {NOTE_LABEL[note.type] ?? note.type}
-      </span>
-      <div className="min-w-0 flex-1">
-        {/* Emphasis goes on `sounds` - the form to imitate - not on the written words. */}
-        {hasExample && (
-          <div className="text-sm leading-snug text-gray-400">
-            <span>{note.text}</span>
-            {note.via && (
-              <>
-                <span className="text-gray-600"> → </span>
-                <span className="text-gray-500">{note.via}</span>
-              </>
-            )}
-            {note.sounds && <span className="text-gray-600"> → </span>}
-            {note.sounds && <span className="font-medium text-gray-100">“{note.sounds}”</span>}
-            {note.ipa && <span className="ml-1 font-mono text-[11px] text-gray-500">{note.ipa}</span>}
-          </div>
-        )}
-        <div className="text-[13px] leading-snug text-gray-400">{note.why}</div>
-      </div>
-    </div>
-  );
-}
-
 /**
  * Shadowing pattern explanation (v2 - one annotated line, no tabs).
  *
@@ -122,6 +94,8 @@ export function ShadowingPatternPanel({
   autoAnalyze,
   autoStopped,
   onAutoAnalyzeChange,
+  known,
+  onSetKnown,
 }: ShadowingPatternPanelProps) {
   // Stop clicks inside the panel from bubbling to the sentence row's onSentenceClick.
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
@@ -281,9 +255,8 @@ export function ShadowingPatternPanel({
           // No scrollbar: the list is short. The bottom fade says "more below" instead, and the
           // extra bottom padding lets the last note scroll clear of the fade.
           <div className="scroll-none flex flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden overscroll-x-none border-t border-gray-800 px-1 pt-2.5 pb-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]">
-            {analysis.notes.map((note, i) => (
-              <NoteRow key={i} note={note} />
-            ))}
+            {/* A key per line, so an opened fold closes on the next line. */}
+            <ShadowingNotes key={sentenceText} notes={analysis.notes} known={known} onSetKnown={onSetKnown} />
           </div>
         )}
 

@@ -1,5 +1,6 @@
 // noda - What to show when a lesson's dictation or shadowing is done. Pure.
 import type { DictationRun } from '@/lib/dictation-run';
+import { isKnown, type KnownSounds } from '@/lib/known-sounds';
 import { normalizeDictationTarget } from '@/lib/utils';
 import type { Sentence, ShadowingNote } from '@/types';
 
@@ -79,18 +80,19 @@ export type MainSound = { text: string; sounds: string; sentenceId: number; line
 
 /**
  * The sounds to remember from a lesson's saved Sounds notes: those heard in most lines first,
- * then the first note of each line, so they do not all come from line one.
+ * then the first note of each line, so they do not all come from line one. Known sounds are left out.
  */
 export function mainSounds(
   analyzed: readonly { sentenceId: number; sourceText: string; notes: readonly ShadowingNote[] }[],
-  transcript: readonly Sentence[]
+  transcript: readonly Sentence[],
+  known: KnownSounds = {}
 ): MainSound[] {
   const found = new Map<string, MainSound & { times: number; rank: number }>();
   transcript.forEach((sentence, i) => {
     // Notes made for another text (the transcript was edited) no longer fit the line.
     const doc = analyzed.find((d) => d.sentenceId === sentence.id && d.sourceText === sentence.text);
     const seen = new Set<string>();
-    doc?.notes.filter((n) => n.type !== 'rhythm' && n.text && n.sounds).forEach((n, rank) => {
+    doc?.notes.filter((n) => n.type !== 'rhythm' && n.text && n.sounds && !isKnown(known, n)).forEach((n, rank) => {
       const key = `${n.text} ${n.sounds}`.toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);

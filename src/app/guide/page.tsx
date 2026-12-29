@@ -90,6 +90,7 @@ const BLOCKS: Block[] = [
       'H hides the captions so you only listen.',
       'Double click a word (or tap it twice) to see its IPA and meaning.',
       'Sounds (the sound-wave icon on the player) shows how a line sounds: stressed syllables, linked words, pauses. Auto analyzes the next lines too.',
+      'Got it folds a sound you know into one line, in every lesson. For a small word like to (tuh), it covers that word everywhere; other sounds, like wanna, only the same words. Tap the line to see them, and Show again to take one back. A known sound also returns by itself after you miss it in two speaking checks in a row.',
       'The speaking check splits the lesson into short parts. Record each one to get a score, the words that went wrong and the top fixes.',
     ],
   },

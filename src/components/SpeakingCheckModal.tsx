@@ -6,7 +6,7 @@ import { ModalShell } from '@/components/ModalShell';
 import { SegmentBody } from '@/components/SpeakingCheckSegment';
 import { Button } from '@/components/ui/button';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
-import { listSpeakingAttemptsFirestore } from '@/lib/db';
+import { listSpeakingAttemptsFirestore, recordSoundChecks } from '@/lib/db';
 import { attemptScores } from '@/lib/speaking-stats';
 import { ScoreChart } from '@/components/ScoreChart';
 import type { ShadowingMediaSource } from '@/lib/shadowingAnalysis';
@@ -118,6 +118,8 @@ export function SpeakingCheckModal({ lessonId, transcript, media, onClose }: Spe
       lastBlob.current = null;
       setKeptFor(null);
       if (mountedRef.current) setAttempts((prev) => [...prev, attempt]);
+      // Also when the box was closed meanwhile. The score is saved either way, so this never fails the check.
+      recordSoundChecks(attempt.checks).catch((e) => console.warn('[known-sounds] count failed', e));
     } catch (e) {
       if (mountedRef.current) {
         setCheckError(errorMessage(e));

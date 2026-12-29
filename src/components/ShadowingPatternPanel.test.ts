@@ -38,6 +38,8 @@ function baseProps() {
     autoAnalyze: false,
     autoStopped: false,
     onAutoAnalyzeChange: vi.fn(),
+    known: {},
+    onSetKnown: vi.fn(),
   };
 }
 
@@ -89,5 +91,25 @@ describe('ShadowingPatternPanel', () => {
     expect(screen.getByText('Could not read the analysis result.')).not.toBeNull();
     fireEvent.click(screen.getByRole('switch'));
     expect(props.onAutoAnalyzeChange).toHaveBeenCalledWith(true);
+  });
+
+  it('folds a known sound into one line, and can show it again', () => {
+    const props = { ...baseProps(), status: 'ready' as const, analysis: sampleAnalysis };
+    const { rerender } = render(createElement(ShadowingPatternPanel, props));
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    const key = props.onSetKnown.mock.calls[0][0] as string;
+    expect(props.onSetKnown).toHaveBeenCalledWith(key, true);
+
+    rerender(createElement(ShadowingPatternPanel, { ...props, known: { [key]: 0 } }));
+    expect(screen.queryByText(/Blend the weak vowel/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '1 known sound' }));
+    expect(screen.getByText(/Blend the weak vowel/)).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show again' }));
+    expect(props.onSetKnown).toHaveBeenLastCalledWith(key, false);
+
+    // Shown again, then marked again: it folds, the list does not stay open.
+    rerender(createElement(ShadowingPatternPanel, props));
+    rerender(createElement(ShadowingPatternPanel, { ...props, known: { [key]: 0 } }));
+    expect(screen.queryByText(/Blend the weak vowel/)).toBeNull();
   });
 });

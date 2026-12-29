@@ -66,6 +66,11 @@ describe('mainSounds', () => {
     expect(got.map((s) => s.line)).toEqual([1, 1, 2, 3, 4]);
   });
 
+  it('leaves out known sounds, so the next ones fit', () => {
+    const docs = [doc(1, [note('to work', 'tuh-WERK'), note('want to', 'WAH-nuh')])];
+    expect(mainSounds(docs, transcript, { 'weak:to': 0 }).map((s) => s.text)).toEqual(['want to']);
+  });
+
   it('skips rhythm, notes without a sound, and notes made for another text', () => {
     const docs = [doc(1, [note('', '', 'rhythm'), note('x', '')]), doc(2, [note('y', 's')], 'old text')];
     expect(mainSounds(docs, transcript)).toEqual([]);

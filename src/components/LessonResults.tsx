@@ -5,6 +5,7 @@ import { ModalShell } from '@/components/ModalShell';
 import { Button } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { Row, RowList, RowNote, RowText } from '@/components/ui/row';
+import { useKnownSounds } from '@/hooks/useKnownSounds';
 import type { ResultsBox } from '@/hooks/useLessonResults';
 import { listShadowingAnalysesFirestore } from '@/lib/db';
 import { dictationResult, mainSounds, type MainSound } from '@/lib/lesson-results';
@@ -71,23 +72,25 @@ function DictationResults({ run, transcript, goTo }: { run: ResultsBox['run']; t
 }
 
 function ShadowingResults({ lessonId, transcript, goTo, onClose }: { lessonId: string; transcript: Sentence[]; goTo: (id: number) => void; onClose: () => void }) {
-  const [sounds, setSounds] = useState<MainSound[] | null>(null);
+  const [analyzed, setAnalyzed] = useState<Parameters<typeof mainSounds>[0] | null>(null);
+  const { known } = useKnownSounds();
+  const sounds = useMemo<MainSound[] | null>(() => (analyzed?.length === 0 ? [] : analyzed && known && mainSounds(analyzed, transcript, known)), [analyzed, known, transcript]);
   const openSpeaking = useSyncExternalStore(speakingOpenerStore.subscribe, speakingOpenerStore.get, () => null);
 
   useEffect(() => {
     let alive = true;
     listShadowingAnalysesFirestore(lessonId)
       .then((docs) => {
-        if (alive) setSounds(mainSounds(docs.map((d) => ({ sentenceId: d.sentenceId, sourceText: d.sourceText, notes: d.analysis?.notes ?? [] })), transcript));
+        if (alive) setAnalyzed(docs.map((d) => ({ sentenceId: d.sentenceId, sourceText: d.sourceText, notes: d.analysis?.notes ?? [] })));
       })
       // Offline or signed out: the speaking check below is still useful.
       .catch(() => {
-        if (alive) setSounds([]);
+        if (alive) setAnalyzed([]);
       });
     return () => {
       alive = false;
     };
-  }, [lessonId, transcript]);
+  }, [lessonId]);
 
   return (
     <div className="space-y-5" data-shadowing-results>

@@ -49,6 +49,10 @@ service cloud.firestore {
     match /users/{userId}/stats/missedWords {
       allow read, write: if isOwner(userId);
     }
+    // Sounds marked "Got it", folded away in the Sounds panel.
+    match /users/{userId}/stats/knownSounds {
+      allow read, write: if isOwner(userId);
+    }
     // Word cards: written by defineWord only; read to build a lesson's Talk topic.
     match /users/{userId}/words/{wordId} {
       allow read: if isOwner(userId);

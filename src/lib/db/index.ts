@@ -16,6 +16,7 @@ export * from './talk';
 export * from './words';
 export * from './vocab';
 export * from './missed-words';
+export * from './known-sounds';
 export * from './bgm';
 export * from './translations';
 export * from './days';

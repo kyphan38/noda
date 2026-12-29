@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ShadowingPatternPanel } from './ShadowingPatternPanel';
+import { useKnownSounds } from '@/hooks/useKnownSounds';
 import type { ShadowingEntry } from '@/hooks/useShadowingPatternManager';
 
 interface ShadowingPatternDockProps {
@@ -32,6 +33,7 @@ export function ShadowingPatternDock({
   autoStopped,
   onAutoAnalyzeChange,
 }: ShadowingPatternDockProps) {
+  const { known, setSoundKnown } = useKnownSounds();
   return (
     <div className={`rise overflow-hidden ${isMobile ? 'flex min-h-0 flex-col p-2.5' : 'h-full rounded-xl border border-gray-800 bg-gray-900 p-2.5'}`}>
       <ShadowingPatternPanel
@@ -44,6 +46,8 @@ export function ShadowingPatternDock({
         autoAnalyze={autoAnalyze}
         autoStopped={autoStopped}
         onAutoAnalyzeChange={onAutoAnalyzeChange}
+        known={known ?? {}}
+        onSetKnown={setSoundKnown}
       />
     </div>
   );
