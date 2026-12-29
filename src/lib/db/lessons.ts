@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { getFirebaseFirestore } from '@/lib/auth/firebase-client';
 import { type AppMode } from '@/types';
+import type { DictationRun } from '@/lib/dictation-run';
 import { countDone, mergeLesson, splitLesson } from '@/lib/lessonLayout';
 import { lessonDurationSec } from '@/lib/lessonRows';
 import { parseTranscript } from '@/lib/utils';
@@ -140,7 +141,7 @@ export const deleteLessonFirestore = async (id: string): Promise<void> => {
 export const updateLessonProgressFirestore = async (
   id: string,
   completedSentences: Record<number, boolean>,
-  options?: { dictationInputs?: Record<number, string> }
+  options?: { dictationInputs?: Record<number, string>; dictationRun?: DictationRun }
 ): Promise<void> => {
   const uid = getCurrentUidOrThrow();
   const batch = writeBatch(getFirebaseFirestore());
@@ -149,6 +150,10 @@ export const updateLessonProgressFirestore = async (
   if (options?.dictationInputs !== undefined) {
     content.dictationInputs = options.dictationInputs;
     fields.push('dictationInputs');
+  }
+  if (options?.dictationRun !== undefined) {
+    content.dictationRun = options.dictationRun;
+    fields.push('dictationRun');
   }
   // mergeFields replaces these maps whole, so cleared sentences really go away.
   batch.set(getLessonContentDocRef(uid, id), content, { mergeFields: fields });

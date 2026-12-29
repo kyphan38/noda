@@ -89,6 +89,7 @@ export const fromFirestoreLessonRecord = (
     transcriptText: data.transcriptText ?? '',
     completedSentences: data.completedSentences ?? {},
     dictationInputs: data.dictationInputs ?? {},
+    dictationRun: data.dictationRun,
     progress: data.progress ?? {},
     lastMode: data.lastMode,
     totalSentences: data.totalSentences ?? 0,

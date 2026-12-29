@@ -3,6 +3,8 @@
 import type React from 'react';
 import { useCallback, useEffect, type MutableRefObject, type RefObject } from 'react';
 import { endSlowNow, playRangeStore } from '@/lib/lesson-session';
+import { resetRun, type DictationRun } from '@/lib/dictation-run';
+import { countDone } from '@/lib/lessonLayout';
 import { isLineByLine, practiceWayStore } from '@/lib/practice-way';
 import type { AppToast } from '@/components/AppModals';
 import type { AppMode, CompletedSentences, DictationInputs, LessonItem, Sentence } from '@/types';
@@ -27,6 +29,7 @@ interface UseLessonPlaybackActionsOptions {
   isLoopDelayingRef: MutableRefObject<boolean>;
   completedSentencesRef: MutableRefObject<CompletedSentences>;
   dictationInputsRef: RefObject<DictationInputs>;
+  dictationRunRef: MutableRefObject<DictationRun>;
   shadowingCompletedRef: MutableRefObject<CompletedSentences>;
   setCurrentTime: (t: number) => void;
   setIsPlaying: (v: boolean) => void;
@@ -60,6 +63,7 @@ export function useLessonPlaybackActions({
   isLoopDelayingRef,
   completedSentencesRef,
   dictationInputsRef,
+  dictationRunRef,
   shadowingCompletedRef,
   setCurrentTime,
   setIsPlaying,
@@ -256,6 +260,8 @@ export function useLessonPlaybackActions({
 
     const beforeCompleted = completedSentencesRef.current;
     const beforeInputs = dictationInputsRef.current;
+    const beforeRun = dictationRunRef.current;
+    dictationRunRef.current = resetRun(beforeRun, countDone(beforeCompleted) > 0);
     setDictationInputs({});
     setCompletedSentences({});
     completedSentencesRef.current = {};
@@ -270,6 +276,7 @@ export function useLessonPlaybackActions({
           setCompletedSentences(beforeCompleted);
           completedSentencesRef.current = beforeCompleted;
           setDictationInputs(beforeInputs);
+          dictationRunRef.current = beforeRun;
         },
       },
     });
@@ -277,6 +284,7 @@ export function useLessonPlaybackActions({
     appMode,
     completedSentencesRef,
     dictationInputsRef,
+    dictationRunRef,
     selectedItemRef,
     setCompletedSentences,
     setDictationInputs,

@@ -4,7 +4,10 @@
 
 import React, { useCallback, useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { normalizeDictationTarget, alignDictationInput } from '@/lib/utils';
-import { newWrongLetters, SLOW_AFTER_MISSES, SLOW_FACTOR, wordAtLetter, wrongWordsInChange } from '@/lib/dictation-misses';
+import { newMiss, SLOW_AFTER_MISSES, SLOW_FACTOR, wordAtLetter, wrongAttempt } from '@/lib/dictation-misses';
+import { addRunAttempt, addRunMiss, finishRunLine, keepOldLine, type DictationRun } from '@/lib/dictation-run';
+import { practiceWayStore } from '@/lib/practice-way';
+import { countDictationLine } from '@/lib/db/days';
 import { recordMiss } from '@/lib/db/misses';
 import { recordMissedWords } from '@/lib/db/missed-words';
 import { currentLessonStore, setSlowEnd, slowSentenceStore } from '@/lib/lesson-session';
@@ -23,6 +26,7 @@ export function useDictationHandlers({
   completedSentencesRef,
   dictationInputsRef,
   dictationReplayOnceRef,
+  dictationRunRef,
   isLoopDelayingRef,
   lastScrolledIndexRef,
   loopTimeoutRef,
@@ -41,6 +45,7 @@ export function useDictationHandlers({
   completedSentencesRef: LessonLogic['completedSentencesRef'];
   dictationInputsRef: RefObject<LessonLogic['dictationInputs']>;
   dictationReplayOnceRef: MutableRefObject<{ sentenceId: number; end: number } | null>;
+  dictationRunRef: MutableRefObject<DictationRun>;
   isLoopDelayingRef: MediaPlayer['isLoopDelayingRef'];
   lastScrolledIndexRef: MutableRefObject<number>;
   loopTimeoutRef: MediaPlayer['loopTimeoutRef'];
@@ -59,11 +64,11 @@ export function useDictationHandlers({
   // Words already counted for a line this visit ("lessonId:sentenceId:word"), so a word
   // counts once per try, not once per wrong letter.
   const missedWordsRef = useRef(new Set<string>());
-  const addMissedWords = useCallback((sentence: Sentence, words: string[]) => {
-    const prefix = `${currentLessonStore.get()?.id ?? ''}:${sentence.id}:`;
-    const fresh = words.filter((w) => !missedWordsRef.current.has(prefix + w));
-    fresh.forEach((w) => missedWordsRef.current.add(prefix + w));
-    recordMissedWords(fresh);
+  const addMissedWord = useCallback((sentence: Sentence, word: string) => {
+    const key = `${currentLessonStore.get()?.id ?? ''}:${sentence.id}:${word}`;
+    if (missedWordsRef.current.has(key)) return;
+    missedWordsRef.current.add(key);
+    recordMissedWords([word]);
   }, []);
   // The speed chosen before a hard sentence slowed down.
   const baseRateRef = useRef<number | null>(null);
@@ -85,12 +90,14 @@ export function useDictationHandlers({
     };
   }, [endSlow]);
 
-  const addMiss = useCallback((sentence: Sentence, n: number) => {
-    if (n <= 0) return;
+  /** One mistake or hint, for the line and for its word. */
+  const addMiss = useCallback((sentence: Sentence, word: string) => {
     const lesson = currentLessonStore.get();
-    if (lesson) recordMiss(lesson, sentence, n);
+    if (lesson) recordMiss(lesson, sentence, 1);
+    addMissedWord(sentence, word);
+    dictationRunRef.current = addRunMiss(dictationRunRef.current, sentence.id, word);
     const key = `${lesson?.id ?? ''}:${sentence.id}`;
-    const total = (missCountRef.current.get(key) ?? 0) + n;
+    const total = (missCountRef.current.get(key) ?? 0) + 1;
     missCountRef.current.set(key, total);
     const media = mediaRef.current;
     if (total >= SLOW_AFTER_MISSES && slowSentenceStore.get() !== sentence.id && media) {
@@ -99,7 +106,7 @@ export function useDictationHandlers({
       media.playbackRate = Math.round(media.playbackRate * SLOW_FACTOR * 100) / 100;
       slowSentenceStore.set(sentence.id);
     }
-  }, [mediaRef, endSlow]);
+  }, [mediaRef, endSlow, addMissedWord, dictationRunRef]);
 
   const handleSentenceClick = useCallback((sentence: Sentence) => {
     if (slowSentenceStore.get() !== null && slowSentenceStore.get() !== sentence.id) endSlow();
@@ -150,8 +157,10 @@ export function useDictationHandlers({
     const aligned = alignDictationInput(val, targetNorm);
     if (!opts?.silent) {
       const prev = dictationInputsRef.current[sentence.id] || '';
-      addMiss(sentence, newWrongLetters(prev, aligned, targetNorm));
-      addMissedWords(sentence, wrongWordsInChange(prev, aligned, targetNorm));
+      const missed = newMiss(prev, aligned, targetNorm);
+      if (missed) addMiss(sentence, missed);
+      const wrong = wrongAttempt(aligned, targetNorm);
+      if (wrong) dictationRunRef.current = addRunAttempt(dictationRunRef.current, sentence.id, wrong.word, wrong.typed);
     }
     setDictationInputs((prev) => ({ ...prev, [sentence.id]: aligned }));
 
@@ -163,6 +172,12 @@ export function useDictationHandlers({
       inputLetters.length === targetLetters.length &&
       inputLetters === targetLetters
     ) {
+      const before = dictationRunRef.current;
+      const gaps = practiceWayStore.get('dictation') === 'gaps';
+      const run = finishRunLine(before, sentence.id, gaps);
+      dictationRunRef.current = run;
+      // Only new lines show progress: one done before is known by heart.
+      if (run !== before && !run.again) countDictationLine(gaps, run.lines[sentence.id].n === 0);
       setCompletedSentences((prev) => {
         const next = { ...prev, [sentence.id]: true };
         completedSentencesRef.current = next;
@@ -180,7 +195,7 @@ export function useDictationHandlers({
         lastScrolledIndexRef.current = idx;
       }
     }
-  }, [setDictationInputs, setCompletedSentences, completedSentencesRef, loopTimeoutRef, isLoopDelayingRef, transcriptRef, scrollContainerRef, lastScrolledIndexRef, addMiss, addMissedWords, dictationInputsRef]);
+  }, [setDictationInputs, setCompletedSentences, completedSentencesRef, loopTimeoutRef, isLoopDelayingRef, transcriptRef, scrollContainerRef, lastScrolledIndexRef, addMiss, dictationInputsRef, dictationRunRef]);
 
   const handleDictationKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, sentence: Sentence) => {
     if (e.key === 'Enter') {
@@ -233,9 +248,8 @@ export function useDictationHandlers({
       while (li < curLetters.length && li < tLetters.length && curLetters[li] === tLetters[li]) li++;
       if (li >= tLetters.length) return;
       // A hint counts as a miss, for the line and for its word.
-      addMiss(sentence, 1);
       const hinted = wordAtLetter(t, li);
-      if (hinted) addMissedWords(sentence, [hinted]);
+      if (hinted) addMiss(sentence, hinted);
       handleDictationChange(sentence, tLetters.slice(0, li + 1));
     } else if (e.key === 'Control') {
       e.preventDefault();
@@ -254,12 +268,13 @@ export function useDictationHandlers({
         mediaRef.current.play().catch(() => {});
       }
     }
-  }, [activeSentenceRef, completedSentencesRef, transcriptRef, dictationInputsRef, mediaRef, setCurrentTime, setIsPlaying, lastScrolledIndexRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, handleDictationChange, sentencePlayCountRef, userSeekTargetRef, addMiss, addMissedWords, endSlow]);
+  }, [activeSentenceRef, completedSentencesRef, transcriptRef, dictationInputsRef, mediaRef, setCurrentTime, setIsPlaying, lastScrolledIndexRef, loopTimeoutRef, isLoopDelayingRef, dictationReplayOnceRef, handleDictationChange, sentencePlayCountRef, userSeekTargetRef, addMiss, endSlow]);
 
   const handleDictationRetry = useCallback((sentence: Sentence) => {
     const key = `${currentLessonStore.get()?.id ?? ''}:${sentence.id}`;
     missCountRef.current.delete(key);
     if (slowSentenceStore.get() === sentence.id) endSlow();
+    if (completedSentencesRef.current[sentence.id]) dictationRunRef.current = keepOldLine(dictationRunRef.current, sentence.id);
 
     setCompletedSentences((prev) => {
       const next = { ...prev };
@@ -296,6 +311,7 @@ export function useDictationHandlers({
     activeSentenceRef,
     completedSentencesRef,
     dictationReplayOnceRef,
+    dictationRunRef,
     endSlow,
     isLoopDelayingRef,
     lastScrolledIndexRef,

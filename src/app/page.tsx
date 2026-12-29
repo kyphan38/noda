@@ -76,7 +76,7 @@ export default function NodaApp() {
     setLessonName,
     lessonToDelete, setLessonToDelete,
     expandedSections, setExpandedSections,
-    appModeRef, completedSentencesRef, transcript,
+    appModeRef, completedSentencesRef, dictationRunRef, transcript,
     handleLoadLesson, handleNewLesson, handleRenameLesson, handleDeletePermanently,
     handleModeChange: applyLessonAppMode,
   } = useLessonLogic(setMediaFile, setMediaURL);
@@ -113,7 +113,7 @@ export default function NodaApp() {
     mediaRef, transcriptRef, activeSentenceRef, dictationReplayOnceRef,
     userSeekTargetRef, sentencePlayCountRef, lastScrolledIndexRef,
     loopTimeoutRef, isLoopDelayingRef, completedSentencesRef,
-    dictationInputsRef, shadowingCompletedRef, setCurrentTime, setIsPlaying,
+    dictationInputsRef, dictationRunRef, shadowingCompletedRef, setCurrentTime, setIsPlaying,
     handleSeek, togglePlayPause, setCompletedSentences, setDictationInputs,
     setShadowingCompleted, setHeaderItemMenuOpen, setToast,
   });
@@ -234,6 +234,7 @@ export default function NodaApp() {
       completedSentencesRef,
       dictationInputsRef,
       dictationReplayOnceRef,
+      dictationRunRef,
       isLoopDelayingRef,
       lastScrolledIndexRef,
       loopTimeoutRef,

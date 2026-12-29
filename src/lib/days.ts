@@ -3,8 +3,15 @@
 export const SKILLS = ['listen', 'talk', 'write', 'review'] as const;
 export type Skill = (typeof SKILLS)[number];
 
-/** users/{uid}/days/{YYYY-MM-DD}: how many times each skill was practiced. */
-export type DayDoc = Partial<Record<Skill, number>>;
+/** New dictation lines finished that day, and how many were right at the first try. Gaps apart: it is easier. */
+export type LineCount = 'dictLines' | 'dictClean' | 'gapLines' | 'gapClean';
+
+/** The counts one finished line adds to. */
+export const lineCounts = (gaps: boolean, clean: boolean): LineCount[] =>
+  gaps ? (clean ? ['gapLines', 'gapClean'] : ['gapLines']) : clean ? ['dictLines', 'dictClean'] : ['dictLines'];
+
+/** users/{uid}/days/{YYYY-MM-DD}: how many times each skill was practiced, and the line counts. */
+export type DayDoc = Partial<Record<Skill | LineCount, number>>;
 export type Days = Map<string, DayDoc>;
 
 const DAY = 86_400_000;

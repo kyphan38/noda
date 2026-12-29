@@ -12,6 +12,7 @@ import {
   mapLessonsToRows,
   type LessonRow,
 } from '@/lib/lessonRows';
+import { emptyRun, type DictationRun } from '@/lib/dictation-run';
 import { currentLessonStore } from '@/lib/lesson-session';
 import { listenAgainIds } from '@/lib/listen-again';
 import {
@@ -70,6 +71,8 @@ export function useLessonLogic(
   const completedSentencesRef = useRef<Record<number, boolean>>(completedSentences);
   const dictationInputsRef = useRef<Record<number, string>>({});
   const shadowingCompletedRef = useRef<Record<number, boolean>>({});
+  /** Result of this go through the dictation; saved together with the inputs, which change with it. */
+  const dictationRunRef = useRef<DictationRun>(emptyRun());
 
   useEffect(() => {
     appModeRef.current = appMode;
@@ -206,6 +209,7 @@ export function useLessonLogic(
       dictationSaveTimeoutRef.current = null;
       updateLessonProgressFirestore(currentLessonId, completedSentencesRef.current, {
         dictationInputs: dictationInputsRef.current,
+        dictationRun: dictationRunRef.current,
       }).catch((error) => {
         console.error('Failed to persist dictation draft', error);
       });
@@ -259,6 +263,7 @@ export function useLessonLogic(
     if (progressPending) {
       updateLessonProgressFirestore(lessonId, completedSentencesRef.current, {
         dictationInputs: dictationInputsRef.current,
+        dictationRun: dictationRunRef.current,
       }).catch((error) => console.error('Failed to flush lesson progress', error));
     }
     if (shadowingPending) {
@@ -311,6 +316,7 @@ export function useLessonLogic(
         setMediaURL(freshMediaUrl);
 
         setTranscriptText(lesson.transcriptText);
+        dictationRunRef.current = lesson.dictationRun ?? emptyRun();
         setCompletedSentences(lesson.completedSentences || {});
         setShadowingCompleted(lesson.progress?.shadowing?.completed ?? {});
         setLoadedProgress({ lessonId: lesson.id, progress: lesson.progress ?? {}, lastMode: lesson.lastMode });
@@ -354,6 +360,7 @@ export function useLessonLogic(
     setMediaFile(null);
     setMediaURL(null);
     setTranscriptText('');
+    dictationRunRef.current = emptyRun();
     setCompletedSentences({});
     setShadowingCompleted({});
     setLoadedProgress(null);
@@ -423,6 +430,7 @@ export function useLessonLogic(
     setExpandedSections,
     appModeRef,
     completedSentencesRef,
+    dictationRunRef,
     transcript,
     handleLoadLesson,
     bumpLessonLoadGeneration,

@@ -16,6 +16,7 @@ export const LESSON_CONTENT_FIELDS = [
   'transcriptText',
   'completedSentences',
   'dictationInputs',
+  'dictationRun',
   'progress',
   'lastMode',
 ] as const;

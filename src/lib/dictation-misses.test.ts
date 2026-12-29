@@ -1,19 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { newWrongLetters, topMisses, wordAtLetter, wrongWordsInChange, type MissDoc } from './dictation-misses';
+import { newMiss, topMisses, wordAtLetter, wrongAttempt, type MissDoc } from './dictation-misses';
+import { alignDictationInput } from './utils';
 
-describe('newWrongLetters', () => {
+/** Types `text` one letter at a time; returns the words missed, in order. */
+function typeAll(target: string, text: string): string[] {
+  const missed: string[] = [];
+  let prev = '';
+  for (const ch of text) {
+    const next = alignDictationInput(prev + ch, target);
+    const word = newMiss(prev, next, target);
+    if (word) missed.push(word);
+    prev = next;
+  }
+  return missed;
+}
+
+describe('newMiss', () => {
   const target = 'hello world';
-  it('counts wrong letters typed past the old input', () => {
-    expect(newWrongLetters('', 'h', target)).toBe(0);
-    expect(newWrongLetters('h', 'hx', target)).toBe(1);
-    expect(newWrongLetters('he', 'hexxo w', target)).toBe(2);
+  it('names the word where a mistake starts', () => {
+    expect(newMiss('', 'h', target)).toBeNull();
+    expect(newMiss('h', 'hx', target)).toBe('hello');
+    expect(newMiss('he', 'hexxo w', target)).toBe('hello');
+    expect(newMiss('hello ', 'hello x', target)).toBe('world');
+  });
+  it('counts nothing until the mistake is fixed, then counts a new one', () => {
+    expect(newMiss('hx', 'hxllo world', target)).toBeNull();
+    expect(newMiss('h', 'hz', target)).toBe('hello');
   });
   it('counts nothing for deleting or for the same length', () => {
-    expect(newWrongLetters('hex', 'he', target)).toBe(0);
-    expect(newWrongLetters('hex', 'hel', target)).toBe(0);
+    expect(newMiss('hexl', 'hex', target)).toBeNull();
+    expect(newMiss('hex', 'hel', target)).toBeNull();
   });
-  it('ignores spaces', () => {
-    expect(newWrongLetters('hello', 'hello w', target)).toBe(0);
+  it('a letter or a word left out is one miss, on its own word', () => {
+    expect(typeAll('they were supposed to receive it today', 'they were suposed to receive it today')).toEqual(['supposed']);
+    expect(typeAll('i want to go to the store with you', 'i want to go the store with you')).toEqual(['to']);
+  });
+});
+
+describe('wrongAttempt', () => {
+  it('gives the wrong word and what was typed in its place', () => {
+    expect(wrongAttempt('i want ro', 'i want to go')).toEqual({ word: 'to', typed: 'ro' });
+    expect(wrongAttempt('i want ro go', 'i want to go')).toEqual({ word: 'to', typed: 'ro' });
+    expect(wrongAttempt('i want t', 'i want to go')).toBeNull();
   });
 });
 
@@ -30,17 +58,12 @@ describe('topMisses', () => {
   });
 });
 
-describe('wordAtLetter and wrongWordsInChange', () => {
+describe('wordAtLetter', () => {
   const t = 'the cat sat';
   it('finds the word of a letter', () => {
     expect(wordAtLetter(t, 0)).toBe('the');
     expect(wordAtLetter(t, 3)).toBe('cat');
     expect(wordAtLetter(t, 8)).toBe('sat');
     expect(wordAtLetter(t, 9)).toBeNull();
-  });
-  it('lists each word with a new wrong letter once', () => {
-    expect(wrongWordsInChange('the', 'the kxt', t)).toEqual(['cat']);
-    expect(wrongWordsInChange('', 'thx kat s', t)).toEqual(['the', 'cat']);
-    expect(wrongWordsInChange('the cxt', 'the cx', t)).toEqual([]);
   });
 });

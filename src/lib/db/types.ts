@@ -1,5 +1,6 @@
 // Record types stored in Firestore and IndexedDB.
 import { type AppMode, type LessonSource } from '@/types';
+import type { DictationRun } from '@/lib/dictation-run';
 import type { LessonProgressRecord } from '@/lib/progress';
 
 export interface LessonRecord {
@@ -40,6 +41,8 @@ export interface LessonRecord {
   completedSentences: Record<number, boolean>;
   /** Dictation mode drafts (sentence id → input); optional for older documents. */
   dictationInputs?: Record<number, string>;
+  /** Misses and wrong words of this go through the lesson; see lib/dictation-run.ts. */
+  dictationRun?: DictationRun;
   /** Shadowing progress and per-mode resume positions; see lib/progress.ts. */
   progress?: LessonProgressRecord;
   /** Tab the learner used last, where the lesson opens next time. */

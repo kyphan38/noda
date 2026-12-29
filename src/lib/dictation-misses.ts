@@ -6,20 +6,35 @@ export const SLOW_AFTER_MISSES = 2;
 /** Replays of a hard sentence run at this share of the chosen speed. */
 export const SLOW_FACTOR = 0.8;
 
+const letters = (s: string) => s.replace(/ /g, '');
+
+/** Index of the first letter that differs from the target, or -1. Spaces are not letters. */
+function firstWrong(input: string, target: string): number {
+  for (let i = 0; i < input.length; i++) if (input[i] !== target[i]) return i;
+  return -1;
+}
+
 /**
- * Wrong letters typed in this change: letters past the old input that differ
- * from the target. Spaces are not letters. Deleting or retyping a letter the
- * same way counts nothing, so fixing a mistake is never a new one.
+ * The word where this change starts a new mistake, or null. Letters are matched by
+ * position, so one letter left out makes every letter after it differ: only the first
+ * one is a mistake, and nothing more counts until it is fixed. Deleting or retyping a
+ * letter counts nothing.
  */
-export function newWrongLetters(prevAligned: string, nextAligned: string, targetNorm: string): number {
-  const prev = prevAligned.replace(/ /g, '');
-  const next = nextAligned.replace(/ /g, '');
-  const target = targetNorm.replace(/ /g, '');
-  let wrong = 0;
-  for (let i = prev.length; i < next.length; i++) {
-    if (next[i] !== target[i]) wrong++;
+export function newMiss(prevAligned: string, nextAligned: string, targetNorm: string): string | null {
+  const at = firstWrong(letters(nextAligned), letters(targetNorm));
+  return at >= letters(prevAligned).length ? wordAtLetter(targetNorm, at) : null;
+}
+
+/** The word that is wrong now and what stands in its place, or null when all is right so far. */
+export function wrongAttempt(aligned: string, targetNorm: string): { word: string; typed: string } | null {
+  const input = letters(aligned);
+  const at = firstWrong(input, letters(targetNorm));
+  let start = 0;
+  for (const word of targetNorm.split(' ')) {
+    if (at >= start && at < start + word.length) return { word, typed: input.slice(start, start + word.length) };
+    start += word.length;
   }
-  return wrong;
+  return null;
 }
 
 /** One sentence on the Mistakes page. */
@@ -61,18 +76,4 @@ export function wordAtLetter(targetNorm: string, li: number): string | null {
     start += w.length;
   }
   return null;
-}
-
-/** Target words that got a wrong letter in this change, each once. Same rule as newWrongLetters. */
-export function wrongWordsInChange(prevAligned: string, nextAligned: string, targetNorm: string): string[] {
-  const prev = prevAligned.replace(/ /g, '');
-  const next = nextAligned.replace(/ /g, '');
-  const target = targetNorm.replace(/ /g, '');
-  const words = new Set<string>();
-  for (let i = prev.length; i < next.length; i++) {
-    if (next[i] === target[i]) continue;
-    const w = wordAtLetter(targetNorm, i);
-    if (w) words.add(w);
-  }
-  return [...words];
 }

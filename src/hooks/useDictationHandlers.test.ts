@@ -4,9 +4,12 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { useDictationHandlers } from './useDictationHandlers';
 import { currentLessonStore, slowSentenceStore } from '@/lib/lesson-session';
 import { SLOW_AFTER_MISSES, SLOW_FACTOR } from '@/lib/dictation-misses';
+import { emptyRun } from '@/lib/dictation-run';
+import { countDictationLine } from '@/lib/db/days';
 import type { AppMode, Sentence } from '@/types';
 
 vi.mock('@/lib/db/misses', () => ({ recordMiss: vi.fn() }));
+vi.mock('@/lib/db/days', () => ({ countDictationLine: vi.fn() }));
 vi.mock('@/lib/db/missed-words', () => ({ recordMissedWords: vi.fn() }));
 
 const sentences: Sentence[] = [
@@ -44,6 +47,7 @@ function makeSetup(mode: AppMode = 'dictation') {
   const completedSentencesRef = { current: {} as Record<number, boolean> };
   const dictationInputsRef = { current: {} as Record<number, string> };
   const dictationReplayOnceRef = { current: null as { sentenceId: number; end: number } | null };
+  const dictationRunRef = { current: emptyRun() };
   const isLoopDelayingRef = { current: false };
   const lastScrolledIndexRef = { current: 0 };
   const loopTimeoutRef = { current: null as ReturnType<typeof setTimeout> | null };
@@ -70,6 +74,7 @@ function makeSetup(mode: AppMode = 'dictation') {
       completedSentencesRef,
       dictationInputsRef,
       dictationReplayOnceRef,
+      dictationRunRef,
       isLoopDelayingRef,
       lastScrolledIndexRef,
       loopTimeoutRef,
@@ -92,6 +97,7 @@ function makeSetup(mode: AppMode = 'dictation') {
     completedSentencesRef,
     dictationInputsRef,
     dictationReplayOnceRef,
+    dictationRunRef,
     sentencePlayCountRef,
     userSeekTargetRef,
     setCurrentTime,
@@ -104,6 +110,7 @@ describe('useDictationHandlers', () => {
     cleanup();
     currentLessonStore.set(null);
     slowSentenceStore.set(null);
+    vi.clearAllMocks();
   });
 
   it('completes a sentence on exact input and Enter advances to the next sentence', () => {
@@ -134,11 +141,13 @@ describe('useDictationHandlers', () => {
 
   it('slows playback after SLOW_AFTER_MISSES and restores speed on Enter or Retry', () => {
     const ctx = makeSetup();
-    // Feed wrong letters to trigger auto-slow
-    let wrong = '';
-    for (let i = 0; i < SLOW_AFTER_MISSES; i++) {
-      wrong += 'z';
-      act(() => ctx.result.current.handleDictationChange(sentences[0], wrong));
+    // Wrong letters in a row are one miss: only a new try after deleting counts again.
+    act(() => ctx.result.current.handleDictationChange(sentences[0], 'z'));
+    act(() => ctx.result.current.handleDictationChange(sentences[0], 'zzzz'));
+    expect(slowSentenceStore.get()).toBeNull();
+    for (let i = 1; i < SLOW_AFTER_MISSES; i++) {
+      act(() => ctx.result.current.handleDictationChange(sentences[0], ''));
+      act(() => ctx.result.current.handleDictationChange(sentences[0], 'z'));
     }
     expect(slowSentenceStore.get()).toBe(1);
     expect(ctx.media.playbackRate).toBe(SLOW_FACTOR);
@@ -154,6 +163,34 @@ describe('useDictationHandlers', () => {
     act(() => ctx.result.current.handleDictationChange(sentences[0], 'zzzzz', { silent: true }));
     expect(slowSentenceStore.get()).toBeNull();
     expect(ctx.media.playbackRate).toBe(1.0);
+  });
+
+  it('keeps the first try of each line and counts it once', () => {
+    const ctx = makeSetup();
+    const { handleDictationChange: type, handleDictationKeyDown: key, handleDictationRetry: retry } = ctx.result.current;
+    act(() => type(sentences[0], 'hello word'));
+    act(() => type(sentences[0], 'hello wor'));
+    act(() => key(makeKeyEvent('Tab'), sentences[0]));
+    act(() => type(sentences[0], 'hello world'));
+    const first = { n: 2, words: { world: 'word' }, done: true };
+    expect(ctx.dictationRunRef.current.lines[1]).toEqual(first);
+    expect(countDictationLine).toHaveBeenCalledWith(false, false);
+
+    act(() => retry(sentences[0]));
+    act(() => type(sentences[0], 'hello world'));
+    expect(ctx.dictationRunRef.current.lines[1]).toEqual(first);
+    expect(countDictationLine).toHaveBeenCalledTimes(1);
+
+    act(() => type(sentences[1], 'good morning'));
+    expect(countDictationLine).toHaveBeenLastCalledWith(false, true);
+  });
+
+  it('does not count lines of a lesson done again', () => {
+    const ctx = makeSetup();
+    ctx.dictationRunRef.current = { lines: {}, again: true };
+    act(() => ctx.result.current.handleDictationChange(sentences[0], 'hello world'));
+    expect(ctx.dictationRunRef.current.lines[1].done).toBe(true);
+    expect(countDictationLine).not.toHaveBeenCalled();
   });
 
   it('retrying an inactive completed sentence activates and seeks to it', () => {

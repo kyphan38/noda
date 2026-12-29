@@ -99,7 +99,7 @@ const BLOCKS: Block[] = [
       'Listen to a line and type what you hear. A right letter appears, a wrong one shakes.',
       'Tab (or Hint on the phone) shows the next letter.',
       'Again (or Control) plays the line again. Next (or Enter) goes on once the line is right.',
-      'After 2 misses on a line (wrong letters or hints), it plays again at 0.8x. The next line is back to your speed.',
+      'After 2 misses on a line (mistakes or hints), it plays again at 0.8x. The next line is back to your speed. A letter or word left out is one miss: the letters after it do not count until you fix it.',
       'Three ways, under the tabs: Sentences, Gaps and Paragraphs. noda remembers your choice.',
       'Gaps: type only the small, fast words (to, the, and, it\'s, can\'t...), numbers and your own hard words (a word you got wrong or used a hint on in 2 tries, in any lesson); the other words are already there. A line with none hides its longest word. Backspace skips over the given words. A line done in gaps counts as done.',
       'Paragraphs: play a part of about 5 sentences, write it all in one box, then Check to see the missed words and your %. Control plays the part again. Practice only, not saved.',
