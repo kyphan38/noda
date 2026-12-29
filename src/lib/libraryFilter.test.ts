@@ -18,6 +18,7 @@ const make = (name: string, extra: Partial<FilterableLesson> = {}): FilterableLe
 describe('libraryFilter', () => {
   it('filters lessons by progress status', () => {
     const fresh = make('Fresh');
+    const bothPartial = make('BothPartial', { dictationProgress: 20, shadowingProgress: 10 });
     const dictOnly = make('DictOnly', { dictationProgress: 100, shadowingProgress: 0 });
     const shadOnly = make('ShadOnly', { dictationProgress: 20, shadowingProgress: 100 });
     const done = make('Done', { dictationProgress: 100, shadowingProgress: 100 });
@@ -27,15 +28,22 @@ describe('libraryFilter', () => {
     expect(matchesStatusFilter(dictOnly, 'not_started')).toBe(false);
 
     expect(matchesStatusFilter(fresh, 'in_progress')).toBe(false);
+    expect(matchesStatusFilter(bothPartial, 'in_progress')).toBe(true);
     expect(matchesStatusFilter(dictOnly, 'in_progress')).toBe(true);
     expect(matchesStatusFilter(shadOnly, 'in_progress')).toBe(true);
     expect(matchesStatusFilter(done, 'in_progress')).toBe(false);
 
+    expect(matchesStatusFilter(fresh, 'need_dictation')).toBe(false);
+    expect(matchesStatusFilter(bothPartial, 'need_dictation')).toBe(false);
     expect(matchesStatusFilter(dictOnly, 'need_dictation')).toBe(false);
     expect(matchesStatusFilter(shadOnly, 'need_dictation')).toBe(true);
+    expect(matchesStatusFilter(done, 'need_dictation')).toBe(false);
 
+    expect(matchesStatusFilter(fresh, 'need_shadowing')).toBe(false);
+    expect(matchesStatusFilter(bothPartial, 'need_shadowing')).toBe(false);
     expect(matchesStatusFilter(dictOnly, 'need_shadowing')).toBe(true);
     expect(matchesStatusFilter(shadOnly, 'need_shadowing')).toBe(false);
+    expect(matchesStatusFilter(done, 'need_shadowing')).toBe(false);
 
     expect(matchesStatusFilter(done, 'done')).toBe(true);
     expect(matchesStatusFilter(dictOnly, 'done')).toBe(false);

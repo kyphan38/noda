@@ -59,8 +59,8 @@ export function matchesStatusFilter(lesson: FilterableLesson, status: LibrarySta
   if (status === 'not_started') return d === 0 && s === 0;
   if (status === 'done') return d >= 100 && s >= 100;
   if (status === 'in_progress') return (d > 0 || s > 0) && !(d >= 100 && s >= 100);
-  if (status === 'need_dictation') return d < 100;
-  return s < 100;
+  if (status === 'need_dictation') return s >= 100 && d < 100;
+  return d >= 100 && s < 100;
 }
 
 export function matchesLengthFilter(lesson: FilterableLesson, length: LibraryLengthFilter): boolean {
