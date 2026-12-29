@@ -155,7 +155,7 @@ function cleanSuggestedName(raw) {
   ) {
     s = s.slice(1, -1).trim();
   }
-  s = s.replace(/\.+$/, "").replace(/\s+/g, " ").trim();
+  s = s.replace(/\.+$/, "").replace(/\s+/g, " ").trim().toLowerCase();
   if (s.length <= MAX_NAME_CHARS) return s;
   const sliced = s.slice(0, MAX_NAME_CHARS);
   const lastSpace = sliced.lastIndexOf(" ");
@@ -174,10 +174,10 @@ function uniquifyName(base, existingNames) {
 
 const NAMING_RULES = [
   "Write a short, specific English title (4 to 9 words) describing the clip's actual topic, like a YouTube video or podcast episode title.",
-  "- Use sentence case: capitalize the first word, proper nouns, and acronyms (AI, US, UK, NASA).",
-  '- Good examples: "How China\'s export machine is beating tariffs", "How to build extreme willpower", "The technology transforming China\'s factories".',
+  "- Use all lowercase letters.",
+  '- Good examples: "how china\'s export machine is beating tariffs", "how to build extreme willpower", "the technology transforming china\'s factories".',
   "- Do not use quotes, trailing periods, numbering, file extensions, or em dashes.",
-  '- Never use generic labels like "English lesson", "Listening practice", or "Conversation".',
+  '- Never use generic labels like "english lesson", "listening practice", or "conversation".',
 ];
 
 const BATCH_SCHEMA = {

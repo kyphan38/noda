@@ -172,7 +172,7 @@ describe('lesson naming server helpers', () => {
   it('builds prompts matching the example style without em dashes', () => {
     const batch = buildBatchNamePrompt([{ id: 'x1', excerpt: 'Talking about tariffs and factories.' }]);
     expect(batch).toContain('[x1] Talking about tariffs and factories.');
-    expect(batch).toContain("How China's export machine is beating tariffs");
+    expect(batch).toContain("how china's export machine is beating tariffs");
     expect(batch).not.toContain('\u2014');
 
     const audio = buildAudioNamePrompt('Download_9');
@@ -181,9 +181,9 @@ describe('lesson naming server helpers', () => {
   });
 
   it('cleans and parses suggested names strictly', () => {
-    expect(cleanSuggestedName(`  "How tariffs affect trade."  `)).toBe('How tariffs affect trade');
+    expect(cleanSuggestedName(`  "How tariffs affect trade."  `)).toBe('how tariffs affect trade');
     expect(cleanSuggestedName(`AI shifts${String.fromCharCode(0x2014)}what comes next`)).toBe(
-      'AI shifts, what comes next'
+      'ai shifts, what comes next'
     );
     expect(
       parseBatchNames(
@@ -196,11 +196,11 @@ describe('lesson naming server helpers', () => {
         ['1', '2']
       )
     ).toEqual([
-      { id: '1', name: 'First topic' },
-      { id: '2', name: 'Second topic' },
+      { id: '1', name: 'first topic' },
+      { id: '2', name: 'second topic' },
     ]);
     expect(() => parseBatchNames(JSON.stringify({ items: [{ id: '1', name: 'Only one' }] }), ['1', '2'])).toThrow();
-    expect(parseAudioName(JSON.stringify({ name: '  Why sleep matters. ' }))).toBe('Why sleep matters');
+    expect(parseAudioName(JSON.stringify({ name: '  Why sleep matters. ' }))).toBe('why sleep matters');
     expect(() => parseAudioName(JSON.stringify({ name: '   ' }))).toThrow();
   });
 });
