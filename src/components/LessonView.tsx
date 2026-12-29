@@ -10,6 +10,7 @@ import { ShadowingDockArea } from './ShadowingDockArea';
 import { SpeakingCheckModal } from './SpeakingCheckModal';
 import { FocusCaption } from './FocusCaption';
 import { LineButtons } from './LineButtons';
+import { speakingOpenerStore } from '@/lib/lesson-session';
 import { isLineByLine } from '@/lib/practice-way';
 import { usePracticeWay } from '@/hooks/usePracticeWay';
 import type { PlaybackClock } from '@/lib/playbackClock';
@@ -242,6 +243,11 @@ export function LessonView({
   useEffect(() => {
     if (!speakingAvailable) setSpeakingOpen(false);
   }, [speakingAvailable]);
+  useEffect(() => {
+    if (!speakingAvailable) return;
+    speakingOpenerStore.set(openSpeakingCheck);
+    return () => speakingOpenerStore.set(null);
+  }, [speakingAvailable, openSpeakingCheck]);
 
   useBackgroundMusic({ mode, micOpen: speakingOpen, clipPlaying: isPlaying });
 

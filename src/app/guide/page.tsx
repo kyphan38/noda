@@ -159,6 +159,8 @@ const BLOCKS: Block[] = [
     lines: [
       'Listen shows how much of a lesson is done in Dictation and in Shadowing.',
       'Reset (in More) clears the progress of the current tab. Undo works for a few seconds.',
+      'Finish the last line of a tab and its results open once; Results (in More) shows them again. Dictation: how many lines were right first time, and the words to hear again with the wrong letter marked. Shadowing: the main sounds of the lines you analyzed with Sounds, and the speaking check. Tap a row to go to its line.',
+      'Results keep your first try of each line. Lines you finished before December 29, 2026 have none. Paragraphs are not counted.',
       'When both are done, noda offers to move the lesson to Trash, or to speak about it.',
       'Speak about it (in More) has two tabs. Retell: tell what you heard from memory, text hidden. A long lesson is cut into parts; pick one by its time.',
       'Talk: makes a Talk topic from the lesson (once; later it just opens). The talk is about the clip, and set 1 holds phrases from the lines you missed in dictation and the words you looked up. Make a new one after more practice. The clip text is under "The clip", closed at the start.',

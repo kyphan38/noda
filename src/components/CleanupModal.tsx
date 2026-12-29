@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ModalShell } from '@/components/ModalShell';
 import { LessonTalkModal } from '@/components/LessonTalkModal';
@@ -14,12 +14,19 @@ interface CleanupModalProps {
   /** The finished lesson and its sentences, for Retell and Talk. */
   lesson?: { id: string; name: string } | null;
   transcript?: Sentence[];
+  /** Results of the part just finished. */
+  children?: React.ReactNode;
 }
 
 /** Shown once a lesson is finished in both dictation and shadowing. */
-export function CleanupModal({ isOpen, onKeep, onMoveToTrash, lesson = null, transcript = [] }: CleanupModalProps) {
+export function CleanupModal({ isOpen, onKeep, onMoveToTrash, lesson = null, transcript = [], children }: CleanupModalProps) {
   const [mounted, setMounted] = useState(false);
   const [retell, setRetell] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Not on Keep: Enter right after the last letter must not close the results unread.
+  useEffect(() => {
+    if (isOpen && mounted) titleRef.current?.focus({ preventScroll: true });
+  }, [isOpen, mounted]);
 
   useEffect(() => {
     setMounted(true);
@@ -44,12 +51,13 @@ export function CleanupModal({ isOpen, onKeep, onMoveToTrash, lesson = null, tra
       onClose={onKeep}
       labelledBy="noda-cleanup-title"
       backdropClassName="bg-black/80 z-[190] p-4 backdrop-blur-sm"
-      panelClassName="bg-gray-900 border border-gray-800 rounded-xl p-6 max-w-sm w-full text-center"
+      panelClassName="bg-gray-900 border border-gray-800 rounded-xl p-6 max-w-sm w-full max-h-[85dvh] overflow-y-auto text-center"
       portal
     >
-      <h3 id="noda-cleanup-title" className="text-xl font-bold text-white mb-2">
+      <h3 ref={titleRef} tabIndex={-1} id="noda-cleanup-title" className="text-xl font-bold text-white mb-2 outline-none">
         Lesson complete!
       </h3>
+      {children && <div className="mt-5 mb-6 text-left">{children}</div>}
       <p className="text-gray-400 mb-6 text-sm leading-relaxed">
         Keep it to review, or move it to trash.
       </p>
@@ -59,7 +67,6 @@ export function CleanupModal({ isOpen, onKeep, onMoveToTrash, lesson = null, tra
           variant="default"
           className="h-auto w-full justify-center rounded-xl py-3 text-base font-medium"
           onClick={onKeep}
-          autoFocus
         >
           Keep
         </Button>

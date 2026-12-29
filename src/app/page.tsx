@@ -15,7 +15,7 @@ import { useLessonPlaybackActions } from '@/hooks/useLessonPlaybackActions';
 import { useLessonNavigation } from '@/hooks/useLessonNavigation';
 import { useTranscriptScrollSync } from '@/hooks/useTranscriptScrollSync';
 import { useLessonCreateFlow } from '@/hooks/useLessonCreateFlow';
-import { useLessonCompletionModal } from '@/hooks/useLessonCompletionModal';
+import { useLessonResults } from '@/hooks/useLessonResults';
 import { useResumePositionSaver } from '@/hooks/useResumePositionSaver';
 import { useNextLine } from '@/hooks/useNextLine';
 import { useRepeatPerMode } from '@/hooks/useRepeatPerMode';
@@ -169,14 +169,15 @@ export default function NodaApp() {
     [setExpandedSections]
   );
 
-  const { showCleanupModal, setShowCleanupModal } = useLessonCompletionModal(
-    selectedItem,
+  const { results, closeResults, showResults } = useLessonResults({
+    lessonId: selectedItem?.id ?? null,
     isStarted,
     transcript,
     appMode,
-    completedSentences,
-    shadowingCompleted
-  );
+    dictation: completedSentences,
+    shadowing: shadowingCompleted,
+    dictationRunRef,
+  });
 
   const { cycleRepeatCount, handleShadowingNext } = useShadowingControls({
     repeatCount,
@@ -362,6 +363,7 @@ export default function NodaApp() {
                       setHeaderItemMenuOpen(false);
                     }
               }
+              onShowResults={appMode === 'listen' || transcript.length === 0 ? undefined : showResults}
               onDeleteCurrent={() => {
                 const id = selectedItem?.id;
                 if (id) void handleTrashItem(id);
@@ -442,8 +444,9 @@ export default function NodaApp() {
           setLessonToDelete={setLessonToDelete}
           trashDeleteIds={trashDeleteIds}
           setTrashDeleteIds={setTrashDeleteIds}
-          showCleanupModal={showCleanupModal}
-          setShowCleanupModal={setShowCleanupModal}
+          results={results}
+          closeResults={closeResults}
+          onGoToLine={handleSentenceClick}
           selectedItem={selectedItem}
           transcript={transcript}
           toast={toast}

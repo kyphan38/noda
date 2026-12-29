@@ -115,6 +115,11 @@ export async function run(_desktopPage: Page, report: ReportEntry[]) {
   }, 8_000);
 
   await check(report, '18g. Shadowing: Reset progress + Undo restores done icons', async () => {
+    // Finishing the last line (18f) opened the results; they cover the page until closed.
+    const results = page.locator('[data-shadowing-results]');
+    await results.waitFor({ state: 'visible', timeout: 3_000 });
+    await page.keyboard.press('Escape');
+    await results.waitFor({ state: 'detached', timeout: 3_000 });
     await page.locator('button[aria-label="Lesson actions"]').click();
     await page.locator('button[aria-label="Reset shadowing progress"]').click();
     await page.waitForFunction(
@@ -130,7 +135,8 @@ export async function run(_desktopPage: Page, report: ReportEntry[]) {
       undefined,
       { timeout: 3_000 }
     );
-    return true;
+    // Undo brings the lines back; it does not finish the lesson again.
+    return (await results.count()) === 0;
   }, 8_000);
 
   await browser.close();

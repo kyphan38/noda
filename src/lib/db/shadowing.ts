@@ -33,6 +33,13 @@ export const getShadowingAnalysisFirestore = async (
   };
 };
 
+/** Every saved Sounds analysis of a lesson. Reads only; it never asks the AI. */
+export const listShadowingAnalysesFirestore = async (lessonId: string): Promise<ShadowingPatternDoc[]> => {
+  const uid = getCurrentUidOrThrow();
+  const snapshot = await getDocs(collection(getFirebaseFirestore(), getUserLessonsCollectionPath(uid), lessonId, 'shadowingAnalysis'));
+  return snapshot.docs.map((d) => d.data() as ShadowingPatternDoc).filter((d) => d.version === SHADOWING_ANALYSIS_VERSION);
+};
+
 /** Every speaking-check attempt of a lesson, oldest first (written only by the Cloud Function). */
 export const listSpeakingAttemptsFirestore = async (lessonId: string): Promise<SpeakingAttempt[]> => {
   const uid = getCurrentUidOrThrow();

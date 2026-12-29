@@ -4,6 +4,8 @@ import React from 'react';
 import { DeleteLessonModal } from '@/components/DeleteLessonModal';
 import { DeleteManyModal } from '@/components/DeleteManyModal';
 import { CleanupModal } from '@/components/CleanupModal';
+import { LessonResults, ResultsModal } from '@/components/LessonResults';
+import type { ResultsBox } from '@/hooks/useLessonResults';
 import { ToastLayer } from '@/components/ToastLayer';
 import type { ToastAction } from '@/components/Toast';
 import type { LessonItem, Sentence } from '@/types';
@@ -20,8 +22,11 @@ interface AppModalsProps {
   setLessonToDelete: (id: string | null) => void;
   trashDeleteIds: string[] | null;
   setTrashDeleteIds: (ids: string[] | null) => void;
-  showCleanupModal: boolean;
-  setShowCleanupModal: (open: boolean) => void;
+  /** Results of a finished tab, or null when closed. */
+  results: ResultsBox | null;
+  closeResults: () => void;
+  /** Goes to a line of the open lesson and plays it. */
+  onGoToLine: (sentence: Sentence) => void;
   selectedItem: { id: string; type: 'lesson'; data: LessonItem } | null;
   transcript: Sentence[];
   toast: AppToast | null;
@@ -32,14 +37,15 @@ interface AppModalsProps {
   handleTrashItem: (id: string) => Promise<void>;
 }
 
-/** Delete confirmations, lesson completion cleanup modal, and toast layer. */
+/** Delete confirmations, results of a finished lesson, and toast layer. */
 export function AppModals({
   lessonToDelete,
   setLessonToDelete,
   trashDeleteIds,
   setTrashDeleteIds,
-  showCleanupModal,
-  setShowCleanupModal,
+  results,
+  closeResults,
+  onGoToLine,
   selectedItem,
   transcript,
   toast,
@@ -49,6 +55,9 @@ export function AppModals({
   handleNewLessonWrapper,
   handleTrashItem,
 }: AppModalsProps) {
+  const resultsBody = results && selectedItem && (
+    <LessonResults box={results} lessonId={selectedItem.id} transcript={transcript} onGoToLine={onGoToLine} onClose={closeResults} />
+  );
   return (
     <>
       {lessonToDelete && (
@@ -91,16 +100,23 @@ export function AppModals({
       )}
 
       <CleanupModal
-        isOpen={showCleanupModal}
-        onKeep={() => setShowCleanupModal(false)}
+        isOpen={!!results?.complete}
+        onKeep={closeResults}
         lesson={selectedItem ? { id: selectedItem.id, name: selectedItem.data.name } : null}
         transcript={transcript}
         onMoveToTrash={async () => {
           const id = selectedItem?.id;
-          setShowCleanupModal(false);
+          closeResults();
           if (id) await handleTrashItem(id);
         }}
-      />
+      >
+        {resultsBody}
+      </CleanupModal>
+      {results && !results.complete && (
+        <ResultsModal mode={results.mode} onClose={closeResults}>
+          {resultsBody}
+        </ResultsModal>
+      )}
 
       <ToastLayer toast={toast} onClose={dismissToast} />
     </>

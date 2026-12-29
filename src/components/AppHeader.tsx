@@ -61,6 +61,8 @@ export interface AppHeaderProps {
   modeProgress: number | null;
   /** Clears the current tab's progress; absent in listen. */
   onResetProgress?: () => void;
+  /** Shows the current tab's results; absent in listen. */
+  onShowResults?: () => void;
   /** The open lesson's sentences, for Retell. */
   transcript?: Sentence[];
 }
@@ -78,6 +80,7 @@ export function AppHeader({
   onDeleteCurrent,
   modeProgress,
   onResetProgress,
+  onShowResults,
   transcript = [],
 }: AppHeaderProps) {
   const [retellOpen, setRetellOpen] = useState(false);
@@ -151,6 +154,16 @@ export function AppHeader({
             }}
           >
             Speak about it
+          </MenuItem>
+        )}
+        {onShowResults && (
+          <MenuItem
+            onClick={() => {
+              closeMenu();
+              onShowResults();
+            }}
+          >
+            Results
           </MenuItem>
         )}
         {onResetProgress && (

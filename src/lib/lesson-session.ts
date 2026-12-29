@@ -55,6 +55,9 @@ export function playRange(start: number, end: number): void {
   rangePlayer?.(start, end);
 }
 
+/** Opens the speaking check; the lesson view sets it while the check is available. */
+export const speakingOpenerStore = store<(() => void) | null>(null);
+
 const WORDS_KEY = 'noda.wordCards';
 
 function readWordsOn(): boolean {
