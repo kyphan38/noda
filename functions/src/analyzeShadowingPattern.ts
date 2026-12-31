@@ -8,7 +8,7 @@
  * YouTube lessons send `youtubeVideoId` instead of `mediaStoragePath`: Gemini
  * reads the sentence's time range from YouTube, with no download or ffmpeg.
  *
- * Flow: verify caller uid == ALLOWED_USER_UID -> check Firestore cache ->
+ * Flow: verify the caller is the owner or a member -> check Firestore cache ->
  * (miss) fetch the small analysis-audio copy (built from the source media on
  * first use, see lib/analysisAudio.ts) -> ffmpeg-slice
  * [startSec, endSec) -> base64 -> Gemini structured output -> write cache ->
@@ -25,6 +25,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { readFileSync, unlinkSync } from "fs";
 
+import { requireUid } from "./lib/caller";
 import { sliceAudioClip } from "./lib/sliceAudio";
 import { wavStats } from "./lib/wavStats";
 import { QUOTA_MESSAGE, isGeminiQuotaError, isGeminiTimeoutError } from "./lib/geminiErrors";
@@ -190,25 +191,18 @@ export const analyzeShadowingPattern = onCall(
     memory: "512MiB",
   },
   async (request) => {
-    // --- Auth: single allowlisted user only (mirrors NEXT_PUBLIC_ALLOWED_USER_UID) ---
-    if (!request.auth?.uid) {
-      throw new HttpsError("unauthenticated", "Sign-in required.");
-    }
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) {
-      throw new HttpsError("permission-denied", "This tool is single-user only.");
-    }
+    const uid = await requireUid(request);
 
     const { lessonId, sentenceId, startSec, endSec, source, sourceText } = assertValidRequest(request.data);
     // The media path comes from the client; only ever read the caller's own uploads.
     const copyPath =
-      source.kind === "storage" ? analysisAudioPath(request.auth.uid, source.mediaStoragePath) : null;
+      source.kind === "storage" ? analysisAudioPath(uid, source.mediaStoragePath) : null;
     if (source.kind === "storage" && !copyPath) {
       throw new HttpsError("invalid-argument", "mediaStoragePath is not one of your uploads.");
     }
 
     const cacheDocRef = getFirestore(getApp(), NODA_DB_ID).doc(
-      `users/${request.auth.uid}/lessons/${lessonId}/shadowingAnalysis/${sentenceId}`
+      `users/${uid}/lessons/${lessonId}/shadowingAnalysis/${sentenceId}`
     );
 
     const cachedSnapshot = await cacheDocRef.get();
@@ -219,7 +213,7 @@ export const analyzeShadowingPattern = onCall(
       return cached;
     }
 
-    if (!(await takeAiCall(getFirestore(getApp(), NODA_DB_ID), request.auth.uid))) {
+    if (!(await takeAiCall(getFirestore(getApp(), NODA_DB_ID), uid))) {
       throw new HttpsError("resource-exhausted", "Daily AI limit reached. Try again tomorrow.");
     }
 

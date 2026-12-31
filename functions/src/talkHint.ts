@@ -3,6 +3,7 @@
  * One small text call, counted in the daily cap. Nothing is saved.
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { requireUid } from "./lib/caller";
 import { HINT_SCHEMA } from "./lib/talkSchemas";
 import { getApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -18,10 +19,7 @@ const GEMINI_TIMEOUT_MS = 20000;
 export const talkHint = onCall(
   { region: "asia-southeast1", secrets: ["GEMINI_API_KEY", "ALLOWED_USER_UID"], timeoutSeconds: 60 },
   async (request): Promise<{ hints: TalkHint[] }> => {
-    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) throw new HttpsError("permission-denied", "This tool is single-user only.");
-    const uid = request.auth.uid;
+    const uid = await requireUid(request);
     let req;
     try {
       req = checkHintRequest(request.data);

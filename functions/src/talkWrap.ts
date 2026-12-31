@@ -5,6 +5,7 @@
  * A second call returns the saved notes: no model call, not counted.
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { requireUid } from "./lib/caller";
 import { WRAP_SCHEMA } from "./lib/talkSchemas";
 import { getApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentReference } from "firebase-admin/firestore";
@@ -36,12 +37,7 @@ export const talkWrap = onCall(
     timeoutSeconds: 120,
   },
   async (request): Promise<TalkWrap> => {
-    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) {
-      throw new HttpsError("permission-denied", "This tool is single-user only.");
-    }
-    const uid = request.auth.uid;
+    const uid = await requireUid(request);
     let req;
     try {
       req = checkWrapRequest(request.data);

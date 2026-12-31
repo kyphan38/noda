@@ -87,10 +87,10 @@ Exported callables and triggers in `functions/src/index.ts`:
 
 ## Security model
 
-- Client-side Firebase Auth gating (`src/hooks/useAuthGate.ts`) checks `NEXT_PUBLIC_ALLOWED_USER_UID` or `NEXT_PUBLIC_ALLOWED_EMAIL`. Only the allowlisted user renders app content.
+- Client-side Firebase Auth gating (`src/hooks/useAuthGate.ts`) checks `NEXT_PUBLIC_ALLOWED_USER_UID` or `NEXT_PUBLIC_ALLOWED_EMAIL`. Other accounts get in only with a `members/{email}` doc in Firestore (`src/lib/db/members.ts`).
 - Because `noda` uses static export (`output: "export"`), there is no Next.js server middleware enforcing auth on HTML routes.
 - **Authoritative enforcement** lives in [`firestore.rules`](../firestore.rules) and [`storage.rules`](../storage.rules):
-  - Access requires a verified single-user Google account and `request.auth.uid == userId` under `users/{userId}/...`.
+  - Access requires a verified Google account that is the owner's or has a `members/{email}` doc, and `request.auth.uid == userId` under `users/{userId}/...`. The functions check the same doc (`functions/src/lib/member.ts`). To add a person, create an empty doc in `members` in the Firebase console, with their lowercase Google email as the id; delete it to remove them.
   - Server-only collections (`shadowingAnalysis`, `translations`, `speakingAttempts`, `words`) and protected fields (`writings` check fields, `vocab.set`) reject direct client writes. `talkTopics` rejects client creates.
   - Storage enforces size and MIME limits: lesson media under 200 MB (`audio/*` or `video/mp4|webm|quicktime`), Time Capsule clips under 10 MB (`audio/*`), and user background music under 30 MB (`audio/*`). Default background music under `defaults/bgm/` is read-only from the app.
   - `aiUsage/{month}` is Admin SDK only; all unmatched paths default to deny.

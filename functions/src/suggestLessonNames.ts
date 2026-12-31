@@ -105,7 +105,7 @@ export const suggestLessonNames = onCall(
     memory: "512MiB",
   },
   async (request): Promise<{ items: SuggestNameResult[] }> => {
-    const { db, uid } = openUser(request);
+    const { db, uid } = await openUser(request);
     let req;
     try {
       req = checkSuggestNamesRequest(request.data);

@@ -4,6 +4,7 @@ import { getApp } from "firebase-admin/app";
 import { getFirestore, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 import type { Schema } from "@google/genai";
 
+import { requireUid } from "./caller";
 import { takeAiCall } from "./dailyLimit";
 import { generateStructuredJson } from "./geminiClient";
 import { QUOTA_MESSAGE, isGeminiQuotaError, isGeminiTimeoutError } from "./geminiErrors";
@@ -16,16 +17,14 @@ export const VOCAB_OPTIONS = { region: "asia-southeast1", secrets: ["GEMINI_API_
 
 export type VocabDoc = { word: string; sentence: string; meaning?: string; asked?: number; set?: WordSet };
 
-/** The one user of this app, or an error. */
-export function openUser(request: CallableRequest): { db: Firestore; uid: string } {
-  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-  const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-  if (!allowedUid || request.auth.uid !== allowedUid) throw new HttpsError("permission-denied", "This tool is single-user only.");
-  return { db: getFirestore(getApp(), NODA_DB_ID), uid: request.auth.uid };
+/** An allowed user of this app, or an error. */
+export async function openUser(request: CallableRequest): Promise<{ db: Firestore; uid: string }> {
+  const uid = await requireUid(request);
+  return { db: getFirestore(getApp(), NODA_DB_ID), uid };
 }
 
 export async function openVocab(request: CallableRequest): Promise<{ db: Firestore; uid: string; ref: DocumentReference; doc: VocabDoc }> {
-  const { db, uid } = openUser(request);
+  const { db, uid } = await openUser(request);
   const id = (request.data as { id?: unknown } | undefined)?.id;
   if (typeof id !== "string" || !/^[a-z0-9-]{1,80}$/.test(id)) throw new HttpsError("invalid-argument", "Bad word id.");
   const ref = db.doc(`users/${uid}/vocab/${id}`);

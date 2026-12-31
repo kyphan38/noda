@@ -6,6 +6,7 @@
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getStorage } from "firebase-admin/storage";
+import { requireUid } from "./lib/caller";
 import { checkSpeakText, ttsBody, ttsKey } from "./lib/talkSpeak";
 
 const TTS_URL = "https://texttospeech.googleapis.com/v1/text:synthesize";
@@ -21,16 +22,14 @@ async function accessToken(): Promise<string> {
 export const talkSpeak = onCall(
   { region: "asia-southeast1", secrets: ["ALLOWED_USER_UID"], timeoutSeconds: 30 },
   async (request): Promise<{ audio: string }> => {
-    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) throw new HttpsError("permission-denied", "This tool is single-user only.");
+    const uid = await requireUid(request);
     let text: string;
     try {
       text = checkSpeakText(request.data);
     } catch {
       throw new HttpsError("invalid-argument", "Bad text.");
     }
-    const file = getStorage().bucket().file(`users/${request.auth.uid}/talkTts/${ttsKey(text)}.mp3`);
+    const file = getStorage().bucket().file(`users/${uid}/talkTts/${ttsKey(text)}.mp3`);
     const [cached] = await file.exists();
     if (cached) return { audio: (await file.download())[0].toString("base64") };
 

@@ -8,7 +8,7 @@ import { buildWriteFixPrompt, checkFixRequest, parseWriteFix, type FixRequest } 
 import { findInternalData } from "./shared/safety/internal-data";
 
 export const writeFix = onCall(VOCAB_OPTIONS, async (request): Promise<{ marks: WriteMark[] }> => {
-  const o = openUser(request);
+  const o = await openUser(request);
   let req: FixRequest;
   try {
     req = checkFixRequest(request.data);

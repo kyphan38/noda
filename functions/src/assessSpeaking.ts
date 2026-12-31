@@ -21,6 +21,7 @@ import { randomUUID } from "crypto";
 import * as os from "os";
 import * as path from "path";
 
+import { requireUid } from "./lib/caller";
 import { convertToWav, sliceAudioClip } from "./lib/sliceAudio";
 import { analysisAudioPath, fetchAnalysisAudio } from "./lib/analysisAudio";
 import { generateStructuredJson, getShadowingModelId } from "./lib/geminiClient";
@@ -178,12 +179,7 @@ export const assessSpeaking = onCall(
     memory: "512MiB",
   },
   async (request) => {
-    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) {
-      throw new HttpsError("permission-denied", "This tool is single-user only.");
-    }
-    const uid = request.auth.uid;
+    const uid = await requireUid(request);
     const req = assertValidRequest(request.data);
     const copyPath = req.source.kind === "storage" ? analysisAudioPath(uid, req.source.mediaStoragePath) : null;
     if (req.source.kind === "storage" && !copyPath) {

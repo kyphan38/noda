@@ -7,6 +7,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { Type, type Schema } from "@google/genai";
 import { getApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { requireUid } from "./lib/caller";
 import { generateStructuredJson, getShadowingModelId } from "./lib/geminiClient";
 import { QUOTA_MESSAGE, isGeminiQuotaError, isGeminiTimeoutError } from "./lib/geminiErrors";
 import { takeAiCall } from "./lib/dailyLimit";
@@ -46,12 +47,7 @@ export const translateSentences = onCall(
     timeoutSeconds: 60,
   },
   async (request): Promise<{ items: Translation[] }> => {
-    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) {
-      throw new HttpsError("permission-denied", "This tool is single-user only.");
-    }
-    const uid = request.auth.uid;
+    const uid = await requireUid(request);
     let req;
     try {
       req = checkTranslateRequest(request.data);

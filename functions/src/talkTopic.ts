@@ -4,6 +4,7 @@
  * paid for once; a second call returns the saved copy.
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { requireUid } from "./lib/caller";
 import { TOPIC_SCHEMA } from "./lib/talkSchemas";
 import { getApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -23,12 +24,7 @@ export const talkTopic = onCall(
     timeoutSeconds: 120,
   },
   async (request) => {
-    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) {
-      throw new HttpsError("permission-denied", "This tool is single-user only.");
-    }
-    const uid = request.auth.uid;
+    const uid = await requireUid(request);
     let req;
     try {
       req = checkTopicRequest(request.data);

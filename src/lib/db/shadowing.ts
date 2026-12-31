@@ -1,5 +1,5 @@
 // Shadowing analysis and speaking attempts in Firestore.
-import { collection, collectionGroup, getDoc, getDocs, orderBy, query, Timestamp } from 'firebase/firestore';
+import { collection, getDoc, getDocs, orderBy, query, Timestamp } from 'firebase/firestore';
 import { getFirebaseFirestore } from '@/lib/auth/firebase-client';
 import { rescore } from '@/lib/speaking-score';
 import {
@@ -60,21 +60,15 @@ export const listSpeakingAttemptsFirestore = async (lessonId: string): Promise<S
 };
 
 /**
- * Every speaking-check attempt of every lesson (collection group), oldest first,
- * with its lesson id. For the Speaking page.
+ * Every speaking-check attempt of every lesson, oldest first, with its lesson id.
+ * For the Speaking page. One query per lesson: a collection-group query would reach
+ * other users' attempts, so the rules do not allow it.
  */
 export const listAllSpeakingAttemptsFirestore = async (): Promise<(SpeakingAttempt & { lessonId: string })[]> => {
   const uid = getCurrentUidOrThrow();
-  // No orderBy: a collection-group order needs its own index; a sort here is enough.
-  const snapshot = await getDocs(collectionGroup(getFirebaseFirestore(), 'speakingAttempts'));
-  const mine = `users/${uid}/lessons/`;
-  return snapshot.docs
-    .filter((d) => d.ref.path.startsWith(mine))
-    .map((d) => {
-      const data = d.data() as Omit<SpeakingAttempt, 'id' | 'createdAt'> & { createdAt?: Timestamp };
-      return { ...data, id: d.id, lessonId: d.ref.parent.parent?.id ?? '', createdAt: data.createdAt?.toMillis() ?? Date.now() };
-    })
-    .filter((a) => a.version === SPEAKING_ATTEMPT_VERSION)
-    .map(rescore)
-    .sort((a, b) => a.createdAt - b.createdAt);
+  const lessons = await getDocs(collection(getFirebaseFirestore(), getUserLessonsCollectionPath(uid)));
+  const perLesson = await Promise.all(
+    lessons.docs.map(async ({ id: lessonId }) => (await listSpeakingAttemptsFirestore(lessonId)).map((a) => ({ ...a, lessonId })))
+  );
+  return perLesson.flat().sort((a, b) => a.createdAt - b.createdAt);
 };

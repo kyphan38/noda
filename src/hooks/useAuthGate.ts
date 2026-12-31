@@ -1,17 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 
 import { getFirebaseAuth } from '@/lib/auth/firebase-client';
 import { hasAllowlistConfig, isAllowedUser } from '@/lib/auth/allowed-user';
+import { isMember } from '@/lib/db/members';
 import { clearKept } from '@/lib/kept';
 import { noSubscribe, readUidHint, writeUidHint } from '@/lib/auth/uid-hint';
 
 export type AuthState = 'loading' | 'authenticated' | 'unauthorized';
 
 /**
- * Who may use the app: signed in and on the allowlist (when one is set).
+ * Who may use the app: signed in and on the allowlist (when one is set), or a member.
  * E2E mode (dev only) skips sign-in. `isMounted` is false until the first effect.
  *
  * With last session's uid on this device, the page shows at once without
@@ -27,6 +28,16 @@ function remember(state: AuthState, set: (s: AuthState) => void) {
   known = state;
   if (state === 'unauthorized') clearKept();
   set(state);
+}
+
+async function mayEnter(user: User): Promise<boolean> {
+  if (isAllowedUser(user)) return true;
+  try {
+    return await isMember(user);
+  } catch (err) {
+    // Offline: whoever was let in last time on this device stays in.
+    return (err as { code?: string }).code === 'unavailable' && readUidHint() === user.uid;
+  }
 }
 
 export function useAuthGate() {
@@ -57,7 +68,10 @@ export function useAuthGate() {
         remember('unauthorized', setAuthState);
         return;
       }
-      if (isAllowedUser(user)) {
+      const enter = await mayEnter(user);
+      // Signed out or switched account during the check: the newer answer counts.
+      if (auth.currentUser?.uid !== user.uid) return;
+      if (enter) {
         writeUidHint(user.uid);
         remember('authenticated', setAuthState);
         return;

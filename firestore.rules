@@ -1,14 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Single-user app: only this verified Google account may use the database.
+    // The owner, plus each Google account with a doc members/{email}. Every user only
+    // reaches users/{their uid}. Members are added in the Firebase console, never in this public repo.
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
     function allowed() {
-      return request.auth != null
-        && request.auth.token.email == 'kyphan.work@gmail.com'
-        && request.auth.token.email_verified == true;
+      return verified()
+        && (request.auth.token.email == 'kyphan.work@gmail.com'
+          || exists(/databases/$(database)/documents/members/$(request.auth.token.email.lower())));
     }
     function isOwner(uid) {
       return allowed() && request.auth.uid == uid;
+    }
+    // The app asks if the signed-in account is a member; nobody can list or change members.
+    match /members/{email} {
+      allow get: if verified() && request.auth.token.email.lower() == email;
+      allow list, write: if false;
     }
     match /users/{userId}/lessons/{lessonId} {
       allow read, write: if isOwner(userId);
@@ -97,12 +106,6 @@ service cloud.firestore {
     match /users/{userId}/lessons/{lessonId}/speakingAttempts/{attemptId} {
       allow read: if isOwner(userId);
       allow write: if false; // only Cloud Function (Admin SDK) writes here
-    }
-
-    // The Speaking page reads every lesson's attempts in one collection-group query.
-    // The only allowed account owns them all; the app keeps only its own path.
-    match /{path=**}/speakingAttempts/{attemptId} {
-      allow read: if allowed();
     }
 
     // AI cost per month (YYYY-MM). Admin SDK only: the hub /costs page reads it.

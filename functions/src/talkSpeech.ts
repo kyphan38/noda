@@ -4,6 +4,7 @@
  * nothing is saved here. The recording is not stored by this function.
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { requireUid } from "./lib/caller";
 import { SPEECH_SCHEMA } from "./lib/talkSchemas";
 import { getApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -29,10 +30,7 @@ const SILENCE_DBFS = -60;
 export const talkSpeech = onCall(
   { region: "asia-southeast1", secrets: ["GEMINI_API_KEY", "ALLOWED_USER_UID"], timeoutSeconds: 150, memory: "512MiB" },
   async (request): Promise<SpeechResult & { seconds: number }> => {
-    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign-in required.");
-    const allowedUid = process.env.ALLOWED_USER_UID?.trim();
-    if (!allowedUid || request.auth.uid !== allowedUid) throw new HttpsError("permission-denied", "This tool is single-user only.");
-    const uid = request.auth.uid;
+    const uid = await requireUid(request);
     let req;
     try {
       req = checkSpeechRequest(request.data);
